@@ -761,7 +761,13 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
   } catch (e) { err = e; }
-  // the clip's clock ran ahead of the wall clock: effects and tracks start afresh
+  // Back on the wall clock. The clip's clock may have run ahead of it (a fast export) or behind: times saved
+  // on it move over by the difference, so each keeps how long ago it was; tracks and bursts start afresh.
+  const shift = clockAt == null ? 0 : performance.now() - clockAt;
+  S.lastFpsT += shift; S.lastCycle += shift;
+  if (S.glitchUntil) S.glitchUntil += shift;
+  if (S.wave) S.wave.t0 += shift;
+  if (movedSince) movedSince += shift;
   exportFrame = null; clockAt = null; S.exporting = false; exportJob = null;
   S.tracks = []; S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
   if (was.playing) v.play().catch(() => {});        // (the video itself never moved)

@@ -521,6 +521,21 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^cross-the-line-plaza-.+\.mp4$/.test(x.filename)) &&
             e.offered === 'Save video' && e.afterSave === 'Export', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
     }
+    // A world change late in an export keeps rolling in afterwards: times saved on the clip's clock move onto
+    // the wall clock when the export ends (here the clip's clock lags far behind, so without that the wave
+    // would end at once; on a fast machine it would freeze instead)
+    report.exportClock = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      p.setMode(0);
+      const next = s.worlds.findIndex((w, i) => w.kind === 0 && i !== s.world);
+      let changed = false;
+      const watch = setInterval(() => { if (!changed && s.exportProgress >= 0.85) { changed = true; p.setWorld(next); } }, 5);
+      await p.exportClip({ start: 10, end: 11 });
+      clearInterval(watch);
+      return { changed, waveAgeMs: s.wave ? Math.round(performance.now() - s.wave.t0) : null };
+    });
+    check(report.exportClock.changed && report.exportClock.waveAgeMs != null && report.exportClock.waveAgeMs >= 0 &&
+          report.exportClock.waveAgeMs < 1400, `export clock ${JSON.stringify(report.exportClock)}`);
 
     // the other scenes
     for (const [i, name] of [[1, 'crowd'], [2, 'street']]) {
