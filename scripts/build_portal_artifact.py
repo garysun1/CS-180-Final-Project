@@ -189,7 +189,6 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
         sid = sc["id"]
         clip = f"media/{sid}.mp4"
         encode_clip(os.path.join(ROOT, sc["video"]), os.path.join(out, clip), w, h, sc["start"], sc["dur"])
-        fps = cv2.VideoCapture(os.path.join(out, clip)).get(cv2.CAP_PROP_FPS)     # Export steps at this rate
         cv2.imwrite(os.path.join(out, f"media/{sid}_plate.jpg"), plate, [cv2.IMWRITE_JPEG_QUALITY, 92])
         worlds = []
         for style, stem in picks(os.path.join(ROOT, sc["gen"])):
@@ -212,7 +211,7 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
                 cv2.imwrite(os.path.join(media, f"{sid}_{style}_lacref.png"), lac.apply(plate))
         entry = {"id": sid, "name": sc["name"], "clip": clip, "plate": f"media/{sid}_plate.jpg", "worlds": worlds,
                  "startWorld": sc["start_world"], "startTime": sc["start_time"], "portal": sc["portal"],
-                 "line": dict(x=0.5, y=0.5, angle=0), "tau": sc["tau"], "fps": round(fps, 3)}
+                 "line": dict(x=0.5, y=0.5, angle=0), "tau": sc["tau"]}
         disp_path = os.path.join(ROOT, sc["depth"])
         if os.path.exists(disp_path):
             img, gmax = far_png(np.load(disp_path), (w, h))

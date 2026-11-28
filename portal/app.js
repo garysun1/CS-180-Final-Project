@@ -5,7 +5,7 @@ import { Compositor, IDENTITY_FIELD } from './compositor.js';
 import { PlateCapture, fitColourField, toImageData } from './plate.js';
 import { PortalAudio } from './audio.js';
 import { Painting } from './paint.js';
-import { canSave, exportVideo, probeFps, probeVideo, saveFile, saveReady } from './export.js';
+import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -125,6 +125,7 @@ async function useSource(name, opts = {}) {
   try {
     S.video = name === 'camera' ? await startCamera() : await startClip(opts.src, opts.startTime);
     S.source = name;
+    S.clipFile = opts.file || null;                 // (Export decodes it; without one, it fetches the clip)
   } catch (e) {
     if (name === 'camera') { toast('No camera available, using the recorded clip'); log(`camera: ${e}`); return useSource('clip'); }
     throw e;
@@ -208,9 +209,16 @@ function scheduleSegmentation(reset = false) {
   };
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(run); else setTimeout(run, 33);
 }
-function onVideoFrame() {
+// What the page reads pixels from: the playing video, or while exporting, the frame Export decoded.
+let exportFrame = null;
+function frameSource() {
+  if (exportFrame) return exportFrame;
   const v = S.video;
-  if (!comp || !v || v.readyState < 2 || v.videoWidth !== canvas.width) return;
+  return v && v.readyState >= 2 ? v : null;
+}
+function onVideoFrame() {
+  const v = frameSource();
+  if (!comp || !v || (v.videoWidth || v.width) !== canvas.width) return;
   const t0 = performance.now();
   const res = seg ? segmentFrame(seg, v, t0) : null;     // without the segmenter, the background difference alone
   if (seg && !res) return;
@@ -287,7 +295,7 @@ function combineMasks(seg, video) {
 
 function updateGain() {
   // global exposure match between the live frame and the plate, over background pixels
-  wctx.drawImage(S.video, 0, 0, work.width, work.height);
+  wctx.drawImage(frameSource() || S.video, 0, 0, work.width, work.height);
   const f = wctx.getImageData(0, 0, work.width, work.height).data, p = S.plateData.data, m = S.mask;
   let a = 0, b = 0;
   for (let y = 0; y < work.height; y += 8) for (let x = 0; x < work.width; x += 8) {
@@ -737,28 +745,26 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   }
   if (save && !canSave()) { toast('Saving files is not available in this view.', 5000); return null; }
   const stop = Math.min(end == null ? v.duration : end, v.duration);
-  const was = { t: v.currentTime, playing: !v.paused };
+  const was = { playing: !v.paused };
   exportJob = new AbortController();
   v.pause();
   S.exporting = true; S.exportProgress = 0;
   S.tracks = []; S.burst = null; S.mask = null; S.flood = null;
   renderControls();
-  let res = null, err = null, fps = 30;
+  let res = null, err = null;
   try {
-    // recorded scenes: scenes.json; your own video or the kiosk's clip: read from the file
-    fps = S.sceneFps || await probeFps(S.videoFile || await fetchBlob(v.currentSrc).catch(() => null)) || 30;
+    const file = S.clipFile || await fetchBlob(v.currentSrc);   // (the kiosk's clip has no file yet)
     const base = performance.now();
     res = await exportVideo({
-      canvas, video: v, fps, start, end: stop, signal: exportJob.signal,
-      step: (i, t) => { clockAt = base + t * 1000; onVideoFrame(); render(clockAt); },
+      canvas, file, start, end: stop, signal: exportJob.signal,
+      step: (frame, t) => { exportFrame = frame; clockAt = base + t * 1000; onVideoFrame(); render(clockAt); },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
   } catch (e) { err = e; }
   // the clip's clock ran ahead of the wall clock: effects and tracks start afresh
-  clockAt = null; S.exporting = false; exportJob = null;
+  exportFrame = null; clockAt = null; S.exporting = false; exportJob = null;
   S.tracks = []; S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
-  v.currentTime = was.t;
-  if (was.playing) v.play().catch(() => {});
+  if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
   renderControls();
   if (err) { log(`export: ${err.message || err}`); toast(`Export failed: ${err.message || err}`, 8000); return null; }
   if (!res) { toast('Export stopped'); return null; }
@@ -767,7 +773,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${slug(displayName(currentWorld()))}.${res.ext}`;
   toast(`Exported ${res.frames} frames (${(res.blob.size / 1e6).toFixed(1)} MB)`);
   if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
-  return { ext: res.ext, frames: res.frames, bytes: res.blob.size, fps, name };
+  return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };
 }
 // Offer the exported file. Turned down the first time (or a prompt already open): it stays, and the button
 // reads "Save video". Turned down again: it goes, and the button exports afresh.
@@ -852,10 +858,10 @@ async function loadScene(i) {
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
     removeImageWorlds();
     S.scene = i;
-    S.sceneFps = sc.fps || null; S.videoFile = null; S.unsaved = null;
+    S.unsaved = null;
     resetPaint();
     S.layers = false; S.layer = -1;
-    await useSource('clip', { src: URL.createObjectURL(clip), plate, startTime: sc.startTime || 0 });
+    await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     setFar(far);
     if (sc.line) Object.assign(S.line, sc.line);
     if (sc.portal) Object.assign(S.portal, sc.portal);
@@ -880,10 +886,10 @@ async function useVideoFile(file) {
   removeImageWorlds();
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.sceneFps = null; S.videoFile = file; S.unsaved = null;   // (Export reads its frame rate from the file)
+  S.unsaved = null;
   resetPaint();
   try {
-    await useSource('clip', { src: URL.createObjectURL(file) });
+    await useSource('clip', { src: URL.createObjectURL(file), file });
     setFar(null);
     toast('Your video: capturing its empty scene from the first seconds.', 5000);
   } catch (e) {
@@ -948,9 +954,9 @@ function frame(now) {
 }
 // Draw one frame. `over` lets tests force a view synchronously (then read the pixels in the same task).
 function render(now, over = {}) {
-  const v = S.video;
-  if (!comp || !v) return false;
-  if (v.readyState >= 2) comp.uploadImage(comp.tex.cam, v);
+  if (!comp || !S.video) return false;
+  const v = frameSource();
+  if (v) comp.uploadImage(comp.tex.cam, v);
   else if (over.view == null && over.rung == null) return false;   // (a forced view needs no camera frame)
   if (S.autoCycle && now - S.lastCycle > 6000 && !over.view && over.rung == null) { S.lastCycle = now; stepWorld(1); }
   const W = canvas.width, H = canvas.height, w = currentWorld();
@@ -1447,7 +1453,7 @@ function readFrame() {
 // mean |output - camera| (0-255) over columns [x0, x1) and rows [y0, y1) (fractions), every 2nd pixel
 function diffCamera(x0, x1, y0, y1) {
   const { px, w, h } = comp.readPixels();
-  wctx.drawImage(S.video, 0, 0, w, h);
+  wctx.drawImage(frameSource() || S.video, 0, 0, w, h);
   const cam = wctx.getImageData(0, 0, w, h).data;
   let sum = 0, n = 0;
   for (let y = Math.floor(y0 * h); y < Math.floor(y1 * h); y += 2) for (let x = Math.floor(x0 * w); x < Math.floor(x1 * w); x += 2) {

@@ -36,27 +36,37 @@ shows; the eraser paints reality back; **Clear** resets.
 current worlds, masks and paint.
 
 **How (built, `portal/export.js`):**
-- The clip is paused and stepped one frame at a time: seek to the frame, find the people, draw, and hand
-  the canvas to the encoder. Nothing runs in real time, so no frame is dropped on a slow machine.
-- Encoding is Mediabunny (MPL-2.0, vendored by `fetch_vendor.sh`, loaded on first use) on the browser's
-  WebCodecs: H.264 in MP4, or VP9 in WebM where H.264 is missing.
+- The clip's file is decoded once, frame by frame in order. There is no seeking, so no frame is decoded
+  twice. For each frame: find the people, draw, and hand the canvas to the encoder; then the page gets
+  the main thread back for a moment, so it stays responsive. Nothing runs in real time, so no frame is
+  dropped on a slow machine.
+- Decoding and encoding are Mediabunny (MPL-2.0, vendored by `fetch_vendor.sh`, loaded on first use) on
+  the browser's WebCodecs: H.264 in MP4, or VP9 in WebM where H.264 is missing.
 - Effects that depend on time (the crossing burst, the pulse) follow the clip's clock while exporting,
   so they play at the same moments as in the file.
-- The frame rate comes from the clip: written into `scenes.json` by the build, or read from the file's
-  frame timestamps (your own video, the kiosk's recorded clip).
+- The file has exactly the clip's own frames and timing, so no frame rate needs to be known.
 - The hosted page saves the file through the viewer's download prompt (the `downloads` capability);
   the kiosk uses a normal download link. A view that cannot save files shows no Export button.
-- Pressing Export again stops it; playback resumes where it was. While it runs, the scene and your own
-  video cannot be changed, and floods do not start.
+- Pressing Export again stops it; playback resumes where it was (the video itself never moves). While it
+  runs, the scene and your own video cannot be changed, and floods do not start.
 - If the viewer turns the save down, the file is kept and the button reads **Save video**.
 
-**Speed:** about 1 s per frame in the headless test browser (software WebGL); a laptop's GPU should be
-several times faster (not yet measured). A 10 fps plaza clip of 3 min is 1,800 frames.
+**Speed:** about 0.4 s per frame in the headless test browser, almost all of it software WebGL being
+read back for the encoder; waiting for the next decoded frame takes about 20 ms, and finding people and
+drawing about 20 ms. A laptop's GPU should be much faster (not yet measured). The plaza clip is 400 frames.
 
-**Test:** `test.cjs` exports 2 s of the plaza and reads the file back: 20 frames at 10 fps, the canvas
-size, 2 s long, playback resumed. A second export refuses a scene change and is stopped part-way. A save
-turned down is offered again. Your own video exports at its file's frame rate. The kiosk smoke test
-exports its recorded clip at the clip's 10 fps.
+The first version seeked the video to each frame instead. Our clips have a keyframe only every 250
+frames, so each seek decoded up to 250 frames again (up to 0.4 s), and a quarter of frames then waited
+another 0.25 s for the browser's frame callback. The page lagged; decoding in order removed both.
+
+**Limit:** in a clip without colour tags (the plaza), the decoder converts colour slightly differently
+from the video player, up to about 2.5 levels of 255 in green: invisible, and well below what finding
+people reacts to. Tagged clips (the other scenes, phone videos) match exactly.
+
+**Test:** `test.cjs` exports 2 s of the plaza and reads the file back: 20 frames, the canvas size, 2 s
+long, playback resumed. A second export refuses a scene change and is stopped part-way. A save turned
+down is offered again. Your own video exports exactly its own frames. The kiosk smoke test exports a
+second of its recorded clip: its 10 frames.
 
 **Next:** an in/out range (today it is the whole clip), and a progress bar with time left.
 

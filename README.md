@@ -73,7 +73,7 @@ We looked for the crossing itself, people changing world as a whole by where the
 | **Composite** | out = (1 − *w*)·F + *w*·[P + (1 − *a*)(R − Q)·S]. F is the frame, R the world, *a* the person mask, P the person in the world's colours, Q the empty scene in the world's colours, S the shadow. Where *w* = 0 the output is the camera pixel. | Ours, from the matting equation | `portal/compositor.js` |
 | **Layers** | The same shader draws each term of the composite as its own tile. | Ours | `portal/compositor.js` |
 | **Crossing glitch** | When someone's feet cross into the world, a short RGB-split burst plays on that person only. | Ours | `portal/app.js` (`onCrossing`) |
-| **Export** | The clip is paused and stepped one frame at a time: seek, find the people, draw, encode. Nothing runs in real time, so no frame is dropped on a slow machine. The browser's own encoder writes H.264 MP4 (VP9 WebM if H.264 is missing). | Built on Mediabunny and WebCodecs | `portal/export.js` |
+| **Export** | The clip's file is decoded once, frame by frame in order. Each frame: find the people, draw, encode; between frames the page stays responsive. Nothing runs in real time, so no frame is dropped on a slow machine. The browser's own decoder and encoder (WebCodecs) write H.264 MP4 (VP9 WebM if H.264 is missing). | Built on Mediabunny and WebCodecs | `portal/export.js` |
 
 ## Status
 

@@ -510,7 +510,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
                saves, offered, afterSave: btn.textContent };
     });
     {
-      const e = report.export, want = Math.round(2 * e.res.fps);
+      const e = report.export, want = 20;              // two seconds of the plaza, a 10 fps clip
       check(e.res.frames === want && e.file.frames === want && Math.abs(e.file.seconds - 2) < 0.15 &&
             e.file.width === e.size[0] && e.file.height === e.size[1] && !e.after.exporting && e.after.playing &&
             /^Exporting \d+%/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
@@ -537,10 +537,10 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     report.upload = await page.evaluate(() => { const p = window.__portal, s = p.state;
       return { worlds: s.worlds.length, mask: p.maskStats(), far: !!s.far, sceneLabel: document.querySelector('#scene').selectedOptions[0].textContent }; });
     check(report.upload.mask && report.upload.mask.personFrac > 0, 'no people found in the uploaded video');
-    // its export runs at the file's own frame rate (read from its timestamps), one second of frames
+    // its export holds exactly the file's own frames (decoded in order): one second of them
     report.uploadExport = await page.evaluate(() => window.__portal.exportClip({ start: 0, end: 1 }));
-    check(report.uploadExport && Math.abs(report.uploadExport.fps - uploadFps) < 0.05 &&
-          report.uploadExport.frames === Math.round(uploadFps), `upload export ${JSON.stringify(report.uploadExport)} (file: ${uploadFps} fps)`);
+    check(report.uploadExport && report.uploadExport.frames === Math.round(uploadFps),
+          `upload export ${JSON.stringify(report.uploadExport)} (file: ${uploadFps} fps)`);
     await page.screenshot({ path: path.join(out, 'd7_upload.png') });
     await page.click('#b-sound'); await sleep(400);
     report.audio = await page.evaluate(() => ({ muted: window.__portal.state.muted, state: window.__portal.audioState() }));
