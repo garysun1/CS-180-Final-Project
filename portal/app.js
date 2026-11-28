@@ -209,10 +209,11 @@ function scheduleSegmentation(reset = false) {
   };
   if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(run); else setTimeout(run, 33);
 }
-// What the page reads pixels from: the playing video, or while exporting, the frame Export decoded.
-let exportFrame = null;
+// What the page reads pixels from: the playing video, or a held frame (a canvas) in its place: while
+// exporting, the frame Export decoded; in tests, a still of the video.
+let heldFrame = null;
 function frameSource() {
-  if (exportFrame) return exportFrame;
+  if (heldFrame) return heldFrame;
   const v = S.video;
   return v && v.readyState >= 2 ? v : null;
 }
@@ -757,7 +758,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
     const base = performance.now();
     res = await exportVideo({
       canvas, file, start, end: stop, signal: exportJob.signal,
-      step: (frame, t) => { exportFrame = frame; clockAt = base + t * 1000; onVideoFrame(); render(clockAt); },
+      step: (frame, t) => { heldFrame = frame; clockAt = base + t * 1000; onVideoFrame(); render(clockAt); },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
   } catch (e) { err = e; }
@@ -768,7 +769,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   if (S.glitchUntil) S.glitchUntil += shift;
   if (S.wave) S.wave.t0 += shift;
   if (movedSince) movedSince += shift;
-  exportFrame = null; clockAt = null; S.exporting = false; exportJob = null;
+  heldFrame = null; clockAt = null; S.exporting = false; exportJob = null;
   S.tracks = []; S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
   if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
   renderControls();
@@ -1536,6 +1537,14 @@ window.__portal = {
   compareRows(y0, y1) { return diffCamera(0, 1, y0, y1); },
   // ... and over a box, columns [x0, x1) and rows [y0, y1)
   compareBox(x0, x1, y0, y1) { return diffCamera(x0, x1, y0, y1); },
+  // Hold a still of the video, so drawing and comparing read the same pixels (a paused video can still
+  // swap in a late frame between the two); holdFrame(false) lets go.
+  holdFrame(on = true) {
+    if (!on) { heldFrame = null; return; }
+    const v = S.video, c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+    heldFrame = c;
+  },
   // analyse the current video frame again, n times: a paused frame's mask settles on it (its fading
   // trail goes, as in motion)
   reanalyse(n = 1) { for (let i = 0; i < n; i++) onVideoFrame(); return window.__portal.maskStats(); },

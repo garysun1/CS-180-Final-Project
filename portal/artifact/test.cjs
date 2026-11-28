@@ -160,10 +160,10 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     report.paint = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
-      // settle on one frame: a paused video can still present a late frame, and the browser may swap it in
-      // between the two reads of a comparison (under load this once gave 3 levels instead of 0)
-      await new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = s.video.currentTime; });
       await new Promise((r) => setTimeout(r, 400));
+      // a still of the video: a paused video can still swap in a late frame between drawing and comparing
+      // (in this headless browser that gave 1.5-3 levels instead of 0 in some runs)
+      p.holdFrame();
       p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter'), true);
       p.setMode(5);
       const path = [[0.08, 0.75], [0.25, 0.8], [0.42, 0.72]], out = {};
@@ -176,7 +176,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         p.paint(path, { r: 90, erase: true }); p.renderNow();
         out[seam] = { empty, stroke, erased: p.compare(0, 1) };
       }
-      p.clearPaint(); p.setSeam('grow');
+      p.clearPaint(); p.setSeam('grow'); p.holdFrame(false);
       return out;
     });
     for (const [seam, r] of Object.entries(report.paint)) {
