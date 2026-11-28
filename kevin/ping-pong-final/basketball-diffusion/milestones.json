@@ -1,0 +1,45 @@
+{
+  "objective": "Actual sampler-level material bridge for basketball video",
+  "initial_estimate_hours": [
+    2,
+    4
+  ],
+  "milestones": [
+    {
+      "name": "Acquire and inspect footage",
+      "status": "done",
+      "evidence": "assets/source-contact-sheet.jpg"
+    },
+    {
+      "name": "Implement and verify interpolation arithmetic",
+      "status": "done",
+      "evidence": "3 sampler tests passed"
+    },
+    {
+      "name": "Download models and benchmark one frame",
+      "status": "done",
+      "evidence": "benchmarks/first-frame.json: final Canny+Tile benchmark and saved tensor states"
+    },
+    {
+      "name": "Validate generated middle against crossfade",
+      "status": "done",
+      "evidence": "Actual mixed-state audit and first-frame comparison; added Tile conditioning after edge-only pass drifted overlapping bodies."
+    },
+    {
+      "name": "Render motion-stabilized hybrid video",
+      "status": "done",
+      "evidence": "17 anchors and 4 MP4s exported; outputs/video-manifest.json"
+    },
+    {
+      "name": "Verify exports and package reproduction",
+      "status": "done",
+      "evidence": "4 exports fully decoded; 96 frame checks; 6 focused tests; ZIP integrity verified"
+    }
+  ],
+  "revised_estimate_minutes_remaining": [
+    30,
+    60
+  ],
+  "method_refinement": "Canny+Tile geometry control; literal shared-noise mixture retained.",
+  "completion": "Complete research prototype; visual limitations documented."
+}

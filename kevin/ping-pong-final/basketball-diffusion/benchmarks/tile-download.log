@@ -1,0 +1,9 @@
+Downloading stable-diffusion-v1-5/stable-diffusion-v1-5 at 451f4fe16113bff5a5d2269ed5ad43b0592e9a14
+Fetching 13 files:   0%|          | 0/13 [00:00<?, ?it/s]Fetching 13 files: 100%|██████████| 13/13 [00:00<00:00, 4998.25it/s]
+Ready: base
+Downloading lllyasviel/control_v11p_sd15_canny at 115a470d547982438f70198e353a921996e2e819
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files: 100%|██████████| 2/2 [00:00<00:00, 2359.00it/s]
+Ready: control
+Downloading lllyasviel/control_v11f1e_sd15_tile at 3f877705c37010b7221c3d10743307d6b5b6efac
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files:  50%|█████     | 1/2 [00:00<00:00,  2.92it/s]Fetching 2 files: 100%|██████████| 2/2 [01:50<00:00, 55.01s/it]Fetching 2 files: 100%|██████████| 2/2 [01:50<00:00, 55.01s/it]
+Ready: tile

@@ -1,0 +1,22 @@
+{
+  "objective": "Basketball sampler-level intermediate-world video prototype",
+  "goal_start_unix": 1795063530,
+  "recorded_at_utc": "2026-11-19T06:32:41.363459+00:00",
+  "elapsed_minutes_since_goal_start": 107.2,
+  "actual_method": "Stable Diffusion 1.5; Canny+Tile; shared-noise latent mixing and same-state prediction mixing; source-flow video interpolation.",
+  "native_resolution": [
+    768,
+    432
+  ],
+  "export_resolution": [
+    1280,
+    720
+  ],
+  "seconds": 3.2,
+  "frames": 96,
+  "diffusion_anchors": 17,
+  "focused_tests_passed": 6,
+  "exports_full_decode_passed": 4,
+  "package_status": "integrity_verified",
+  "quarter_style_grid": "complete"
+}

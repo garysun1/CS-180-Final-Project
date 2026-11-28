@@ -1,0 +1,10 @@
+{
+  "frames": 312,
+  "detected_frames_per_player": [
+    288,
+    255
+  ],
+  "ball_candidate_frames": 299,
+  "pose_model": "MediaPipe Pose Landmarker full",
+  "gap_handling": "Interpolate missing poses; Gaussian smoothing sigma=1.1 frames. Out-of-frame limbs are inferred by pose model."
+}

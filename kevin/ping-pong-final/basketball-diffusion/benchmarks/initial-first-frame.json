@@ -1,0 +1,62 @@
+{
+  "config": {
+    "width": 768,
+    "height": 432,
+    "steps": 32,
+    "endpoint_strength": 0.66,
+    "middle_strength": 0.44,
+    "guidance": 6.5,
+    "control_scale": 0.85,
+    "seed": 180,
+    "content_prompt": "basketball game, athletes competing for the basketball on a basketball court, basketball hoop and backboard, athletic bodies, sports action, same camera and composition",
+    "real_prompt": "professional sports photograph, realistic human anatomy, detailed fabric weave and rubber texture, natural daylight, true photographic colors, basketball court surface",
+    "ink_prompt": "masterpiece sports graphic novel painting, hand inked basketball athletes, rich painterly material, deep indigo shadows, amber gold light, expressive ink brushwork, subtle halftone paper texture, painted jerseys, spectacular illustrated basketball arena, vibrant teal and vermilion, cinematic composition, intricate ink illustration",
+    "negative_prompt": "deformed anatomy, duplicate people, extra arms, extra legs, extra fingers, distorted face, distorted basketball, warped court lines, text, watermark, logo, blurry, low quality, bad drawing",
+    "seam_start": 0.35,
+    "seam_end": 0.65,
+    "source_start": 0.0,
+    "source_duration": 3.2,
+    "hero_time": 1.4,
+    "output_fps": 30,
+    "keyframe_fps": 5,
+    "temporal_post_weight": 0.15
+  },
+  "timings": [
+    {
+      "label": "illustrated endpoint",
+      "seconds": 32.09312916593626,
+      "denoise_steps": 21,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.66,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "50-50 generated middle",
+      "seconds": 28.088974750135094,
+      "denoise_steps": 14,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.44,
+      "weight": 0.5,
+      "device": "mps"
+    },
+    {
+      "label": "spatial hybrid",
+      "seconds": 27.651152416830882,
+      "denoise_steps": 14,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.44,
+      "weight": "spatial",
+      "device": "mps"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Surfer Riding a Wave",
+  "creator": "ROMAN ODINTSOV",
+  "page": "https://www.pexels.com/video/surfer-riding-a-wave-4929633/",
+  "download": "https://videos.pexels.com/video-files/4929633/4929633-uhd_4096_2160_30fps.mp4",
+  "license": "https://www.pexels.com/license/",
+  "downloaded": "2026-11-18",
+  "original_size": [4096, 2160],
+  "test_clip_source_times": [0.5, 8.5],
+  "test_clip_crop": "3840x2160 centered at x=128 before resize to 1280x720",
+  "style_reference_source_time": 3.1,
+  "audio": "No audio stream in downloaded source."
+}

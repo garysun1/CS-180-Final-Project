@@ -1,0 +1,518 @@
+{
+  "frames": 96,
+  "fps": 30,
+  "diffusion_anchor_count": 17,
+  "anchor_indices": [
+    0,
+    6,
+    12,
+    18,
+    24,
+    30,
+    36,
+    42,
+    48,
+    54,
+    60,
+    66,
+    72,
+    78,
+    84,
+    90,
+    95
+  ],
+  "model_native_size": [
+    768,
+    432
+  ],
+  "export_size": [
+    1280,
+    720
+  ],
+  "in_between_frames": "Source-guided bidirectional dense optical-flow warping; not individually diffused.",
+  "temporal_post_weight": 0.15,
+  "preservation_checks": [
+    {
+      "frame": 0,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 1,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 2,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 3,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 4,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 5,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 6,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 7,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 8,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 9,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 10,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 11,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 12,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 13,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 14,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 15,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 16,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 17,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 18,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 19,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 20,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 21,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 22,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 23,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 24,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 25,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 26,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 27,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 28,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 29,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 30,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 31,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 32,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 33,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 34,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 35,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 36,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 37,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 38,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 39,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 40,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 41,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 42,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 43,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 44,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 45,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 46,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 47,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 48,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 49,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 50,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 51,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 52,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 53,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 54,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 55,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 56,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 57,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 58,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 59,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 60,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 61,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 62,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 63,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 64,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 65,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 66,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 67,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 68,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 69,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 70,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 71,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 72,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 73,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 74,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 75,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 76,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 77,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 78,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 79,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 80,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 81,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 82,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 83,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 84,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 85,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 86,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 87,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 88,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 89,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 90,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 91,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 92,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 93,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 94,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    },
+    {
+      "frame": 95,
+      "left_preserved": true,
+      "right_matches_baseline": true
+    }
+  ],
+  "source_audio": "Source has no audio; exports silent.",
+  "limits": "Not native video diffusion. Anatomy, tiny ball detail, fast motion, and occlusions can drift. Style weights are numerical controls, not guaranteed perceptual percentages."
+}

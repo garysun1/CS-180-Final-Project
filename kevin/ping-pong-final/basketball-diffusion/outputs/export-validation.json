@@ -1,0 +1,197 @@
+{
+  "exports": [
+    {
+      "file": "basketball-generated-bridge.mp4",
+      "frames": 96,
+      "seconds": 3.2,
+      "size": [
+        1280,
+        720
+      ],
+      "full_decode": "passed",
+      "audio": false
+    },
+    {
+      "file": "basketball-crossfade-baseline.mp4",
+      "frames": 96,
+      "seconds": 3.2,
+      "size": [
+        1280,
+        720
+      ],
+      "full_decode": "passed",
+      "audio": false
+    },
+    {
+      "file": "basketball-illustrated.mp4",
+      "frames": 96,
+      "seconds": 3.2,
+      "size": [
+        1280,
+        720
+      ],
+      "full_decode": "passed",
+      "audio": false
+    },
+    {
+      "file": "basketball-method-comparison.mp4",
+      "frames": 96,
+      "seconds": 3.2,
+      "size": [
+        1280,
+        720
+      ],
+      "full_decode": "passed",
+      "audio": false
+    }
+  ],
+  "video_tensor_audits": [
+    {
+      "artifact": "benchmarks/video-frame-0000-state-audit.pt",
+      "literal_mixed_state_max_error": 0.0,
+      "equivalent_shared_noise_formula_max_error": 0.001953125,
+      "arithmetic_dtype": "torch.float16",
+      "actual_start_training_timestep": 466,
+      "sha256": "bf52a88f29fa29259196266bde56d51ea9a4d9c9ac094abf2000b475a477109a"
+    },
+    {
+      "artifact": "benchmarks/video-frame-0048-state-audit.pt",
+      "literal_mixed_state_max_error": 0.0,
+      "equivalent_shared_noise_formula_max_error": 0.00390625,
+      "arithmetic_dtype": "torch.float16",
+      "actual_start_training_timestep": 466,
+      "sha256": "a261a5757cb6c0a40bc1e142095b14f737cf2239306b864ba9dd0bda103168d3"
+    }
+  ],
+  "all_frames_preserved_before_encoding": true,
+  "decoded_real_region_rgb_mae": {
+    "mean": 2.1806793635090194,
+    "max_frame": 2.8732008934020996
+  },
+  "decoded_common_illustrated_region_rgb_mae": {
+    "mean": 2.3163481118778386,
+    "max_frame": 3.1826627254486084
+  },
+  "decoded_generated_vs_crossfade_middle_rgb_mae": 22.26664404074351,
+  "temporal": {
+    "pairs": [
+      {
+        "previous": 0,
+        "current": 6,
+        "valid_pixels": 31996,
+        "raw_warp_mae": 31.92664909362793,
+        "stabilized_warp_mae": 27.795591354370117
+      },
+      {
+        "previous": 6,
+        "current": 12,
+        "valid_pixels": 36348,
+        "raw_warp_mae": 28.834209442138672,
+        "stabilized_warp_mae": 25.309188842773438
+      },
+      {
+        "previous": 12,
+        "current": 18,
+        "valid_pixels": 36863,
+        "raw_warp_mae": 31.677875518798828,
+        "stabilized_warp_mae": 27.636640548706055
+      },
+      {
+        "previous": 18,
+        "current": 24,
+        "valid_pixels": 37901,
+        "raw_warp_mae": 31.76126480102539,
+        "stabilized_warp_mae": 27.611454010009766
+      },
+      {
+        "previous": 24,
+        "current": 30,
+        "valid_pixels": 33707,
+        "raw_warp_mae": 30.513280868530273,
+        "stabilized_warp_mae": 26.419252395629883
+      },
+      {
+        "previous": 30,
+        "current": 36,
+        "valid_pixels": 29679,
+        "raw_warp_mae": 31.36768913269043,
+        "stabilized_warp_mae": 27.461875915527344
+      },
+      {
+        "previous": 36,
+        "current": 42,
+        "valid_pixels": 32564,
+        "raw_warp_mae": 30.065608978271484,
+        "stabilized_warp_mae": 26.156383514404297
+      },
+      {
+        "previous": 42,
+        "current": 48,
+        "valid_pixels": 36354,
+        "raw_warp_mae": 27.678770065307617,
+        "stabilized_warp_mae": 24.088497161865234
+      },
+      {
+        "previous": 48,
+        "current": 54,
+        "valid_pixels": 38757,
+        "raw_warp_mae": 26.78310203552246,
+        "stabilized_warp_mae": 23.182453155517578
+      },
+      {
+        "previous": 54,
+        "current": 60,
+        "valid_pixels": 39571,
+        "raw_warp_mae": 26.30951690673828,
+        "stabilized_warp_mae": 22.92949104309082
+      },
+      {
+        "previous": 60,
+        "current": 66,
+        "valid_pixels": 39437,
+        "raw_warp_mae": 26.524978637695312,
+        "stabilized_warp_mae": 23.09609031677246
+      },
+      {
+        "previous": 66,
+        "current": 72,
+        "valid_pixels": 39072,
+        "raw_warp_mae": 26.163402557373047,
+        "stabilized_warp_mae": 22.89173698425293
+      },
+      {
+        "previous": 72,
+        "current": 78,
+        "valid_pixels": 39560,
+        "raw_warp_mae": 26.321630477905273,
+        "stabilized_warp_mae": 22.909719467163086
+      },
+      {
+        "previous": 78,
+        "current": 84,
+        "valid_pixels": 40276,
+        "raw_warp_mae": 26.425853729248047,
+        "stabilized_warp_mae": 23.10009765625
+      },
+      {
+        "previous": 84,
+        "current": 90,
+        "valid_pixels": 38564,
+        "raw_warp_mae": 27.204214096069336,
+        "stabilized_warp_mae": 23.57486343383789
+      },
+      {
+        "previous": 90,
+        "current": 95,
+        "valid_pixels": 38600,
+        "raw_warp_mae": 24.215858459472656,
+        "stabilized_warp_mae": 21.23774528503418
+      }
+    ],
+    "mean_raw": 28.36086905002594,
+    "mean_stabilized": 24.712567567825317,
+    "interpretation": "Source-flow-warp appearance residual inside transition band; not a complete temporal/perceptual-quality metric."
+  },
+  "visual_contact_sheet": "export-contact-sheet.jpg",
+  "caution": "Numeric differences and preservation checks do not establish superior visual quality, exact anatomy, or a perceptually equal style midpoint."
+}

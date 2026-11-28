@@ -1,0 +1,21 @@
+Loading pipeline components...:   0%|          | 0/6 [00:00<?, ?it/s]Loading pipeline components...:  33%|███▎      | 2/6 [00:00<00:00, 16.83it/s]Loading pipeline components...: 100%|██████████| 6/6 [00:00<00:00, 32.85it/s]
+Loaded sampler in 6.4s
+illustrated endpoint: denoise 1/25, 2.5s
+illustrated endpoint: denoise 5/25, 7.7s
+illustrated endpoint: denoise 9/25, 13.0s
+illustrated endpoint: denoise 13/25, 18.1s
+illustrated endpoint: denoise 17/25, 23.3s
+illustrated endpoint: denoise 21/25, 28.5s
+illustrated endpoint: denoise 25/25, 33.6s
+illustrated endpoint: finished in 34.5s
+50-50 generated middle: denoise 1/15, 3.4s
+50-50 generated middle: denoise 5/15, 10.7s
+50-50 generated middle: denoise 9/15, 18.0s
+50-50 generated middle: denoise 13/15, 25.4s
+50-50 generated middle: finished in 30.1s
+spatial hybrid: denoise 1/15, 2.8s
+spatial hybrid: denoise 5/15, 10.3s
+spatial hybrid: denoise 9/15, 17.8s
+spatial hybrid: denoise 13/15, 25.1s
+spatial hybrid: finished in 29.7s
+Benchmark complete.

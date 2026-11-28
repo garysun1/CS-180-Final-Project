@@ -1,0 +1,422 @@
+{
+  "anchors": 17,
+  "anchor_generation_wall_seconds": 2204.9236740835477,
+  "mean_seconds_per_anchor": 129.70139259314988,
+  "min_seconds_per_anchor": 87.6917765000835,
+  "max_seconds_per_anchor": 280.6050122079905,
+  "native_size": [
+    768,
+    432
+  ],
+  "sampling_timings": [
+    {
+      "label": "frame 0 illustrated",
+      "seconds": 45.77898208308034,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 0 generated bridge",
+      "seconds": 44.88229099987075,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 6 illustrated",
+      "seconds": 40.44544050004333,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 6 generated bridge",
+      "seconds": 46.73639366705902,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 12 illustrated",
+      "seconds": 72.14463908295147,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 12 generated bridge",
+      "seconds": 81.7820758339949,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 18 illustrated",
+      "seconds": 73.16811400000006,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 18 generated bridge",
+      "seconds": 54.92553999996744,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 24 illustrated",
+      "seconds": 66.1506272079423,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 24 generated bridge",
+      "seconds": 54.38446508301422,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 30 illustrated",
+      "seconds": 61.88114825007506,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 30 generated bridge",
+      "seconds": 54.05738424998708,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 36 illustrated",
+      "seconds": 53.16131754196249,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 36 generated bridge",
+      "seconds": 51.66351408394985,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 42 illustrated",
+      "seconds": 51.16356708295643,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 42 generated bridge",
+      "seconds": 41.66466962499544,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 48 illustrated",
+      "seconds": 54.604267665883526,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 48 generated bridge",
+      "seconds": 50.17902766610496,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 54 illustrated",
+      "seconds": 67.5988417910412,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 54 generated bridge",
+      "seconds": 52.67158704204485,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 60 illustrated",
+      "seconds": 90.79695637500845,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 60 generated bridge",
+      "seconds": 55.2183308750391,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 66 illustrated",
+      "seconds": 61.876733999932185,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 66 generated bridge",
+      "seconds": 78.00509795802645,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 72 illustrated",
+      "seconds": 220.89467383315787,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 72 generated bridge",
+      "seconds": 58.676036125048995,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 78 illustrated",
+      "seconds": 59.938223915873095,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 78 generated bridge",
+      "seconds": 65.28680795803666,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 84 illustrated",
+      "seconds": 74.1294291659724,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 84 generated bridge",
+      "seconds": 54.320247209165245,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 90 illustrated",
+      "seconds": 56.06685750000179,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 90 generated bridge",
+      "seconds": 52.52313391608186,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    },
+    {
+      "label": "frame 95 illustrated",
+      "seconds": 91.2165934999939,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "frame 95 generated bridge",
+      "seconds": 53.05710137495771,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    }
+  ],
+  "caution": "Wall times include source/PNG work and system scheduling, not isolated GPU kernel time."
+}

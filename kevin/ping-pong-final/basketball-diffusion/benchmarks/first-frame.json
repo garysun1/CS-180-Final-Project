@@ -1,0 +1,64 @@
+{
+  "config": {
+    "width": 768,
+    "height": 432,
+    "steps": 32,
+    "endpoint_strength": 0.72,
+    "middle_strength": 0.52,
+    "guidance": 7.5,
+    "control_scale": 1.05,
+    "seed": 180,
+    "content_prompt": "basketball game, athletes, basketball and hoop, court, dynamic sports action",
+    "real_prompt": "realistic sports photography, natural daylight, detailed fabric and rubber texture, accurate anatomy",
+    "ink_prompt": "2D graphic novel illustration, bold black ink contours, expressive painted athletes, rich paper halftones, indigo and teal, amber gold highlights, colossal fantastical stadium arches, dramatic illustrated arena, cel shading, masterpiece comic artwork",
+    "negative_prompt": "deformed anatomy, duplicate people, extra arms, extra legs, extra fingers, distorted face, distorted basketball, warped court lines, text, watermark, logo, blurry, low quality, bad drawing",
+    "seam_start": 0.35,
+    "seam_end": 0.65,
+    "source_start": 0.0,
+    "source_duration": 3.2,
+    "hero_time": 0.0,
+    "output_fps": 30,
+    "keyframe_fps": 5,
+    "temporal_post_weight": 0.15,
+    "background_control_cutoff": 0.38,
+    "tile_control_scale": 0.7
+  },
+  "timings": [
+    {
+      "label": "illustrated endpoint",
+      "seconds": 47.26965579204261,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "50-50 generated middle",
+      "seconds": 71.36736154183745,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": 0.5,
+      "device": "mps"
+    },
+    {
+      "label": "spatial hybrid",
+      "seconds": 43.74579787487164,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    }
+  ]
+}

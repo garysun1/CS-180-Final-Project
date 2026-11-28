@@ -1,0 +1,230 @@
+Loading pipeline components...:   0%|          | 0/6 [00:00<?, ?it/s]Loading pipeline components...:  33%|███▎      | 2/6 [00:00<00:00, 13.90it/s]Loading pipeline components...: 100%|██████████| 6/6 [00:00<00:00, 27.59it/s]
+ANCHOR 1/17: source frame 0
+frame 0 illustrated: denoise 1/23, 3.9s
+frame 0 illustrated: denoise 5/23, 10.9s
+frame 0 illustrated: denoise 9/23, 17.9s
+frame 0 illustrated: denoise 13/23, 25.4s
+frame 0 illustrated: denoise 17/23, 34.5s
+frame 0 illustrated: denoise 21/23, 41.3s
+frame 0 illustrated: finished in 45.8s
+frame 0 generated bridge: denoise 1/16, 4.0s
+frame 0 generated bridge: denoise 5/16, 13.3s
+frame 0 generated bridge: denoise 9/16, 24.2s
+frame 0 generated bridge: denoise 13/16, 34.5s
+frame 0 generated bridge: finished in 44.9s
+ANCHOR 2/17: source frame 6
+frame 6 illustrated: denoise 1/23, 2.4s
+frame 6 illustrated: denoise 5/23, 8.9s
+frame 6 illustrated: denoise 9/23, 15.7s
+frame 6 illustrated: denoise 13/23, 22.3s
+frame 6 illustrated: denoise 17/23, 29.1s
+frame 6 illustrated: denoise 21/23, 36.2s
+frame 6 illustrated: finished in 40.4s
+frame 6 generated bridge: denoise 1/16, 3.8s
+frame 6 generated bridge: denoise 5/16, 14.0s
+frame 6 generated bridge: denoise 9/16, 25.9s
+frame 6 generated bridge: denoise 13/16, 36.7s
+frame 6 generated bridge: finished in 46.7s
+ANCHOR 3/17: source frame 12
+frame 12 illustrated: denoise 1/23, 3.3s
+frame 12 illustrated: denoise 5/23, 17.9s
+frame 12 illustrated: denoise 9/23, 29.0s
+frame 12 illustrated: denoise 13/23, 42.0s
+frame 12 illustrated: denoise 17/23, 56.1s
+frame 12 illustrated: denoise 21/23, 66.0s
+frame 12 illustrated: finished in 72.1s
+frame 12 generated bridge: denoise 1/16, 4.2s
+frame 12 generated bridge: denoise 5/16, 17.5s
+frame 12 generated bridge: denoise 9/16, 43.2s
+frame 12 generated bridge: denoise 13/16, 70.0s
+frame 12 generated bridge: finished in 81.8s
+ANCHOR 4/17: source frame 18
+frame 18 illustrated: denoise 1/23, 3.1s
+frame 18 illustrated: denoise 5/23, 15.9s
+frame 18 illustrated: denoise 9/23, 29.8s
+frame 18 illustrated: denoise 13/23, 41.8s
+frame 18 illustrated: denoise 17/23, 54.3s
+frame 18 illustrated: denoise 21/23, 66.5s
+frame 18 illustrated: finished in 73.2s
+frame 18 generated bridge: denoise 1/16, 4.3s
+frame 18 generated bridge: denoise 5/16, 16.8s
+frame 18 generated bridge: denoise 9/16, 29.9s
+frame 18 generated bridge: denoise 13/16, 45.2s
+frame 18 generated bridge: finished in 54.9s
+ANCHOR 5/17: source frame 24
+frame 24 illustrated: denoise 1/23, 3.6s
+frame 24 illustrated: denoise 5/23, 15.1s
+frame 24 illustrated: denoise 9/23, 26.0s
+frame 24 illustrated: denoise 13/23, 36.0s
+frame 24 illustrated: denoise 17/23, 45.9s
+frame 24 illustrated: denoise 21/23, 57.5s
+frame 24 illustrated: finished in 66.2s
+frame 24 generated bridge: denoise 1/16, 4.4s
+frame 24 generated bridge: denoise 5/16, 18.2s
+frame 24 generated bridge: denoise 9/16, 30.1s
+frame 24 generated bridge: denoise 13/16, 43.2s
+frame 24 generated bridge: finished in 54.4s
+ANCHOR 6/17: source frame 30
+frame 30 illustrated: denoise 1/23, 3.3s
+frame 30 illustrated: denoise 5/23, 12.6s
+frame 30 illustrated: denoise 9/23, 21.8s
+frame 30 illustrated: denoise 13/23, 33.6s
+frame 30 illustrated: denoise 17/23, 44.3s
+frame 30 illustrated: denoise 21/23, 55.1s
+frame 30 illustrated: finished in 61.9s
+frame 30 generated bridge: denoise 1/16, 4.0s
+frame 30 generated bridge: denoise 5/16, 14.6s
+frame 30 generated bridge: denoise 9/16, 32.4s
+frame 30 generated bridge: denoise 13/16, 44.5s
+frame 30 generated bridge: finished in 54.1s
+ANCHOR 7/17: source frame 36
+frame 36 illustrated: denoise 1/23, 3.5s
+frame 36 illustrated: denoise 5/23, 11.2s
+frame 36 illustrated: denoise 9/23, 19.7s
+frame 36 illustrated: denoise 13/23, 34.9s
+frame 36 illustrated: denoise 17/23, 41.8s
+frame 36 illustrated: denoise 21/23, 48.6s
+frame 36 illustrated: finished in 53.2s
+frame 36 generated bridge: denoise 1/16, 4.2s
+frame 36 generated bridge: denoise 5/16, 15.8s
+frame 36 generated bridge: denoise 9/16, 27.2s
+frame 36 generated bridge: denoise 13/16, 38.7s
+frame 36 generated bridge: finished in 51.7s
+ANCHOR 8/17: source frame 42
+frame 42 illustrated: denoise 1/23, 3.3s
+frame 42 illustrated: denoise 5/23, 14.0s
+frame 42 illustrated: denoise 9/23, 22.0s
+frame 42 illustrated: denoise 13/23, 31.5s
+frame 42 illustrated: denoise 17/23, 39.6s
+frame 42 illustrated: denoise 21/23, 46.8s
+frame 42 illustrated: finished in 51.2s
+frame 42 generated bridge: denoise 1/16, 4.1s
+frame 42 generated bridge: denoise 5/16, 14.6s
+frame 42 generated bridge: denoise 9/16, 24.7s
+frame 42 generated bridge: denoise 13/16, 33.6s
+frame 42 generated bridge: finished in 41.7s
+ANCHOR 9/17: source frame 48
+frame 48 illustrated: denoise 1/23, 3.2s
+frame 48 illustrated: denoise 5/23, 12.9s
+frame 48 illustrated: denoise 9/23, 22.0s
+frame 48 illustrated: denoise 13/23, 30.6s
+frame 48 illustrated: denoise 17/23, 40.3s
+frame 48 illustrated: denoise 21/23, 49.5s
+frame 48 illustrated: finished in 54.6s
+frame 48 generated bridge: denoise 1/16, 4.0s
+frame 48 generated bridge: denoise 5/16, 16.1s
+frame 48 generated bridge: denoise 9/16, 26.6s
+frame 48 generated bridge: denoise 13/16, 38.6s
+frame 48 generated bridge: finished in 50.2s
+ANCHOR 10/17: source frame 54
+frame 54 illustrated: denoise 1/23, 3.6s
+frame 54 illustrated: denoise 5/23, 14.8s
+frame 54 illustrated: denoise 9/23, 25.6s
+frame 54 illustrated: denoise 13/23, 38.0s
+frame 54 illustrated: denoise 17/23, 50.3s
+frame 54 illustrated: denoise 21/23, 61.6s
+frame 54 illustrated: finished in 67.6s
+frame 54 generated bridge: denoise 1/16, 4.0s
+frame 54 generated bridge: denoise 5/16, 16.3s
+frame 54 generated bridge: denoise 9/16, 27.6s
+frame 54 generated bridge: denoise 13/16, 40.9s
+frame 54 generated bridge: finished in 52.7s
+ANCHOR 11/17: source frame 60
+frame 60 illustrated: denoise 1/23, 4.1s
+frame 60 illustrated: denoise 5/23, 15.5s
+frame 60 illustrated: denoise 9/23, 37.2s
+frame 60 illustrated: denoise 13/23, 57.6s
+frame 60 illustrated: denoise 17/23, 69.9s
+frame 60 illustrated: denoise 21/23, 82.1s
+frame 60 illustrated: finished in 90.8s
+frame 60 generated bridge: denoise 1/16, 5.0s
+frame 60 generated bridge: denoise 5/16, 18.7s
+frame 60 generated bridge: denoise 9/16, 32.0s
+frame 60 generated bridge: denoise 13/16, 44.7s
+frame 60 generated bridge: finished in 55.2s
+ANCHOR 12/17: source frame 66
+frame 66 illustrated: denoise 1/23, 3.6s
+frame 66 illustrated: denoise 5/23, 15.0s
+frame 66 illustrated: denoise 9/23, 27.6s
+frame 66 illustrated: denoise 13/23, 38.0s
+frame 66 illustrated: denoise 17/23, 47.0s
+frame 66 illustrated: denoise 21/23, 57.3s
+frame 66 illustrated: finished in 61.9s
+frame 66 generated bridge: denoise 1/16, 4.1s
+frame 66 generated bridge: denoise 5/16, 33.0s
+frame 66 generated bridge: denoise 9/16, 49.6s
+frame 66 generated bridge: denoise 13/16, 65.2s
+frame 66 generated bridge: finished in 78.0s
+ANCHOR 13/17: source frame 72
+frame 72 illustrated: denoise 1/23, 3.7s
+frame 72 illustrated: denoise 5/23, 16.1s
+frame 72 illustrated: denoise 9/23, 28.4s
+frame 72 illustrated: denoise 13/23, 43.3s
+frame 72 illustrated: denoise 17/23, 57.2s
+frame 72 illustrated: denoise 21/23, 107.5s
+frame 72 illustrated: finished in 220.9s
+frame 72 generated bridge: denoise 1/16, 5.9s
+frame 72 generated bridge: denoise 5/16, 23.8s
+frame 72 generated bridge: denoise 9/16, 36.2s
+frame 72 generated bridge: denoise 13/16, 49.0s
+frame 72 generated bridge: finished in 58.7s
+ANCHOR 14/17: source frame 78
+frame 78 illustrated: denoise 1/23, 3.9s
+frame 78 illustrated: denoise 5/23, 13.8s
+frame 78 illustrated: denoise 9/23, 23.3s
+frame 78 illustrated: denoise 13/23, 31.9s
+frame 78 illustrated: denoise 17/23, 41.7s
+frame 78 illustrated: denoise 21/23, 53.2s
+frame 78 illustrated: finished in 59.9s
+frame 78 generated bridge: denoise 1/16, 9.9s
+frame 78 generated bridge: denoise 5/16, 24.5s
+frame 78 generated bridge: denoise 9/16, 37.9s
+frame 78 generated bridge: denoise 13/16, 51.5s
+frame 78 generated bridge: finished in 65.3s
+ANCHOR 15/17: source frame 84
+frame 84 illustrated: denoise 1/23, 3.9s
+frame 84 illustrated: denoise 5/23, 14.8s
+frame 84 illustrated: denoise 9/23, 27.9s
+frame 84 illustrated: denoise 13/23, 40.2s
+frame 84 illustrated: denoise 17/23, 54.1s
+frame 84 illustrated: denoise 21/23, 66.8s
+frame 84 illustrated: finished in 74.1s
+frame 84 generated bridge: denoise 1/16, 4.7s
+frame 84 generated bridge: denoise 5/16, 17.0s
+frame 84 generated bridge: denoise 9/16, 31.6s
+frame 84 generated bridge: denoise 13/16, 43.4s
+frame 84 generated bridge: finished in 54.3s
+ANCHOR 16/17: source frame 90
+frame 90 illustrated: denoise 1/23, 3.5s
+frame 90 illustrated: denoise 5/23, 14.5s
+frame 90 illustrated: denoise 9/23, 22.6s
+frame 90 illustrated: denoise 13/23, 32.4s
+frame 90 illustrated: denoise 17/23, 41.7s
+frame 90 illustrated: denoise 21/23, 50.5s
+frame 90 illustrated: finished in 56.1s
+frame 90 generated bridge: denoise 1/16, 4.2s
+frame 90 generated bridge: denoise 5/16, 15.4s
+frame 90 generated bridge: denoise 9/16, 27.7s
+frame 90 generated bridge: denoise 13/16, 41.8s
+frame 90 generated bridge: finished in 52.5s
+ANCHOR 17/17: source frame 95
+frame 95 illustrated: denoise 1/23, 3.3s
+frame 95 illustrated: denoise 5/23, 10.3s
+frame 95 illustrated: denoise 9/23, 20.9s
+frame 95 illustrated: denoise 13/23, 47.9s
+frame 95 illustrated: denoise 17/23, 74.8s
+frame 95 illustrated: denoise 21/23, 85.1s
+frame 95 illustrated: finished in 91.2s
+frame 95 generated bridge: denoise 1/16, 4.1s
+frame 95 generated bridge: denoise 5/16, 18.2s
+frame 95 generated bridge: denoise 9/16, 30.6s
+frame 95 generated bridge: denoise 13/16, 42.3s
+frame 95 generated bridge: finished in 53.1s
+Assembled frame 0/96
+Assembled frame 15/96
+Assembled frame 30/96
+Assembled frame 45/96
+Assembled frame 60/96
+Assembled frame 75/96
+Assembled frame 90/96
+Video render complete.

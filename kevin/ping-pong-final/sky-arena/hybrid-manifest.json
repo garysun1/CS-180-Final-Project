@@ -1,0 +1,18 @@
+{
+  "frames": 312,
+  "fps": 30,
+  "size": [
+    1280,
+    720
+  ],
+  "real_region": [
+    0,
+    480
+  ],
+  "transition_band": "Approx. x=505\u2013755 with slowly varying boundary",
+  "imaginary_region": "Right of transition band",
+  "intermediate_method": "Live source structure, interpolated Lab color statistics, stable triangular facets, voxel-material samples and emissive edges.",
+  "style_model": "Procedural material synthesis; not interpolation in a neural style latent.",
+  "real_region_check": "Pixel-identical to resized original before video encoding for all frames.",
+  "limitations": "2.5D avatar; inferred/cropped limbs; heuristic ball tracking. Transition geometry is a screen-space approximation."
+}

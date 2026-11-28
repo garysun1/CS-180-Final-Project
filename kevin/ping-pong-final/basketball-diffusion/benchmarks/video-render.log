@@ -1,0 +1,199 @@
+Loading pipeline components...:   0%|          | 0/6 [00:00<?, ?it/s]Loading pipeline components...:  83%|████████▎ | 5/6 [00:00<00:00, 32.51it/s]Loading pipeline components...: 100%|██████████| 6/6 [00:00<00:00, 32.76it/s]
+ANCHOR 1/17: source frame 0
+frame 0 illustrated: denoise 1/25, 2.4s
+frame 0 illustrated: denoise 5/25, 7.6s
+frame 0 illustrated: denoise 9/25, 12.8s
+frame 0 illustrated: denoise 13/25, 17.9s
+frame 0 illustrated: denoise 17/25, 23.1s
+frame 0 illustrated: denoise 21/25, 28.2s
+frame 0 illustrated: denoise 25/25, 33.4s
+frame 0 illustrated: finished in 34.2s
+frame 0 generated bridge: denoise 1/15, 2.7s
+frame 0 generated bridge: denoise 5/15, 10.0s
+frame 0 generated bridge: denoise 9/15, 17.3s
+frame 0 generated bridge: denoise 13/15, 24.8s
+frame 0 generated bridge: finished in 29.2s
+ANCHOR 2/17: source frame 6
+frame 6 illustrated: denoise 1/25, 2.0s
+frame 6 illustrated: denoise 5/25, 7.2s
+frame 6 illustrated: denoise 9/25, 12.3s
+frame 6 illustrated: denoise 13/25, 17.5s
+frame 6 illustrated: denoise 17/25, 22.6s
+frame 6 illustrated: denoise 21/25, 27.8s
+frame 6 illustrated: denoise 25/25, 33.0s
+frame 6 illustrated: finished in 33.7s
+frame 6 generated bridge: denoise 1/15, 2.7s
+frame 6 generated bridge: denoise 5/15, 10.0s
+frame 6 generated bridge: denoise 9/15, 17.4s
+frame 6 generated bridge: denoise 13/15, 25.0s
+frame 6 generated bridge: finished in 29.6s
+ANCHOR 3/17: source frame 12
+frame 12 illustrated: denoise 1/25, 1.9s
+frame 12 illustrated: denoise 5/25, 7.1s
+frame 12 illustrated: denoise 9/25, 12.3s
+frame 12 illustrated: denoise 13/25, 17.4s
+frame 12 illustrated: denoise 17/25, 22.6s
+frame 12 illustrated: denoise 21/25, 27.8s
+frame 12 illustrated: denoise 25/25, 32.9s
+frame 12 illustrated: finished in 33.7s
+frame 12 generated bridge: denoise 1/15, 2.8s
+frame 12 generated bridge: denoise 5/15, 10.1s
+frame 12 generated bridge: denoise 9/15, 17.6s
+frame 12 generated bridge: denoise 13/15, 24.9s
+frame 12 generated bridge: finished in 29.4s
+ANCHOR 4/17: source frame 18
+frame 18 illustrated: denoise 1/25, 1.9s
+frame 18 illustrated: denoise 5/25, 7.1s
+frame 18 illustrated: denoise 9/25, 12.2s
+frame 18 illustrated: denoise 13/25, 17.4s
+frame 18 illustrated: denoise 17/25, 22.6s
+frame 18 illustrated: denoise 21/25, 27.7s
+frame 18 illustrated: denoise 25/25, 32.9s
+frame 18 illustrated: finished in 33.7s
+frame 18 generated bridge: denoise 1/15, 2.9s
+frame 18 generated bridge: denoise 5/15, 10.2s
+frame 18 generated bridge: denoise 9/15, 17.7s
+frame 18 generated bridge: denoise 13/15, 25.1s
+frame 18 generated bridge: finished in 29.6s
+ANCHOR 5/17: source frame 24
+frame 24 illustrated: denoise 1/25, 1.8s
+frame 24 illustrated: denoise 5/25, 6.9s
+frame 24 illustrated: denoise 9/25, 12.1s
+frame 24 illustrated: denoise 13/25, 17.2s
+frame 24 illustrated: denoise 17/25, 22.4s
+frame 24 illustrated: denoise 21/25, 27.6s
+frame 24 illustrated: denoise 25/25, 32.7s
+frame 24 illustrated: finished in 33.6s
+frame 24 generated bridge: denoise 1/15, 2.8s
+frame 24 generated bridge: denoise 5/15, 10.3s
+frame 24 generated bridge: denoise 9/15, 17.6s
+frame 24 generated bridge: denoise 13/15, 24.9s
+frame 24 generated bridge: finished in 29.4s
+ANCHOR 6/17: source frame 30
+frame 30 illustrated: denoise 1/25, 1.8s
+frame 30 illustrated: denoise 5/25, 6.9s
+frame 30 illustrated: denoise 9/25, 12.1s
+frame 30 illustrated: denoise 13/25, 17.3s
+frame 30 illustrated: denoise 17/25, 22.5s
+frame 30 illustrated: denoise 21/25, 27.6s
+frame 30 illustrated: denoise 25/25, 32.8s
+frame 30 illustrated: finished in 33.6s
+frame 30 generated bridge: denoise 1/15, 2.7s
+frame 30 generated bridge: denoise 5/15, 10.2s
+frame 30 generated bridge: denoise 9/15, 17.6s
+frame 30 generated bridge: denoise 13/15, 25.0s
+frame 30 generated bridge: finished in 29.5s
+ANCHOR 7/17: source frame 36
+frame 36 illustrated: denoise 1/25, 1.8s
+frame 36 illustrated: denoise 5/25, 7.0s
+frame 36 illustrated: denoise 9/25, 12.2s
+frame 36 illustrated: denoise 13/25, 17.4s
+frame 36 illustrated: denoise 17/25, 22.5s
+frame 36 illustrated: denoise 21/25, 27.7s
+frame 36 illustrated: denoise 25/25, 32.9s
+frame 36 illustrated: finished in 33.7s
+frame 36 generated bridge: denoise 1/15, 3.0s
+frame 36 generated bridge: denoise 5/15, 10.4s
+frame 36 generated bridge: denoise 9/15, 17.7s
+frame 36 generated bridge: denoise 13/15, 25.0s
+frame 36 generated bridge: finished in 29.8s
+ANCHOR 8/17: source frame 42
+frame 42 illustrated: denoise 1/25, 2.2s
+frame 42 illustrated: denoise 5/25, 7.9s
+frame 42 illustrated: denoise 9/25, 13.1s
+frame 42 illustrated: denoise 13/25, 18.4s
+frame 42 illustrated: denoise 17/25, 23.6s
+frame 42 illustrated: denoise 21/25, 28.9s
+frame 42 illustrated: denoise 25/25, 34.2s
+frame 42 illustrated: finished in 35.1s
+frame 42 generated bridge: denoise 1/15, 2.8s
+frame 42 generated bridge: denoise 5/15, 10.1s
+frame 42 generated bridge: denoise 9/15, 17.4s
+frame 42 generated bridge: denoise 13/15, 24.8s
+frame 42 generated bridge: finished in 29.3s
+ANCHOR 9/17: source frame 48
+frame 48 illustrated: denoise 1/25, 2.0s
+frame 48 illustrated: denoise 5/25, 7.1s
+frame 48 illustrated: denoise 9/25, 12.3s
+frame 48 illustrated: denoise 13/25, 17.5s
+frame 48 illustrated: denoise 17/25, 22.7s
+frame 48 illustrated: denoise 21/25, 28.1s
+frame 48 illustrated: denoise 25/25, 33.4s
+frame 48 illustrated: finished in 34.2s
+frame 48 generated bridge: denoise 1/15, 2.9s
+frame 48 generated bridge: denoise 5/15, 10.2s
+frame 48 generated bridge: denoise 9/15, 17.5s
+Traceback (most recent call last):
+  File "ping-pong-final/basketball-diffusion/render_video.py", line 187, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "ping-pong-final/basketball-diffusion/render_video.py", line 181, in main
+    indices=anchors(config,len(frames)) if args.assemble_only else generate(config,frames,native,cache)
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/render_video.py", line 89, in generate
+    bridge_raw=sampler.sample(source,ink_raw,weight=weight,anchor_real=True,anchor_target=True,
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 158, in inference_mode
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/sampler.py", line 129, in sample
+    else:real=predict('real');ink=predict('ink')
+                                  ^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/sampler.py", line 122, in predict
+    return self.pipe.unet(model_input,t,encoder_hidden_states=self.embeddings[name],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/utils/peft_utils.py", line 315, in wrapper
+    result = forward_fn(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/unets/unet_2d_condition.py", line 1145, in forward
+    sample, res_samples = downsample_block(
+                          ^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/unets/unet_2d_blocks.py", line 1270, in forward
+    hidden_states = attn(
+                    ^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/transformers/transformer_2d.py", line 427, in forward
+    hidden_states = block(
+                    ^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/attention.py", line 1043, in forward
+    attn_output = self.attn2(
+                  ^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1787, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1798, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/attention_processor.py", line 607, in forward
+    return self.processor(
+           ^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/attention_processor.py", line 4063, in __call__
+    attn_slice = attn.get_attention_scores(query_slice, key_slice, attn_mask_slice)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "ping-pong-final/basketball-diffusion/.venv/lib/python3.11/site-packages/diffusers/models/attention_processor.py", line 687, in get_attention_scores
+    attention_scores = torch.baddbmm(
+                       ^^^^^^^^^^^^^^
+KeyboardInterrupt

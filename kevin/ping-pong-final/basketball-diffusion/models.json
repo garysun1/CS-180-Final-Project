@@ -1,0 +1,17 @@
+{
+  "base": {
+    "repo": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+    "revision": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+    "path": "~/.cache/huggingface/hub/models--stable-diffusion-v1-5--stable-diffusion-v1-5/snapshots/451f4fe16113bff5a5d2269ed5ad43b0592e9a14"
+  },
+  "control": {
+    "repo": "lllyasviel/control_v11p_sd15_canny",
+    "revision": "115a470d547982438f70198e353a921996e2e819",
+    "path": "~/.cache/huggingface/hub/models--lllyasviel--control_v11p_sd15_canny/snapshots/115a470d547982438f70198e353a921996e2e819"
+  },
+  "tile": {
+    "repo": "lllyasviel/control_v11f1e_sd15_tile",
+    "revision": "3f877705c37010b7221c3d10743307d6b5b6efac",
+    "path": "~/.cache/huggingface/hub/models--lllyasviel--control_v11f1e_sd15_tile/snapshots/3f877705c37010b7221c3d10743307d6b5b6efac"
+  }
+}

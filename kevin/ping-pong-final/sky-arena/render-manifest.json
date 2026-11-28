@@ -1,0 +1,17 @@
+{
+  "frames": 312,
+  "fps": 30,
+  "size": [
+    1280,
+    720
+  ],
+  "source_clip": "ping-pong-final/clips/01-long-exchange-original.mp4",
+  "source_time": [
+    254.6,
+    265.0
+  ],
+  "ball_observed_frames": 187,
+  "world_art": "Built-in image_gen; assets/world-prompt.txt",
+  "animation": "MediaPipe pose tracks driving projected cuboid avatars; procedural atmosphere and table.",
+  "limitations": "2.5D projected avatars, not full 3D reconstruction. Hidden limbs inferred. Missing poses interpolated. Ball detector heuristic; gaps longer than 2 frames unfilled."
+}

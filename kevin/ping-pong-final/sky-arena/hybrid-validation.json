@@ -1,0 +1,20 @@
+{
+  "file": "rift-rally-half-real-hybrid.mp4",
+  "video": {
+    "codec_type": "video",
+    "width": 1280,
+    "height": 720,
+    "start_time": "0.000000",
+    "duration": "10.400000",
+    "nb_frames": "312"
+  },
+  "audio": {
+    "codec_type": "audio",
+    "start_time": "0.000000",
+    "duration": "10.400000",
+    "nb_frames": "489"
+  },
+  "decode": "passed",
+  "encoded_sample_frames": "9/9 readable",
+  "real_region_before_encoding": "Pixel-identical to resized original before video encoding for all frames."
+}

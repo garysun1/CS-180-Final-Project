@@ -1,0 +1,38 @@
+{
+  "source": "IMG_8757.MOV",
+  "fps": 30,
+  "styled_size": [
+    1280,
+    720
+  ],
+  "split_x": 640,
+  "cuts": [
+    {
+      "name": "01-long-exchange",
+      "start": 254.6,
+      "end": 265.0,
+      "style": "voxel",
+      "description": "Serve, sustained exchange, final reach."
+    },
+    {
+      "name": "02-fast-returns",
+      "start": 116.6,
+      "end": 123.8,
+      "style": "oil",
+      "description": "Quick exchanges and wide forehand reach."
+    },
+    {
+      "name": "03-closing-rally",
+      "start": 340.8,
+      "end": 348.5,
+      "style": "comic",
+      "description": "Compact rally, ending before foreground passerby."
+    }
+  ],
+  "styles": {
+    "voxel": "MINECRAFT-INSPIRED / PIXEL ART",
+    "oil": "OIL PAINTING",
+    "comic": "COMIC / CEL SHADING"
+  },
+  "method": "Source-driven non-photorealistic rendering; not neural style transfer or 3D reconstruction."
+}

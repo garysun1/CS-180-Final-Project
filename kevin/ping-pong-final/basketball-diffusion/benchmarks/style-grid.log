@@ -1,0 +1,12 @@
+Loading pipeline components...:   0%|          | 0/6 [00:00<?, ?it/s]Loading pipeline components...:  17%|█▋        | 1/6 [00:00<00:00,  9.92it/s]Loading pipeline components...:  83%|████████▎ | 5/6 [00:00<00:00, 26.60it/s]Loading pipeline components...: 100%|██████████| 6/6 [00:00<00:00, 28.87it/s]
+style weight 0.25: denoise 1/16, 13.4s
+style weight 0.25: denoise 5/16, 28.8s
+style weight 0.25: denoise 9/16, 41.7s
+style weight 0.25: denoise 13/16, 54.3s
+style weight 0.25: finished in 65.4s
+style weight 0.75: denoise 1/16, 4.6s
+style weight 0.75: denoise 5/16, 17.9s
+style weight 0.75: denoise 9/16, 28.7s
+style weight 0.75: denoise 13/16, 39.3s
+style weight 0.75: finished in 48.0s
+Style grid complete.

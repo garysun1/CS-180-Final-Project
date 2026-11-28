@@ -1,0 +1,115 @@
+{
+  "left_half_renderer": "pixel-identical to resized source for all styles",
+  "exports": [
+    {
+      "file": "ping-pong-clean-highlights.mp4",
+      "duration": 25.321354,
+      "frames": 759,
+      "size": [
+        1920,
+        1080
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "ping-pong-style-reel.mp4",
+      "duration": 25.321354,
+      "frames": 759,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/01-long-exchange-comic.mp4",
+      "duration": 10.4,
+      "frames": 312,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/01-long-exchange-oil.mp4",
+      "duration": 10.4,
+      "frames": 312,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/01-long-exchange-original.mp4",
+      "duration": 10.4,
+      "frames": 312,
+      "size": [
+        1920,
+        1080
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/01-long-exchange-voxel.mp4",
+      "duration": 10.4,
+      "frames": 312,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/02-fast-returns-oil.mp4",
+      "duration": 7.2,
+      "frames": 216,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/02-fast-returns-original.mp4",
+      "duration": 7.2,
+      "frames": 216,
+      "size": [
+        1920,
+        1080
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/03-closing-rally-comic.mp4",
+      "duration": 7.7,
+      "frames": 231,
+      "size": [
+        1280,
+        720
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    },
+    {
+      "file": "clips/03-closing-rally-original.mp4",
+      "duration": 7.7,
+      "frames": 231,
+      "size": [
+        1920,
+        1080
+      ],
+      "audio": true,
+      "full_decode": "passed"
+    }
+  ]
+}

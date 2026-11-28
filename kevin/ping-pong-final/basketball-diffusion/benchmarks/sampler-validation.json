@@ -1,0 +1,72 @@
+{
+  "global_middle_audit": {
+    "artifact": "benchmarks/middle-state-audit.pt",
+    "literal_mixed_state_max_error": 0.0,
+    "equivalent_shared_noise_formula_max_error": 0.001953125,
+    "arithmetic_dtype": "torch.float16",
+    "actual_start_training_timestep": 466,
+    "sha256": "f0da45438ec85179991e14bdd867651187336307e33aede6e791d46229cd2eef"
+  },
+  "spatial_middle_audit": {
+    "artifact": "benchmarks/spatial-state-audit.pt",
+    "literal_mixed_state_max_error": 0.0,
+    "equivalent_shared_noise_formula_max_error": 0.00390625,
+    "arithmetic_dtype": "torch.float16",
+    "actual_start_training_timestep": 466,
+    "sha256": "fc41f42e59e2bc63959d0fad45fd4e2755824f8a026864ea6c57acd374097d57"
+  },
+  "image_measurements": {
+    "generated_vs_pixel_crossfade_rgb_mae": 27.531639099121094,
+    "generated_vs_pixel_crossfade_fraction_changed_over_8_levels": 0.8768144772376543,
+    "generated_middle_edge_proxy": {
+      "generated_edge_precision_within_3px": 0.9392501448395729,
+      "source_edge_recall_within_3px": 0.9554443994679929,
+      "caution": "Edge overlap is not an anatomy or perceptual-quality score."
+    },
+    "pixel_crossfade_edge_proxy": {
+      "generated_edge_precision_within_3px": 0.9985962133755669,
+      "source_edge_recall_within_3px": 0.9066385242583704,
+      "caution": "Edge overlap is not an anatomy or perceptual-quality score."
+    },
+    "interpretation": "Differences and edge overlap do not prove that a style is perceptually halfway or visually better."
+  },
+  "model_runtime": [
+    {
+      "label": "illustrated endpoint",
+      "seconds": 47.26965579204261,
+      "denoise_steps": 23,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.72,
+      "weight": 1.0,
+      "device": "mps"
+    },
+    {
+      "label": "50-50 generated middle",
+      "seconds": 71.36736154183745,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": 0.5,
+      "device": "mps"
+    },
+    {
+      "label": "spatial hybrid",
+      "seconds": 43.74579787487164,
+      "denoise_steps": 16,
+      "resolution": [
+        768,
+        432
+      ],
+      "strength": 0.52,
+      "weight": "spatial",
+      "device": "mps"
+    }
+  ],
+  "method": "Shared-noise VAE latent interpolation + shared-state noise-prediction mixing with common ControlNet geometry residuals."
+}
