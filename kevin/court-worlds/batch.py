@@ -2,7 +2,8 @@
 
     python batch.py <stage> [job,job,...]
 
-Stages: analyze, redetect, split, worlds, charref, prep, gen, render, ai_render.
+Stages: analyze, redetect, split, worlds, charref, prep, gen, render, ai_render,
+        rprep, rkeys, rprop, styled_render (keyframe restyle), styled (all four).
 Per-clip settings (prompt, style image, home side, chosen world, render mode) are in samples/worlds.json.
 """
 import json
@@ -44,6 +45,18 @@ def main():
             calls.append(fn('animate_gen').spawn(j, relight=c.get('relight', False)))
         elif stage == 'render':
             calls.append(fn('render_job').spawn(j, c['pick'], c.get('mode', 'tint')))
+        elif stage == 'rprep':
+            calls.append(fn('restyle_prep').spawn(j, c['pick']))
+        elif stage == 'rkeys':
+            painter = modal.Cls.from_name(APP, 'Painter')()
+            calls.append(painter.restyle_keys.spawn(j, c.get('char_prompt', c['prompt']), c.get('ref', ''),
+                                                    strength=c.get('restyle_strength', 0.65)))
+        elif stage == 'rprop':
+            calls.append(fn('restyle_propagate').spawn(j))
+        elif stage == 'styled_render':
+            calls.append(fn('render_job').spawn(j, c['pick'], 'styled'))
+        elif stage == 'styled':
+            calls.append(fn('restyle_pipeline').spawn(j, c['pick'], c.get('char_prompt', '')))
         elif stage == 'ai_render':
             calls.append(fn('render_job').spawn(j, c['pick'], 'ai'))
         else:

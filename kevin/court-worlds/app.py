@@ -26,6 +26,10 @@ cv_image = (
                  'opencv-python-headless', 'pillow', 'scipy',
                  'fastapi[standard]', 'python-multipart')
     .env({'HF_HOME': f'{DATA}/hf', 'YOLO_CONFIG_DIR': f'{DATA}/ultra', 'HF_HUB_DISABLE_XET': '1'})
+    .apt_install('g++')
+    .run_commands('git clone https://github.com/jamriska/ebsynth /opt/ebsynth',
+                  'cd /opt/ebsynth && mkdir -p bin && g++ src/ebsynth.cpp src/ebsynth_cpu.cpp src/ebsynth_nocuda.cpp '
+                  '-DNDEBUG -O3 -fopenmp -I include -std=c++11 -o bin/ebsynth')
     .add_local_python_source('courtworlds')
 )
 
@@ -298,23 +302,23 @@ class Painter:
         self.depth = pipeline('depth-estimation', model='depth-anything/Depth-Anything-V2-Large-hf', device=0)
         vol.commit()
 
-    def _controls(self, rgb, size):
+    def _controls(self, rgb, size, canny=(80, 180)):
         import cv2
         import numpy as np
         from PIL import Image
         d = np.array(self.depth(Image.fromarray(rgb))['depth']).astype(np.float32)
         d = ((d - d.min()) / (np.ptp(d) + 1e-6) * 255).astype(np.uint8)
         depth = Image.fromarray(np.repeat(d[..., None], 3, 2)).resize(size)
-        edges = cv2.Canny(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), 80, 180)
+        edges = cv2.Canny(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY), *canny)
         canny = Image.fromarray(np.repeat(edges[..., None], 3, 2)).resize(size)
         return depth, canny
 
-    def _paint(self, init, controls, prompt, ref, strength, scales, seed, steps=30, ip_scale=0.6):
+    def _paint(self, init, controls, prompt, ref, strength, scales, seed, steps=30, ip_scale=0.6, neg=NEG):
         import torch
         from PIL import Image
         self.pipe.set_ip_adapter_scale(ip_scale if ref is not None else 0.0)
         g = torch.Generator('cuda').manual_seed(seed)
-        return self.pipe(prompt=prompt, negative_prompt=NEG, image=init, control_image=list(controls),
+        return self.pipe(prompt=prompt, negative_prompt=neg, image=init, control_image=list(controls),
                          controlnet_conditioning_scale=list(scales), strength=strength,
                          ip_adapter_image=ref if ref is not None else init,
                          num_inference_steps=steps, guidance_scale=6.5, generator=g,
@@ -401,6 +405,59 @@ class Painter:
         Image.fromarray(canvas).save(cdir / 'player_crop.png')
         vol.commit()
         return {'away': away, 'frame': t}
+
+    @modal.method()
+    def restyle_keys(self, job: str, prompt: str, ref_name: str = '', strength: float = 0.65, seed: int = 0,
+                     scales: tuple = (0.55, 0.5)):
+        """Style the away player's keyframes in the world's look, 8 to a canvas so they share one look."""
+        import cv2
+        import numpy as np
+        from PIL import Image
+        from courtworlds import media, restyle as rs
+        reload()
+        jd = job_dir(job)
+        rd = jd / 'restyle'
+        plan = rs.load_plan(rd / 'plan.json')
+        fg = np.load(rd / 'fg.npz')['fg']
+        plan['keys'] = rs.pick_keys(fg)
+        rs.save_plan(rd / 'plan.json', plan['x0'], plan['y0'], plan['cw'], plan['ch'], plan['keys'],
+                     {k: v for k, v in plan.items() if k not in ('x0', 'y0', 'cw', 'ch', 'keys')})
+        frames, _ = media.read_frames(jd / 'input.mp4')
+        H, W = frames.shape[1:3]
+        world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
+        guides = rs.guide_frames(frames, world, plan, fg)
+        cref = jd / 'character' / 'char_ref.png'
+        ref = Image.open(cref).convert('RGB') if cref.exists() else (
+            Image.open(jd / ref_name).convert('RGB') if ref_name else None)
+        full = (f'{prompt}. a full body athlete drawn in this art style, same pose, same body proportions, '
+                'holding a racket, clean bold outlines, flat stylized shading, sharp illustration, '
+                'consistent character design in every panel')
+        neg = ('photo, photorealistic, realistic skin, blurry, lowres, extra limbs, extra arms, deformed, '
+               'text, watermark, panel borders, grid lines')
+        (rd / 'keys').mkdir(exist_ok=True)
+        styled = {}
+        groups = rs.grids(plan['keys'])
+        set_status(job, stage='restyle', state='running', message=f'Styling keyframes (0/{len(groups)} canvases)')
+        for gi, g in enumerate(groups):
+            real = [guides[k] for k in g]
+            init = [styled.get(k, guides[k]) for k in g]          # the anchor enters already styled
+            pad = rs.GRID_COLS * rs.GRID_ROWS - len(g)
+            real += [real[-1]] * pad
+            init += [init[-1]] * pad
+            canvas_real, canvas_init = rs.tile(real), rs.tile(init)
+            size = (canvas_init.shape[1], canvas_init.shape[0])
+            controls = self._controls(canvas_real, size, canny=(40, 120))
+            out = self._paint(Image.fromarray(canvas_init), controls, full, ref, strength, scales, seed,
+                              steps=30, ip_scale=0.5, neg=neg)
+            for k, im in zip(g, rs.untile(np.array(out), len(g))):
+                if k not in styled:
+                    styled[k] = im
+                    Image.fromarray(im).save(rd / 'keys' / f'{k:04d}.png')
+            set_status(job, message=f'Styling keyframes ({gi + 1}/{len(groups)} canvases)')
+        sheet = rs.tile([styled[k] for k in plan['keys'][:8]])
+        Image.fromarray(sheet).save(rd / 'keys_sheet.jpg', quality=90)
+        vol.commit()
+        return {'keys': len(styled), 'canvases': len(groups)}
 
 
 # --------------------------------------------------------------------------- Wan2.2-Animate character
@@ -678,6 +735,195 @@ def render_job(job: str, world: str, mode: str = 'tint'):
     return {'video': name, **res}
 
 
+# ------------------------------------------------------------------------------- keyframe restyle
+
+# EbSynth's CUDA backend, built for current GPUs (the repo's script targets compute_30, gone from CUDA 12).
+eb_image = (
+    modal.Image.from_registry('nvidia/cuda:12.4.1-devel-ubuntu22.04', add_python='3.11')
+    .apt_install('git', 'ffmpeg', 'libgl1', 'libglib2.0-0')
+    .pip_install('numpy<2', 'opencv-python-headless', 'pillow', 'scipy')
+    .run_commands('git clone https://github.com/jamriska/ebsynth /opt/ebsynth',
+                  'cd /opt/ebsynth && mkdir -p bin && nvcc -gencode arch=compute_80,code=sm_80 '
+                  '-gencode arch=compute_86,code=sm_86 -gencode arch=compute_89,code=sm_89 '
+                  '-gencode arch=compute_90,code=sm_90 src/ebsynth.cpp src/ebsynth_cpu.cpp src/ebsynth_cuda.cu '
+                  '-I include -DNDEBUG -D__CORRECT_ISO_CPP11_MATH_H_PROTO -O3 -std=c++14 -w -Xcompiler -fopenmp '
+                  '-o bin/ebsynth')
+    .env({'EBSYNTH_BACKEND': 'cuda'})
+    .add_local_python_source('courtworlds')
+)
+
+@app.function(image=cv_image, gpu=['L4', 'A10G', 'L40S'], volumes={DATA: vol}, timeout=3600, memory=16384)
+def restyle_prep(job: str, world: str):
+    """Crop window that follows the away player, a clean mask of player + racket per frame, keyframes."""
+    import cv2
+    import numpy as np
+    from ultralytics import SAM, YOLO
+    from courtworlds import media, players, restyle as rs
+    reload()
+    jd = job_dir(job)
+    rd = jd / 'restyle'
+    rd.mkdir(exist_ok=True)
+    set_status(job, stage='restyle', state='running', message='Cutting out the away player and racket')
+    frames, _ = media.read_frames(jd / 'input.mp4')
+    T, H, W, _ = frames.shape
+    labels = np.load(jd / 'labels.npz')['labels']
+    sp = read_json(job, 'split.json')
+    tracks = players.load_tracks(jd)
+    _, away, _ = players.pick_players(tracks, sp['p1'], sp['p2'], sp['home_sign'], T)
+    if away is None:
+        raise ValueError('No away player found')
+    boxes = players.boxes_by_frame(tracks[away], T)
+    x0, y0, cw, ch = rs.plan_crop(boxes, W, H)
+    sx, sy = rs.WORK_W / cw, rs.WORK_H / ch
+
+    from PIL import Image
+    from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+    os.chdir(f'{DATA}/models')
+    det = YOLO('yolo11x.pt')
+    sam = SAM('sam2.1_l.pt')
+    os.chdir('/')
+    dino_id = 'IDEA-Research/grounding-dino-base'
+    dproc = AutoProcessor.from_pretrained(dino_id)
+    dmodel = AutoModelForZeroShotObjectDetection.from_pretrained(dino_id).to('cuda')
+    fg = np.zeros((T, rs.WORK_H, rs.WORK_W), bool)
+    racket = np.zeros_like(fg)
+    for t in range(T):
+        crop = rs.crop_work(frames[t], x0[t], y0[t], cw, ch)
+        prior = cv2.resize((labels[t, y0[t]:y0[t] + ch, x0[t]:x0[t] + cw] == away).astype(np.uint8),
+                           (rs.WORK_W, rs.WORK_H), interpolation=cv2.INTER_NEAREST) > 0
+        if np.isnan(boxes[t, 0]):
+            if not prior.any():
+                continue
+            ys, xs = np.nonzero(prior)
+            pbox = [xs.min(), ys.min(), xs.max(), ys.max()]
+        else:
+            b = boxes[t]
+            pbox = [(b[0] - x0[t]) * sx, (b[1] - y0[t]) * sy, (b[2] - x0[t]) * sx, (b[3] - y0[t]) * sy]
+        # Rackets and paddles: YOLO's COCO "tennis racket" class misses table-tennis paddles, so add
+        # Grounding DINO's open-vocabulary detection, keeping only boxes much smaller than the player.
+        r = det.predict(crop[..., ::-1].copy(), classes=[38], conf=0.08, imgsz=640, verbose=False)[0]
+        rboxes = r.boxes.xyxy.cpu().numpy().tolist() if len(r.boxes) else []
+        db, dsc = _dino(dmodel, dproc, Image.fromarray(crop), 'racket. paddle. bat.', rs.WORK_H, rs.WORK_W)
+        parea = max(1.0, (pbox[2] - pbox[0]) * (pbox[3] - pbox[1]))
+        rboxes += [b.tolist() for b, sc in zip(db, dsc)
+                   if sc > 0.25 and (b[2] - b[0]) * (b[3] - b[1]) < 0.25 * parea]
+        ms = sam(crop[..., ::-1].copy(), bboxes=[pbox] + rboxes, verbose=False)[0].masks.data.cpu().numpy() > 0.5
+        person = ms[0] if rs.iou(ms[0], prior) > 0.3 or not prior.any() else prior
+        near = cv2.dilate(person.astype(np.uint8), np.ones((41, 41), np.uint8)) > 0
+        rk = np.zeros_like(person)
+        for m in ms[1:]:
+            if (m & near).sum() > 0.3 * max(1, m.sum()) and m.sum() < 0.5 * max(1, person.sum()):
+                rk |= m
+        fg[t] = person | rk
+        racket[t] = rk & ~person
+        if t % 30 == 0:
+            set_status(job, message=f'Cutting out the away player: frame {t}/{T}')
+    keys = rs.pick_keys(fg)
+    np.savez_compressed(rd / 'fg.npz', fg=fg, racket=racket)
+    racket_frames = int((racket.reshape(T, -1).sum(1) > 0).sum())
+    rs.save_plan(rd / 'plan.json', x0, y0, cw, ch, keys, {'world': world, 'away': int(away)})
+    vol.commit()
+    return {'crop': [cw, ch], 'keys': len(keys), 'racket_frames': racket_frames, 'frames': T}
+
+
+def _restyle_inputs(job, lo, hi):
+    """Guides, edges and masks for frames lo..hi (inclusive) of the restyle crop."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    from courtworlds import media, restyle as rs
+    jd = job_dir(job)
+    rd = jd / 'restyle'
+    plan = rs.load_plan(rd / 'plan.json')
+    fg = np.load(rd / 'fg.npz')['fg']
+    frames, fps = media.read_frames(jd / 'input.mp4', max_frames=hi + 1)
+    H, W = frames.shape[1:3]
+    world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
+    sub = {'x0': plan['x0'][lo:hi + 1], 'y0': plan['y0'][lo:hi + 1], 'cw': plan['cw'], 'ch': plan['ch']}
+    g = rs.guide_frames(frames[lo:hi + 1], world, sub, fg[lo:hi + 1])
+    # index by absolute frame number; frames outside lo..hi are never touched
+    guides = {lo + i: g[i] for i in range(len(g))}
+    edges = {t: rs.edge_map(v) for t, v in guides.items()}
+    masks3 = {t: np.repeat((fg[t] * 255).astype(np.uint8)[..., None], 3, 2) for t in guides}
+    return plan, guides, edges, masks3, fps
+
+
+@app.function(image=eb_image, gpu=['L4', 'A10G', 'L40S'], volumes={DATA: vol}, timeout=3600, cpu=4, memory=8192)
+def restyle_segment(job: str, k0: int, k1: int):
+    """EbSynth the frames strictly between keyframes k0 and k1 (forward and backward in parallel)."""
+    from concurrent.futures import ThreadPoolExecutor
+    import numpy as np
+    from PIL import Image
+    from courtworlds import restyle as rs
+    os.environ['OMP_NUM_THREADS'] = '4'
+    reload()
+    rd = job_dir(job) / 'restyle'
+    _, guides, edges, masks3, _ = _restyle_inputs(job, k0, k1)
+    s0 = np.array(Image.open(rd / 'keys' / f'{k0:04d}.png').convert('RGB'))
+    s1 = np.array(Image.open(rd / 'keys' / f'{k1:04d}.png').convert('RGB'))
+    inner = list(range(k0 + 1, k1))
+    if not inner:
+        return 0
+    with ThreadPoolExecutor(2) as ex:
+        f = ex.submit(rs.run_direction, k0, s0, inner, guides, edges, masks3)
+        b = ex.submit(rs.run_direction, k1, s1, inner[::-1], guides, edges, masks3)
+        fwd, bwd = f.result(), b.result()
+    out = np.stack([rs.blend(fwd[t], bwd[t], (t - k0) / (k1 - k0)) for t in inner])
+    (rd / 'seg').mkdir(exist_ok=True)
+    np.savez_compressed(rd / 'seg' / f'{k0:04d}.npz', frames=out, first=inner[0])
+    vol.commit()
+    return len(inner)
+
+
+@app.function(image=cv_image, volumes={DATA: vol}, timeout=3600, memory=8192)
+def restyle_propagate(job: str):
+    """Fan the keyframe gaps out to parallel EbSynth workers, then stitch the styled crop video."""
+    import shutil
+    import numpy as np
+    from PIL import Image
+    from courtworlds import media, restyle as rs
+    reload()
+    jd = job_dir(job)
+    rd = jd / 'restyle'
+    plan = rs.load_plan(rd / 'plan.json')
+    shutil.rmtree(rd / 'seg', ignore_errors=True)
+    vol.commit()
+    keys = plan['keys']
+    pairs = [(a, b) for a, b in zip(keys[:-1], keys[1:]) if b - a > 1]
+    T = len(plan['x0'])
+    set_status(job, stage='restyle', state='running', message=f'Carrying the style to all {T} frames')
+    t0 = time.time()
+    list(restyle_segment.starmap([(job, a, b) for a, b in pairs]))
+    reload()
+    out = {k: np.array(Image.open(rd / 'keys' / f'{k:04d}.png').convert('RGB')) for k in keys}
+    for a, _ in pairs:
+        d = np.load(rd / 'seg' / f'{a:04d}.npz')
+        for i, fr in enumerate(d['frames']):
+            out[int(d['first']) + i] = fr
+    fps = read_json(job, 'meta.json')['fps']
+    wr = media.VideoWriter(rd / 'styled.mp4', rs.WORK_W, rs.WORK_H, fps, crf=10)
+    for t in range(T):
+        wr.write(out[t])
+    wr.close()
+    vol.commit()
+    return {'frames': T, 'segments': len(pairs), 'seconds': round(time.time() - t0)}
+
+
+@app.function(image=cv_image, volumes={DATA: vol}, timeout=3 * 3600)
+def restyle_pipeline(job: str, world: str, char_prompt: str = ''):
+    """Cut out the away player -> style keyframes -> carry the style to every frame -> final render."""
+    try:
+        reload()
+        cfg = read_json(job, 'worlds.json', {}) or {}
+        restyle_prep.remote(job, world)
+        Painter().restyle_keys.remote(job, char_prompt or cfg.get('prompt', ''), cfg.get('ref', ''))
+        restyle_propagate.remote(job)
+        return render_job.remote(job, world, 'styled')
+    except Exception as e:
+        set_status(job, state='error', message=f'Styled render failed: {e!r}'[:400])
+        raise
+
+
 # --------------------------------------------------------------------------------- AI pipeline, web
 
 @app.function(image=cv_image, volumes={DATA: vol}, timeout=3 * 3600)
@@ -810,6 +1056,8 @@ def web():
         set_status(job, stage='render', state='queued', message='Queued for rendering', video=None)
         if body.get('mode') == 'ai':
             ai_pipeline.spawn(job, world, str(body.get('char_prompt') or '')[:400])
+        elif body.get('mode') == 'styled':
+            restyle_pipeline.spawn(job, world, str(body.get('char_prompt') or '')[:400])
         else:
             render_job.spawn(job, world, 'tint')
         return {'ok': True}

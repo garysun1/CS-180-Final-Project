@@ -77,11 +77,12 @@
   <section id="s-render" class="hidden">
     <h2>4 · Render</h2>
     <div class="row" style="margin-bottom:10px">
-      <input type="text" id="charprompt" placeholder="Character style for the AI render (optional), e.g. cel-shaded anime knight">
+      <input type="text" id="charprompt" placeholder="Character style (optional), e.g. cel-shaded anime knight">
     </div>
     <div class="row">
       <button onclick="renderVideo('tint')">Quick render: away player recoloured (about 1 minute)</button>
-      <button class="primary" onclick="renderVideo('ai')">AI character render: Wan2.2-Animate (15 to 30 minutes)</button>
+      <button class="primary" onclick="renderVideo('styled')">Styled render: real player redrawn in the world's style (about 5 minutes)</button>
+      <button onclick="renderVideo('ai')">AI character render: Wan2.2-Animate (15 to 30 minutes)</button>
     </div>
     <div class="status" id="render-status"></div>
     <video id="video" controls class="hidden"></video>

@@ -10,7 +10,8 @@ Upload a fixed-camera video of any net sport. The court is split at the net: the
 | Empty court | Per-pixel median of the frames with people masked out; gaps inpainted. | Classic background model |
 | Net and split | The net is found on the empty court and segmented. The split line runs through the net's two ground contacts (lowest pixel at each end of its long axis). | Grounding DINO, SAM 2.1 |
 | World | The empty court is redrawn once, so it cannot flicker. Depth and edges keep the court lines in place. An optional image sets the style. | SDXL + ControlNet (depth, canny), Depth Anything V2, IP-Adapter |
-| Away character | A stylized full-body image of the away player is drawn from their own best frame, then a video model replaces the player with it, following their pose and relit to the world. | SDXL img2img, Wan2.2-Animate-14B (replacement mode, relighting LoRA) |
+| Away player, styled (default) | The real away player is redrawn in the world's style on keyframes, and the style is carried to every other frame by patch-based synthesis guided by the real frames. Pose, racket and timing come from the footage. | SDXL + ControlNet + IP-Adapter on keyframes, EbSynth (CUDA), DIS optical flow |
+| Away player, AI character | A stylized full-body image of the away player is drawn from their own best frame, then a video model replaces the player with it, following their pose. | SDXL img2img, Wan2.2-Animate-14B (replacement mode) |
 | Composite | Real frame and world are joined at the line with Laplacian (multi-band) blending. The away player's shadow is carried onto the world; the ball keeps its real pixels with a soft glow; the real net and the home player are drawn on top. | Burt & Adelson multi-band blending |
 
 Home and away are per player, not per pixel: the home player is always real, the away player always in the world's style.
@@ -28,6 +29,7 @@ modal deploy app.py                                       # prints the web page 
 Open the URL, enter the key, then: upload a clip, check the split line and click the home side, type a world (and optionally drop a style image), pick one of three worlds, and render.
 
 - **Quick render** recolours the real away player to the world's light. About a minute.
+- **Styled render** redraws the real away player in the world's style (see below). About 5 minutes.
 - **AI character render** draws a stylized reference of the away player, then runs Wan2.2-Animate (pose on an L40S, generation on an H100). An optional character prompt sets the character's look.
 
 For the sample clips, `batch.py` calls the deployed functions with the settings in `samples/worlds.json`:
@@ -38,8 +40,17 @@ python batch.py split pingpong     # apply home_point / line overrides
 python batch.py worlds             # three worlds per clip
 python batch.py render             # quick render with the picked world
 python batch.py charref            # stylized away-player reference
+python batch.py rprep && python batch.py rkeys && python batch.py rprop && python batch.py styled_render
 python batch.py prep && python batch.py gen && python batch.py ai_render
 ```
+
+## Styled render: keyframes and EbSynth
+
+1. **Crop.** A fixed-size window follows the away player (centre smoothed over time) and is enlarged to 384 x 512. The player and their racket are cut out again on the enlarged crop: SAM 2.1 from the player's box, rackets and paddles from YOLO (COCO "tennis racket") and Grounding DINO ("racket. paddle. bat.").
+2. **Keyframes.** One every 8 frames, sooner when the silhouette changes shape (IoU below 0.4 after aligning centres).
+3. **Style.** SDXL redraws the keyframes, 8 to a 1536 x 1024 canvas so they share one look. Every canvas starts with the first keyframe, already styled, as an anchor. Depth and edge ControlNets hold the pose and racket outline; IP-Adapter on the character reference sets the look.
+4. **Propagation.** EbSynth rebuilds each in-between frame from patches of the styled keyframe, choosing where they go by guides: the real crop, its edges, the player mask, a position map carried by optical flow, and the previous styled frame warped by flow. Each gap is synthesized forward from one key and backward from the next and blended by distance. Gaps run in parallel on GPUs.
+5. **Composite.** The styled crop is pasted through the player + racket mask; the real racket is drawn over it (lit like the world) so it never disappears.
 
 ## Measured on the samples
 
@@ -48,9 +59,14 @@ python batch.py prep && python batch.py gen && python batch.py ai_render
 | Analyze (10 s clip) | 2 to 4 min | L4 |
 | Three worlds | about 1.5 min | L40S |
 | Quick render | under 1 min | CPU |
+| Styled: cut-out (player, racket) | 2 to 4 min | L4 |
+| Styled: keyframes (35 to 60 per clip) | 1 to 2 min | L40S |
+| Styled: EbSynth, all frames | 1 to 2 min (on CPU it was about 75 min) | L4, one per keyframe gap |
 | Wan pose and mask | 1.5 to 2 min | L40S |
 | Wan generation, 300 frames | 7 to 11 min with relighting, about 18 min without | H100 |
 
+- Wan regenerates the whole player from a pose skeleton every frame. On small far players (tennis, about 70 px tall) it guesses the body, drifts from the real pose and loses the racket; the styled render avoids this because every pixel is copied from a keyframe drawing of the real player.
+- The character reference drives the style more than img2img strength does: IP-Adapter feeds it into every attention layer.
 - Wan's relighting LoRA pulls the character back toward a photo-real person. Without it the character keeps the reference's style (neon outlines, voxel look), so relighting is off by default.
 - Players are picked per side by size times how much their feet move, so line judges and ball kids that stand still are skipped.
 

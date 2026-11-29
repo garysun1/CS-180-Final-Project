@@ -3,7 +3,8 @@
 Order of layers, back to front:
   1. real frame and world image, joined at the split line with Laplacian (multi-band) blending
   2. shadows of the away player carried onto the world
-  3. the away player: an AI character (Wan2.2-Animate) or the real player recoloured to the world's light
+  3. the away player: restyled from keyframes (EbSynth), an AI character (Wan2.2-Animate), or the real player
+     recoloured to the world's light
   4. small moving things on the away side (the ball or shuttle), kept real with a soft glow
   5. the real net
   6. the home player, always real
@@ -13,7 +14,7 @@ import json
 import cv2
 import numpy as np
 
-from . import geometry, media, players
+from . import geometry, media, players, restyle
 
 LEVELS = 5
 
@@ -78,7 +79,15 @@ def load_character(jd):
     return box, rgb, alpha[..., 0].astype(np.float32) / 255
 
 
-def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None):
+def load_styled(jd):
+    """Restyled player crops, their player + racket masks and the crop plan (see restyle.py)."""
+    rd = jd / 'restyle'
+    rgb, _ = media.read_frames(rd / 'styled.mp4')
+    d = np.load(rd / 'fg.npz')
+    return restyle.load_plan(rd / 'plan.json'), rgb, d['fg'], d['racket']
+
+
+def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None, real_racket=0.8):
     frames, fps = media.read_frames(jd / 'input.mp4')
     T, H, W, _ = frames.shape
     labels = np.load(jd / 'labels.npz')['labels']
@@ -101,6 +110,7 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None)
     colour = fit_color_map(plate, world, away_side > 0.5)
     net_alpha = soft(cv2.dilate(net.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, 0.8)
     char = load_character(jd) if mode == 'ai' else None
+    styled = load_styled(jd) if mode == 'styled' else None
     glow_col = np.array([255, 244, 214], np.float32)
     plate_lum = cv2.cvtColor(plate.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
 
@@ -126,7 +136,20 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None)
             out *= (1 - dark)[..., None]
 
         # The away player.
-        if char is not None:
+        if styled is not None:
+            plan, rgb, fg, rk = styled
+            x0, y0, cw, ch = plan['x0'][t], plan['y0'][t], plan['cw'], plan['ch']
+            interp = cv2.INTER_AREA if cw < rgb.shape[2] else cv2.INTER_CUBIC
+            s_rgb = cv2.resize(rgb[t], (cw, ch), interpolation=interp).astype(np.float32)
+            a = cv2.resize(soft(fg[t], 1.0), (cw, ch), interpolation=cv2.INTER_LINEAR)
+            region = out[y0:y0 + ch, x0:x0 + cw]
+            region[:] = over(region, s_rgb, a)
+            if real_racket > 0 and rk[t].any():
+                # The real racket on top, lit like the world, so it is always there and in the right place.
+                r_a = cv2.resize(soft(rk[t], 0.8), (cw, ch), interpolation=cv2.INTER_LINEAR) * real_racket
+                real = (0.65 * apply_color_map(f, colour) + 0.35 * f)[y0:y0 + ch, x0:x0 + cw]
+                region[:] = over(region, real, r_a)
+        elif char is not None:
             box, rgb, alpha = char
             x0, y0, x1, y1 = box['x0'], box['y0'], box['x1'], box['y1']
             if t < len(rgb):

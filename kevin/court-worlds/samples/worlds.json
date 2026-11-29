@@ -10,19 +10,26 @@
   "mode": "tint",
   "char_prompt": "cel-shaded anime cyberpunk character, bold black ink outlines, flat neon magenta and cyan colours, glowing visor, futuristic jacket",
   "char_strength": 0.95,
-  "relight": false
+  "relight": false,
+  "restyle_strength": 0.8
  },
  "tennis": {
   "prompt": "Studio Ghibli hand-painted anime world, lush green meadow stadium, soft watercolor clouds, warm golden hour light",
   "n": 3,
   "pick": "worlds/world_2.png",
-  "mode": "tint"
+  "mode": "tint",
+  "char_prompt": "Studio Ghibli hand-painted anime character, soft watercolor shading, clean ink outlines, warm golden light",
+  "restyle_strength": 0.8,
+  "char_strength": 0.95
  },
  "badminton": {
   "prompt": "floating voxel sky island arena, blocky Minecraft style, purple galaxy sky with a ringed planet",
   "ref": "ref_sky.png",
   "n": 3,
   "pick": "worlds/world_0.png",
-  "mode": "tint"
+  "mode": "tint",
+  "char_prompt": "blocky voxel Minecraft style character, cubic pixel textures, purple and cyan galaxy colours",
+  "restyle_strength": 0.8,
+  "char_strength": 0.95
  }
 }
