@@ -52,6 +52,21 @@ python batch.py prep && python batch.py gen && python batch.py ai_render
 4. **Propagation.** EbSynth rebuilds each in-between frame from patches of the styled keyframe, choosing where they go by guides: the real crop, its edges, the player mask, a position map carried by optical flow, and the previous styled frame warped by flow. Each gap is synthesized forward from one key and backward from the next and blended by distance. Gaps run in parallel on GPUs.
 5. **Composite.** The styled crop is pasted through the player + racket mask; the real racket is drawn over it (lit like the world) so it never disappears.
 
+### Transform: a new character instead of a redrawn player
+
+The styled render keeps the player's own clothes, because the edge ControlNet traces them and img2img starts from their colours. To turn the player into a different character instead:
+
+1. **Designs.** Four full-body characters are drawn in the player's pose from a text prompt (`transform_prompt`), starting from a flat grey silhouette and guided only by an OpenPose skeleton (YOLO11-pose keypoints redrawn in OpenPose's format) and soft depth. Pick one.
+2. **Keyframes.** Same canvases as above, but from the grey silhouette, with the canny ControlNet swapped for OpenPose and the chosen design fed through IP-Adapter (0.7) so every keyframe wears the same outfit.
+3. EbSynth and the composite are unchanged: they only use the real frames to decide where each styled patch goes, so a completely different outfit still moves with the real body.
+
+The character keeps the player's outline, so anything much wider than the body (a cape, a square voxel head) is cut at the edge.
+
+```sh
+python batch.py designs pingpong     # restyle/designs_sheet.jpg; set "design" in samples/worlds.json
+python batch.py tkeys pingpong && python batch.py rprop pingpong && python batch.py styled_render pingpong
+```
+
 ## Measured on the samples
 
 | Step | Time | GPU |

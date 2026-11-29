@@ -209,3 +209,57 @@ def load_plan(path):
     p = json.loads(Path(path).read_text())
     p['x0'], p['y0'] = np.array(p['x0']), np.array(p['y0'])
     return p
+
+
+# ------------------------------------------------------------------------------------ transform mode
+# For turning the player into a different character: keep only where the body is (pose skeleton, a
+# flat grey silhouette, soft depth), never the real clothes, so SDXL has to invent the outfit.
+
+OP_LIMBS = [(1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12),
+            (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17)]
+OP_COLORS = [(255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0), (85, 255, 0), (0, 255, 0),
+             (0, 255, 85), (0, 255, 170), (0, 255, 255), (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255),
+             (170, 0, 255), (255, 0, 255), (255, 0, 170), (255, 0, 85)]
+COCO_TO_OP = [0, None, 6, 8, 10, 5, 7, 9, 12, 14, 16, 11, 13, 15, 2, 1, 4, 3]  # None: neck = mid-shoulders
+
+
+def openpose_map(kp, conf, h, w, thr=0.3, stick=4):
+    """COCO-17 keypoints (x, y) + confidences -> OpenPose-18 skeleton image, drawn the way the
+    OpenPose ControlNets were trained on (coloured limb ellipses at 60 % over joint dots)."""
+    pts = [None] * 18
+    for i, c in enumerate(COCO_TO_OP):
+        if c is None:
+            if conf[5] > thr and conf[6] > thr:
+                pts[i] = (kp[5] + kp[6]) / 2
+        elif conf[c] > thr:
+            pts[i] = kp[c]
+    canvas = np.zeros((h, w, 3), np.uint8)
+    for i, p in enumerate(pts):
+        if p is not None:
+            cv2.circle(canvas, (int(p[0]), int(p[1])), stick, OP_COLORS[i], -1)
+    for i, (a, b) in enumerate(OP_LIMBS):
+        if pts[a] is None or pts[b] is None:
+            continue
+        (xa, ya), (xb, yb) = pts[a], pts[b]
+        length = float(np.hypot(xa - xb, ya - yb))
+        angle = float(np.degrees(np.arctan2(ya - yb, xa - xb)))
+        poly = cv2.ellipse2Poly((int((xa + xb) / 2), int((ya + yb) / 2)), (int(length / 2), stick), int(angle), 0, 360, 1)
+        cur = canvas.copy()
+        cv2.fillConvexPoly(cur, poly, OP_COLORS[i])
+        canvas = cv2.addWeighted(canvas, 0.4, cur, 0.6, 0)
+    return canvas
+
+
+def flat_silhouette(guide, person, racket):
+    """The player as a flat, colourless grey shape (faint shading only); the racket stays real."""
+    g = cv2.cvtColor(guide, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    grey = np.repeat((0.65 * 128 + 0.35 * g)[..., None], 3, 2)
+    m = cv2.GaussianBlur((person & ~racket).astype(np.float32), (0, 0), 1.0)[..., None]
+    return (guide * (1 - m) + grey * m).astype(np.uint8)
+
+
+def guides_at(frames, world, plan, fg, ts):
+    """Guides for a few frames only (dict t -> image)."""
+    sub = {'x0': plan['x0'][ts], 'y0': plan['y0'][ts], 'cw': plan['cw'], 'ch': plan['ch']}
+    g = guide_frames(frames[ts], world, sub, fg[ts])
+    return {t: g[i] for i, t in enumerate(ts)}

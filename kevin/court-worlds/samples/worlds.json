@@ -11,7 +11,10 @@
   "char_prompt": "cel-shaded anime cyberpunk character, bold black ink outlines, flat neon magenta and cyan colours, glowing visor, futuristic jacket",
   "char_strength": 0.95,
   "relight": false,
-  "restyle_strength": 0.8
+  "restyle_strength": 0.8,
+  "transform_prompt": "cyberpunk anime character, sleek futuristic armored jacket with glowing cyan trim, reflective neon visor over the eyes, techwear cargo pants, glowing sneakers, cel-shaded, bold black outlines, flat neon magenta and cyan colours",
+  "design": "restyle/designs/design_1.png",
+  "item": "a small red table tennis paddle"
  },
  "tennis": {
   "prompt": "Studio Ghibli hand-painted anime world, lush green meadow stadium, soft watercolor clouds, warm golden hour light",
@@ -20,7 +23,8 @@
   "mode": "tint",
   "char_prompt": "Studio Ghibli hand-painted anime character, soft watercolor shading, clean ink outlines, warm golden light",
   "restyle_strength": 0.8,
-  "char_strength": 0.95
+  "char_strength": 0.95,
+  "item": "a tennis racket"
  },
  "badminton": {
   "prompt": "floating voxel sky island arena, blocky Minecraft style, purple galaxy sky with a ringed planet",
@@ -30,6 +34,9 @@
   "mode": "tint",
   "char_prompt": "blocky voxel Minecraft style character, cubic pixel textures, purple and cyan galaxy colours",
   "restyle_strength": 0.8,
-  "char_strength": 0.95
+  "char_strength": 0.95,
+  "transform_prompt": "blocky voxel character built from cubes, pixel-art textures, purple galaxy armor with glowing cyan seams, cube helmet, game character",
+  "design": "restyle/designs/design_1.png",
+  "item": "a thin badminton racket"
  }
 }

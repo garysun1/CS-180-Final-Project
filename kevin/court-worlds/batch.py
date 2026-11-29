@@ -3,7 +3,8 @@
     python batch.py <stage> [job,job,...]
 
 Stages: analyze, redetect, split, worlds, charref, prep, gen, render, ai_render,
-        rprep, rkeys, rprop, styled_render (keyframe restyle), styled (all four).
+        rprep, rkeys, rprop, styled_render (keyframe restyle), styled (all four),
+        designs, tkeys (turn the away player into a new character; then rprop, styled_render).
 Per-clip settings (prompt, style image, home side, chosen world, render mode) are in samples/worlds.json.
 """
 import json
@@ -51,6 +52,15 @@ def main():
             painter = modal.Cls.from_name(APP, 'Painter')()
             calls.append(painter.restyle_keys.spawn(j, c.get('char_prompt', c['prompt']), c.get('ref', ''),
                                                     strength=c.get('restyle_strength', 0.65)))
+        elif stage == 'designs':
+            painter = modal.Cls.from_name(APP, 'Painter')()
+            calls.append(painter.character_designs.spawn(j, c['transform_prompt'], c.get('n_designs', 4),
+                                                         item=c.get('item', 'a sports racket')))
+        elif stage == 'tkeys':
+            painter = modal.Cls.from_name(APP, 'Painter')()
+            calls.append(painter.restyle_keys.spawn(j, c['transform_prompt'], strength=c.get('transform_strength', 0.92),
+                                                    scales=(0.3, 0.9), design=c['design'],
+                                                    item=c.get('item', 'a sports racket')))
         elif stage == 'rprop':
             calls.append(fn('restyle_propagate').spawn(j))
         elif stage == 'styled_render':

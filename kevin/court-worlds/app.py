@@ -278,12 +278,15 @@ NEG = ('people, person, crowd in foreground, players, text, watermark, logo, blu
        'distorted geometry, extra lines, frame, border')
 
 
+WEAPONS = 'gun, rifle, weapon, sword, knife, blade, two people, crowd, '
+
+
 def _fit_size(w, h, area=1344 * 768):
     s = (area / (w * h)) ** 0.5
     return int(round(w * s / 64)) * 64, int(round(h * s / 64)) * 64
 
 
-@app.cls(image=cv_image, gpu=['L40S', 'A10G', 'A100'], volumes={DATA: vol}, timeout=3600, scaledown_window=240)
+@app.cls(image=cv_image, gpu=['L40S', 'A100', 'A100-80GB'], volumes={DATA: vol}, timeout=3600, scaledown_window=240)
 class Painter:
     @modal.enter()
     def load(self):
@@ -299,6 +302,7 @@ class Painter:
         self.pipe = StableDiffusionXLControlNetImg2ImgPipeline.from_pretrained(
             SDXL, controlnet=cns, vae=vae, torch_dtype=dt, variant='fp16').to('cuda')
         self.pipe.load_ip_adapter('h94/IP-Adapter', subfolder='sdxl_models', weight_name='ip-adapter_sdxl.bin')
+        self.pipe.vae.enable_tiling()  # 1536 x 1024 keyframe canvases
         self.depth = pipeline('depth-estimation', model='depth-anything/Depth-Anything-V2-Large-hf', device=0)
         vol.commit()
 
@@ -406,9 +410,111 @@ class Painter:
         vol.commit()
         return {'away': away, 'frame': t}
 
+    def _pose_mode(self, on):
+        """Swap the canny ControlNet for an OpenPose one (and back). One call at a time per container."""
+        import torch
+        from diffusers import ControlNetModel
+        nets = self.pipe.controlnet.nets
+        if on:
+            if not hasattr(self, 'pose_cn'):
+                self.pose_cn = ControlNetModel.from_pretrained('xinsir/controlnet-openpose-sdxl-1.0',
+                                                               torch_dtype=torch.float16).to('cuda')
+                self.canny_cn = nets[1]
+                from ultralytics import YOLO
+                os.makedirs(f'{DATA}/models', exist_ok=True)
+                os.chdir(f'{DATA}/models')
+                self.posedet = YOLO('yolo11x-pose.pt')
+                os.chdir('/')
+                vol.commit()
+            nets[1] = self.pose_cn
+        elif hasattr(self, 'canny_cn'):
+            nets[1] = self.canny_cn
+
+    def _pose_map(self, guide, person):
+        """OpenPose skeleton of the person in a working crop (the detection that best covers the mask)."""
+        import numpy as np
+        from courtworlds import restyle as rs
+        h, w = guide.shape[:2]
+        r = self.posedet.predict(guide[..., ::-1].copy(), conf=0.1, imgsz=640, verbose=False)[0]
+        if r.keypoints is None or len(r.boxes) == 0:
+            return np.zeros((h, w, 3), np.uint8)
+        ys, xs = np.nonzero(person)
+        best, score = 0, -1.0
+        for i, b in enumerate(r.boxes.xyxy.cpu().numpy()):
+            if len(xs):
+                ix = max(0, min(b[2], xs.max()) - max(b[0], xs.min())) * max(0, min(b[3], ys.max()) - max(b[1], ys.min()))
+                sc = ix / ((b[2] - b[0]) * (b[3] - b[1]) + 1e-6)
+            else:
+                sc = 0
+            if sc > score:
+                best, score = i, sc
+        kp = r.keypoints.xy[best].cpu().numpy()
+        cf = r.keypoints.conf[best].cpu().numpy() if r.keypoints.conf is not None else np.ones(17)
+        return rs.openpose_map(kp, cf, h, w)
+
+    def _transform_inputs(self, jd, plan, fg, racket, ts):
+        """Per frame: the real guide (for depth), the flat grey silhouette (init) and the pose skeleton."""
+        import cv2
+        import numpy as np
+        from PIL import Image
+        from courtworlds import media, restyle as rs
+        frames, _ = media.read_frames(jd / 'input.mp4', max_frames=max(ts) + 1)
+        H, W = frames.shape[1:3]
+        world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
+        g = rs.guides_at(frames, world, plan, fg, list(ts))
+        flat = {t: rs.flat_silhouette(g[t], fg[t], racket[t]) for t in ts}
+        pose = {t: self._pose_map(g[t], fg[t] & ~racket[t]) for t in ts}
+        return g, flat, pose
+
+    @modal.method()
+    def character_designs(self, job: str, prompt: str, n: int = 4, seed: int = 0, strength: float = 0.97,
+                          item: str = 'a sports racket'):
+        """n candidate characters for the away player, drawn in their own pose but none of their clothes."""
+        import cv2
+        import numpy as np
+        from PIL import Image
+        from courtworlds import restyle as rs
+        reload()
+        jd = job_dir(job)
+        rd = jd / 'restyle'
+        plan = rs.load_plan(rd / 'plan.json')
+        d = np.load(rd / 'fg.npz')
+        fg, racket = d['fg'], d['racket']
+        T = len(fg)
+        # a frame where the whole player is inside the crop and large
+        inner = fg[:, 4:-4, 4:-4].reshape(T, -1).sum(1) - 0.5 * (fg.reshape(T, -1).sum(1) - fg[:, 4:-4, 4:-4].reshape(T, -1).sum(1))
+        t = int(np.argmax(inner))
+        self._pose_mode(True)
+        try:
+            g, flat, pose = self._transform_inputs(jd, plan, fg, racket, [t])
+            size = (rs.WORK_W * 2, rs.WORK_H * 2)
+            depth, _ = self._controls(g[t], size)
+            pose_img = Image.fromarray(cv2.resize(pose[t], size, interpolation=cv2.INTER_NEAREST))
+            init = Image.fromarray(flat[t]).resize(size, Image.LANCZOS)
+            full = (f'{prompt}. full body character design of one athlete, a completely new outfit, holding {item}, '
+                    'sharp detailed illustration')
+            neg = WEAPONS + ('photo, photorealistic, hoodie, sweatshirt, casual clothes, blurry, lowres, extra limbs, '
+                             'extra arms, deformed, text, watermark')
+            (rd / 'designs').mkdir(exist_ok=True)
+            names = []
+            for k in range(n):
+                img = self._paint(init, (depth, pose_img), full, None, strength, (0.3, 0.9), seed + k,
+                                  steps=32, neg=neg)
+                name = f'restyle/designs/design_{k}.png'
+                img.save(jd / name)
+                names.append(name)
+        finally:
+            self._pose_mode(False)
+        Image.fromarray(np.concatenate([np.array(Image.open(jd / nm).resize((384, 512))) for nm in names], 1)).save(
+            rd / 'designs_sheet.jpg', quality=90)
+        cv2.imwrite(str(rd / 'design_pose.png'), pose[t][..., ::-1])
+        vol.commit()
+        return {'frame': t, 'designs': names}
+
     @modal.method()
     def restyle_keys(self, job: str, prompt: str, ref_name: str = '', strength: float = 0.65, seed: int = 0,
-                     scales: tuple = (0.55, 0.5)):
+                     scales: tuple = (0.55, 0.5), design: str = '', ip_scale: float = 0.7,
+                     item: str = 'a sports racket'):
         """Style the away player's keyframes in the world's look, 8 to a canvas so they share one look."""
         import cv2
         import numpy as np
@@ -434,6 +540,8 @@ class Painter:
                 'consistent character design in every panel')
         neg = ('photo, photorealistic, realistic skin, blurry, lowres, extra limbs, extra arms, deformed, '
                'text, watermark, panel borders, grid lines')
+        if design:
+            return self._transform_keys(jd, plan, fg, prompt, design, strength, seed, scales, ip_scale, item)
         (rd / 'keys').mkdir(exist_ok=True)
         styled = {}
         groups = rs.grids(plan['keys'])
@@ -458,6 +566,48 @@ class Painter:
         Image.fromarray(sheet).save(rd / 'keys_sheet.jpg', quality=90)
         vol.commit()
         return {'keys': len(styled), 'canvases': len(groups)}
+
+    def _transform_keys(self, jd, plan, fg, prompt, design, strength, seed, scales, ip_scale, item):
+        """Keyframes as a new character: grey silhouette + pose skeleton + the chosen design via IP-Adapter."""
+        import numpy as np
+        from PIL import Image
+        from courtworlds import restyle as rs
+        rd = jd / 'restyle'
+        racket = np.load(rd / 'fg.npz')['racket']
+        keys = plan['keys']
+        ref = Image.open(jd / design).convert('RGB')
+        full = (f'{prompt}. the same athlete in every panel, identical outfit and colours, full body, '
+                f'holding {item}, sharp detailed illustration')
+        neg = WEAPONS + ('photo, photorealistic, hoodie, sweatshirt, casual clothes, blurry, lowres, extra limbs, '
+                         'extra arms, deformed, text, watermark, panel borders, grid lines')
+        (rd / 'keys').mkdir(exist_ok=True)
+        styled = {}
+        groups = rs.grids(keys)
+        self._pose_mode(True)
+        try:
+            g, flat, pose = self._transform_inputs(jd, plan, fg, racket, keys)
+            for gi, grp in enumerate(groups):
+                real = [g[k] for k in grp]
+                init = [styled.get(k, flat[k]) for k in grp]
+                poses = [pose[k] for k in grp]
+                pad = rs.GRID_COLS * rs.GRID_ROWS - len(grp)
+                real, init, poses = real + [real[-1]] * pad, init + [init[-1]] * pad, poses + [poses[-1]] * pad
+                canvas_real, canvas_init, canvas_pose = rs.tile(real), rs.tile(init), rs.tile(poses)
+                size = (canvas_init.shape[1], canvas_init.shape[0])
+                depth, _ = self._controls(canvas_real, size)
+                out = self._paint(Image.fromarray(canvas_init), (depth, Image.fromarray(canvas_pose)), full, ref,
+                                  strength, scales, seed, steps=32, ip_scale=ip_scale, neg=neg)
+                for k, im in zip(grp, rs.untile(np.array(out), len(grp))):
+                    if k not in styled:
+                        styled[k] = im
+                        Image.fromarray(im).save(rd / 'keys' / f'{k:04d}.png')
+                set_status(jd.name, message=f'Drawing the new character ({gi + 1}/{len(groups)} canvases)')
+        finally:
+            self._pose_mode(False)
+        Image.fromarray(rs.tile([styled[k] for k in keys[:8]])).save(rd / 'keys_sheet.jpg', quality=90)
+        Image.fromarray(rs.tile([pose[k] for k in keys[:8]])).save(rd / 'pose_sheet.jpg', quality=90)
+        vol.commit()
+        return {'keys': len(styled), 'canvases': len(groups), 'mode': 'transform'}
 
 
 # --------------------------------------------------------------------------- Wan2.2-Animate character
