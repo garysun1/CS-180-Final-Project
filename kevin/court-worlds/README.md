@@ -28,9 +28,31 @@ modal deploy app.py                                       # prints the web page 
 Open the URL, enter the key, then: upload a clip, check the split line and click the home side, type a world (and optionally drop a style image), pick one of three worlds, and render.
 
 - **Quick render** recolours the real away player to the world's light. About a minute.
-- **AI character render** runs Wan2.2-Animate on an H100. 15 to 30 minutes for a 10-second clip.
+- **AI character render** draws a stylized reference of the away player, then runs Wan2.2-Animate (pose on an L40S, generation on an H100). An optional character prompt sets the character's look.
 
-Batch runs over the sample clips use the same stages: `modal run app.py --stage analyze|worlds|split|render|charref|animate`, configured by `samples/worlds.json`.
+For the sample clips, `batch.py` calls the deployed functions with the settings in `samples/worlds.json`:
+
+```sh
+python batch.py analyze            # people, empty court, split line
+python batch.py split pingpong     # apply home_point / line overrides
+python batch.py worlds             # three worlds per clip
+python batch.py render             # quick render with the picked world
+python batch.py charref            # stylized away-player reference
+python batch.py prep && python batch.py gen && python batch.py ai_render
+```
+
+## Measured on the samples
+
+| Step | Time | GPU |
+|---|---|---|
+| Analyze (10 s clip) | 2 to 4 min | L4 |
+| Three worlds | about 1.5 min | L40S |
+| Quick render | under 1 min | CPU |
+| Wan pose and mask | 1.5 to 2 min | L40S |
+| Wan generation, 300 frames | 7 to 11 min with relighting, about 18 min without | H100 |
+
+- Wan's relighting LoRA pulls the character back toward a photo-real person. Without it the character keeps the reference's style (neon outlines, voxel look), so relighting is off by default.
+- Players are picked per side by size times how much their feet move, so line judges and ball kids that stand still are skipped.
 
 ## Samples
 

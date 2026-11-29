@@ -76,6 +76,9 @@
 
   <section id="s-render" class="hidden">
     <h2>4 · Render</h2>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="charprompt" placeholder="Character style for the AI render (optional), e.g. cel-shaded anime knight">
+    </div>
     <div class="row">
       <button onclick="renderVideo('tint')">Quick render: away player recoloured (about 1 minute)</button>
       <button class="primary" onclick="renderVideo('ai')">AI character render: Wan2.2-Animate (15 to 30 minutes)</button>
@@ -209,7 +212,7 @@ function pick(w, img) {
 async function renderVideo(mode) {
   if (!WORLD) return;
   await api(`/api/jobs/${JOB}/render`, {method: 'POST', headers: {'content-type': 'application/json'},
-    body: JSON.stringify({world: WORLD, mode, prompt: $('prompt').value})});
+    body: JSON.stringify({world: WORLD, mode, char_prompt: $('charprompt').value})});
   const st = await wait('render', $('render-status'));
   showVideo(st.status.video);
 }

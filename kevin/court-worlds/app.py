@@ -490,16 +490,6 @@ def fetch_wan():
                   and p.stat().st_size > 1e8)
 
 
-@app.function(image=wan_image, gpu='T4', timeout=600)
-def wan_check():
-    """Report which attention kernels Wan can use in this image."""
-    import subprocess
-    code = ('import wan.modules.attention as a; import flash_attn; '
-            'print("FA2", a.FLASH_ATTN_2_AVAILABLE, "FA3", a.FLASH_ATTN_3_AVAILABLE, flash_attn.__version__)')
-    r = subprocess.run(['python', '-c', code], cwd='/opt/wan', capture_output=True, text=True, env=_wan_env())
-    return r.stdout + r.stderr[-2000:]
-
-
 def _away_driving_clip(jd, world_path):
     """Crop around the away player: their real pixels over the people-free two-world background."""
     import cv2
@@ -605,7 +595,7 @@ def animate_prep(job: str, world: str, area: str = '832 480'):
 
 
 @app.function(image=wan_image, gpu=['H100', 'A100-80GB'], volumes={DATA: vol}, timeout=7200, memory=65536)
-def animate_gen(job: str, steps: int = 20, seed: int = 42):
+def animate_gen(job: str, steps: int = 20, seed: int = 42, relight: bool = False):
     """Wan2.2-Animate replacement on the prepared materials, then the character's alpha matte."""
     import subprocess
     import cv2
@@ -621,7 +611,7 @@ def animate_gen(job: str, steps: int = 20, seed: int = 42):
     t1 = time.time()
     _run_logged(['python', '/opt/wan/generate.py', '--task', 'animate-14B', '--ckpt_dir', WAN_DIR,
                  '--src_root_path', str(proc), '--refert_num', '1', '--replace_flag',
-                 '--use_relighting_lora', '--offload_model', 'False', '--convert_model_dtype',
+                 *(['--use_relighting_lora'] if relight else []), '--offload_model', 'False', '--convert_model_dtype',
                  '--sample_steps', str(steps), '--base_seed', str(seed),
                  '--save_file', str(proc / 'out.mp4')], cdir / 'gen.log', env=_wan_env(), cwd='/opt/wan')
     t2 = time.time()
@@ -691,13 +681,14 @@ def render_job(job: str, world: str, mode: str = 'tint'):
 # --------------------------------------------------------------------------------- AI pipeline, web
 
 @app.function(image=cv_image, volumes={DATA: vol}, timeout=3 * 3600)
-def ai_pipeline(job: str, world: str):
+def ai_pipeline(job: str, world: str, char_prompt: str = ''):
     """Stylized reference of the away player -> Wan2.2-Animate replacement -> final render."""
     try:
         reload()
         cfg = read_json(job, 'worlds.json', {}) or {}
         set_status(job, stage='character', state='running', message='Drawing the away player in the world style')
-        Painter().character_ref.remote(job, cfg.get('prompt', ''), cfg.get('ref', ''))
+        prompt = char_prompt or cfg.get('prompt', '')
+        Painter().character_ref.remote(job, prompt, cfg.get('ref', ''), strength=0.95 if char_prompt else 0.88)
         animate.remote(job, world)
         return render_job.remote(job, world, 'ai')
     except Exception as e:
@@ -818,7 +809,7 @@ def web():
             raise HTTPException(400)
         set_status(job, stage='render', state='queued', message='Queued for rendering', video=None)
         if body.get('mode') == 'ai':
-            ai_pipeline.spawn(job, world)
+            ai_pipeline.spawn(job, world, str(body.get('char_prompt') or '')[:400])
         else:
             render_job.spawn(job, world, 'tint')
         return {'ok': True}
@@ -872,8 +863,6 @@ def main(stage: str = 'analyze', jobs: str = 'pingpong,tennis,badminton', sample
     elif stage == 'gen':
         for n, res in zip(names, animate_gen.map(names, return_exceptions=True)):
             print(n, res)
-    elif stage == 'wan_check':
-        print(wan_check.remote())
     elif stage == 'charref':
         cfg = json.loads(Path('samples/worlds.json').read_text())
         for n in names:

@@ -36,11 +36,12 @@ def main():
             calls.append(painter.worlds.spawn(j, c['prompt'], c.get('ref', ''), c.get('n', 3)))
         elif stage == 'charref':
             painter = modal.Cls.from_name(APP, 'Painter')()
-            calls.append(painter.character_ref.spawn(j, c['prompt'], c.get('ref', '')))
+            calls.append(painter.character_ref.spawn(j, c.get('char_prompt', c['prompt']), c.get('ref', ''),
+                                                     strength=c.get('char_strength', 0.88)))
         elif stage == 'prep':
             calls.append(fn('animate_prep').spawn(j, c['pick']))
         elif stage == 'gen':
-            calls.append(fn('animate_gen').spawn(j))
+            calls.append(fn('animate_gen').spawn(j, relight=c.get('relight', False)))
         elif stage == 'render':
             calls.append(fn('render_job').spawn(j, c['pick'], c.get('mode', 'tint')))
         elif stage == 'ai_render':

@@ -7,7 +7,10 @@
   ],
   "n": 3,
   "pick": "worlds/world_1.png",
-  "mode": "tint"
+  "mode": "tint",
+  "char_prompt": "cel-shaded anime cyberpunk character, bold black ink outlines, flat neon magenta and cyan colours, glowing visor, futuristic jacket",
+  "char_strength": 0.95,
+  "relight": false
  },
  "tennis": {
   "prompt": "Studio Ghibli hand-painted anime world, lush green meadow stadium, soft watercolor clouds, warm golden hour light",
