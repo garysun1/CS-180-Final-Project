@@ -111,12 +111,16 @@ def untile(canvas, n):
 
 # ------------------------------------------------------------------------------------------ guides
 
-def guide_frames(frames, world, plan, fg):
-    """Working-size guides: the real player (plus racket) over the world crop, so only the player differs."""
+def guide_frames(frames, world, plan, fg, handles=None):
+    """Working-size guides: the real player (plus racket) over the world crop, so only the player differs.
+    With warp handles (src, dst per frame), the player is first bent into the new body shape."""
     x0, y0, cw, ch = plan['x0'], plan['y0'], plan['cw'], plan['ch']
     out = []
     for t in range(len(frames)):
-        f = crop_work(frames[t], x0[t], y0[t], cw, ch).astype(np.float32)
+        f = crop_work(frames[t], x0[t], y0[t], cw, ch)
+        if handles is not None:
+            f = warp_image(f, handles[0][t], handles[1][t])
+        f = f.astype(np.float32)
         w = crop_work(world, x0[t], y0[t], cw, ch).astype(np.float32)
         a = cv2.GaussianBlur(fg[t].astype(np.float32), (0, 0), 1.0)[..., None]
         out.append((f * a + w * (1 - a)).astype(np.uint8))
@@ -258,8 +262,166 @@ def flat_silhouette(guide, person, racket):
     return (guide * (1 - m) + grey * m).astype(np.uint8)
 
 
-def guides_at(frames, world, plan, fg, ts):
+def guides_at(frames, world, plan, fg, ts, handles=None):
     """Guides for a few frames only (dict t -> image)."""
     sub = {'x0': plan['x0'][ts], 'y0': plan['y0'][ts], 'cw': plan['cw'], 'ch': plan['ch']}
-    g = guide_frames(frames[ts], world, sub, fg[ts])
+    hs = (handles[0][ts], handles[1][ts]) if handles is not None else None
+    g = guide_frames(frames[ts], world, sub, fg[ts], hs)
     return {t: g[i] for i, t in enumerate(ts)}
+
+
+# ------------------------------------------------------------------------------------- chibi warp
+# Video-game proportions: shorter legs and torso, a much bigger head, feet kept on the ground. The real
+# crop and its masks are bent so each body keypoint lands on its new place (moving least squares), and
+# everything after (keyframes, EbSynth, composite) works on the bent body, so it still moves like the player.
+
+CHIBI = {'leg': 0.6, 'torso': 0.85, 'arm': 0.85, 'head': 1.8, 'widen': 1.15, 'stance': 0.9}
+N_HANDLES = 23  # COCO 0..16, then neck, head top, head left, head right, head top-left, head top-right
+
+
+def pick_pose(boxes, kps, confs, mask):
+    """Index of the pose detection that best covers the mask, or None."""
+    if len(boxes) == 0 or not mask.any():
+        return None
+    ys, xs = np.nonzero(mask)
+    mb = (xs.min(), ys.min(), xs.max(), ys.max())
+    best, score = None, 0.2
+    for i, b in enumerate(boxes):
+        ix = max(0, min(b[2], mb[2]) - max(b[0], mb[0])) * max(0, min(b[3], mb[3]) - max(b[1], mb[1]))
+        u = (b[2] - b[0]) * (b[3] - b[1]) + (mb[2] - mb[0]) * (mb[3] - mb[1]) - ix
+        if ix / max(u, 1e-6) > score:
+            best, score = i, ix / u
+    return best
+
+
+def smooth_tracks(arr, sigma=1.5, max_gap=6):
+    """(T, K, 2) with NaN where missing -> gaps up to max_gap frames filled, smoothed in time, NaN elsewhere."""
+    from scipy.ndimage import gaussian_filter1d
+    T, K, _ = arr.shape
+    out = np.full_like(arr, np.nan)
+    t = np.arange(T)
+    for k in range(K):
+        v = ~np.isnan(arr[:, k, 0])
+        if v.sum() < 2:
+            continue
+        idx = np.where(v)[0]
+        near = np.min(np.abs(t[:, None] - idx[None]), 1) <= max_gap
+        filled = np.stack([np.interp(t, idx, arr[v, k, d]) for d in range(2)], 1)
+        out[:, k] = gaussian_filter1d(filled, sigma, axis=0)
+        out[~near, k] = np.nan
+    return out
+
+
+def chibi_handles(kp, mask, p=CHIBI):
+    """kp: (17, 2) COCO keypoints with NaN where missing. Returns src, dst (N_HANDLES, 2), NaN where unused."""
+    src = np.full((N_HANDLES, 2), np.nan, np.float32)
+    dst = src.copy()
+    ok = ~np.isnan(kp[:, 0])
+    if not ok[[5, 6, 11, 12]].all():
+        return src, dst
+    hip, neck = (kp[11] + kp[12]) / 2, (kp[5] + kp[6]) / 2
+    yy, xx = np.nonzero(mask)
+    ank = [kp[i, 1] for i in (15, 16) if ok[i]]
+    g = max(ank) if ank else (yy.max() if len(yy) else hip[1] + 1.2 * (hip[1] - neck[1]))
+    cx = hip[0]
+
+    def leg(q):
+        return np.array([cx + (q[0] - cx) * p['stance'], g - (g - q[1]) * p['leg']])
+    hip2 = leg(hip)
+
+    def torso(q):
+        return hip2 + np.array([(q[0] - hip[0]) * p['widen'], (q[1] - hip[1]) * p['torso']])
+    for i in (11, 12, 13, 14, 15, 16):
+        if ok[i]:
+            src[i], dst[i] = kp[i], leg(kp[i])
+    for i in (5, 6):
+        src[i], dst[i] = kp[i], torso(kp[i])
+    for s, chain in ((5, (7, 9)), (6, (8, 10))):
+        for i in chain:
+            if ok[i]:
+                src[i], dst[i] = kp[i], dst[s] + (kp[i] - kp[s]) * p['arm']
+    neck2 = torso(neck)
+    src[17], dst[17] = neck, neck2
+    hv = [i for i in range(5) if ok[i]]
+    hc = kp[hv].mean(0) if hv else neck + np.array([0, -0.35 * (hip[1] - neck[1])])
+    # Scale the head about the chin and sit the chin on the shoulders: game characters have no neck.
+    chin = neck + 0.45 * (hc - neck)
+
+    def head(q):
+        return neck2 + (q - chin) * p['head']
+    for i in hv:
+        src[i], dst[i] = kp[i], head(kp[i])
+    if len(yy):
+        band = (np.abs(xx - hc[0]) < max(5.0, 0.3 * abs(kp[5, 0] - kp[6, 0]))) & (yy < neck[1])
+        if band.any():
+            top = np.array([hc[0], yy[band].min()], np.float32)
+            r = 0.55 * max(8.0, chin[1] - top[1])
+            mid = (top[1] + chin[1]) / 2
+            d = 0.7 * r
+            for k, q in ((18, top), (19, np.array([hc[0] - r, mid])), (20, np.array([hc[0] + r, mid])),
+                         (21, np.array([hc[0] - d, mid - d])), (22, np.array([hc[0] + d, mid - d]))):
+                src[k], dst[k] = q, head(q)
+    return src, dst
+
+
+def mls_backward_map(src, dst, h, w, step=2):
+    """Affine moving-least-squares warp (Schaefer et al. 2006) taking handles src -> dst, as cv2.remap maps:
+    for every output pixel, where to read in the source. Solved with handles dst -> src, on a coarse grid."""
+    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    ok = ~np.isnan(src[:, 0]) & ~np.isnan(dst[:, 0])
+    if ok.sum() < 4:
+        return gx, gy
+    p, q = dst[ok].astype(np.float32), src[ok].astype(np.float32)
+    sx, sy = np.meshgrid(np.arange(0, w, step, dtype=np.float32), np.arange(0, h, step, dtype=np.float32))
+    v = np.stack([sx.ravel(), sy.ravel()], 1)
+    wt = 1.0 / (((v[:, None] - p[None]) ** 2).sum(2) + 1.0) ** 2   # alpha = 2: each handle acts locally
+    wt = wt / wt.sum(1, keepdims=True)  # per-pixel weights sum to 1, so the 2x2 solve is scale-free
+    ps, qs = wt @ p, wt @ q
+    ph, qh = p[None] - ps[:, None], q[None] - qs[:, None]
+    A = np.einsum('nk,nki,nkj->nij', wt, ph, ph) + 1e-3 * np.eye(2, dtype=np.float32)
+    B = np.einsum('nk,nki,nkj->nij', wt, ph, qh)
+    f = np.einsum('ni,nij->nj', v - ps, np.linalg.solve(A, B)) + qs
+    mx = cv2.resize(f[:, 0].reshape(sx.shape), (w, h), interpolation=cv2.INTER_LINEAR)
+    my = cv2.resize(f[:, 1].reshape(sx.shape), (w, h), interpolation=cv2.INTER_LINEAR)
+    return mx.astype(np.float32), my.astype(np.float32)
+
+
+def warp_image(img, src, dst, interp=cv2.INTER_LINEAR):
+    h, w = img.shape[:2]
+    mx, my = mls_backward_map(src, dst, h, w)
+    return cv2.remap(img, mx, my, interp, borderMode=cv2.BORDER_REPLICATE)
+
+
+def load_masks(rd):
+    """fg, racket and (if the body is warped) the warp handles, from restyle/fg.npz."""
+    d = np.load(Path(rd) / 'fg.npz')
+    handles = (d['hsrc'], d['hdst']) if 'hsrc' in d.files else None
+    return d['fg'], d['racket'], handles
+
+
+def handles_pose(dst):
+    """OpenPose skeleton keypoints from the warped (destination) handles."""
+    kp = np.nan_to_num(dst[:17].astype(np.float64))
+    conf = (~np.isnan(dst[:17, 0])).astype(np.float64)
+    return kp, conf
+
+
+# --------------------------------------------------------------------------------------- pixel pass
+
+def palette_from(samples, k=32, seed=0):
+    samples = samples.reshape(-1, 3).astype(np.float32)
+    rng = np.random.default_rng(seed)
+    samples = samples[rng.choice(len(samples), min(len(samples), 40000), replace=False)]
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5)
+    _, _, centers = cv2.kmeans(samples, k, None, crit, 3, cv2.KMEANS_PP_CENTERS)
+    return centers
+
+
+def pixelate(img, block, palette):
+    """16-bit look: blocks on a grid fixed to the frame (so they do not crawl), colours snapped to a palette."""
+    H, W = img.shape[:2]
+    small = cv2.resize(img.astype(np.float32), (W // block, H // block), interpolation=cv2.INTER_AREA)
+    flat = small.reshape(-1, 3)
+    idx = ((flat[:, None, :] - palette[None]) ** 2).sum(2).argmin(1)
+    small = palette[idx].reshape(small.shape)
+    return cv2.resize(small, (W, H), interpolation=cv2.INTER_NEAREST)

@@ -461,9 +461,13 @@ class Painter:
         frames, _ = media.read_frames(jd / 'input.mp4', max_frames=max(ts) + 1)
         H, W = frames.shape[1:3]
         world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
-        g = rs.guides_at(frames, world, plan, fg, list(ts))
+        _, _, hs = rs.load_masks(jd / 'restyle')
+        g = rs.guides_at(frames, world, plan, fg, list(ts), hs)
         flat = {t: rs.flat_silhouette(g[t], fg[t], racket[t]) for t in ts}
-        pose = {t: self._pose_map(g[t], fg[t] & ~racket[t]) for t in ts}
+        if hs is not None:  # bent body: draw the skeleton straight from the bent keypoints
+            pose = {t: rs.openpose_map(*rs.handles_pose(hs[1][t]), rs.WORK_H, rs.WORK_W) for t in ts}
+        else:
+            pose = {t: self._pose_map(g[t], fg[t] & ~racket[t]) for t in ts}
         return g, flat, pose
 
     @modal.method()
@@ -524,14 +528,14 @@ class Painter:
         jd = job_dir(job)
         rd = jd / 'restyle'
         plan = rs.load_plan(rd / 'plan.json')
-        fg = np.load(rd / 'fg.npz')['fg']
+        fg, _, hs = rs.load_masks(rd)
         plan['keys'] = rs.pick_keys(fg)
         rs.save_plan(rd / 'plan.json', plan['x0'], plan['y0'], plan['cw'], plan['ch'], plan['keys'],
                      {k: v for k, v in plan.items() if k not in ('x0', 'y0', 'cw', 'ch', 'keys')})
         frames, _ = media.read_frames(jd / 'input.mp4')
         H, W = frames.shape[1:3]
         world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
-        guides = rs.guide_frames(frames, world, plan, fg)
+        guides = rs.guide_frames(frames, world, plan, fg, hs)
         cref = jd / 'character' / 'char_ref.png'
         ref = Image.open(cref).convert('RGB') if cref.exists() else (
             Image.open(jd / ref_name).convert('RGB') if ref_name else None)
@@ -567,6 +571,37 @@ class Painter:
         vol.commit()
         return {'keys': len(styled), 'canvases': len(groups)}
 
+    def _paint_anchored(self, init, controls, prompt, ref, strength, scales, seed, ip_scale, neg, steps=32):
+        """img2img on a keyframe canvas whose first tile (the design) is held fixed: after every denoising
+        step its latents are replaced by the design's latents noised to the next step (RePaint), so the
+        other tiles attend to the real design all the way through."""
+        import torch
+        from courtworlds import restyle as rs
+        pipe = self.pipe
+        lh, lw = rs.WORK_H // 8, rs.WORK_W // 8
+        with torch.no_grad():
+            img = pipe.image_processor.preprocess(init).to('cuda', dtype=pipe.vae.dtype)
+            lat0 = pipe.vae.encode(img).latent_dist.mean * pipe.vae.config.scaling_factor
+        anchor = lat0[:, :, :lh, :lw]
+        noise = torch.randn(anchor.shape, generator=torch.Generator('cuda').manual_seed(seed + 99),
+                            device='cuda', dtype=anchor.dtype)
+
+        def hold(p, i, t, kw):
+            lat = kw['latents']
+            ts = p.scheduler.timesteps
+            off = len(ts) - getattr(p, '_num_timesteps', len(ts))  # img2img runs only the tail of the schedule
+            nxt = ts[off + i + 1] if off + i + 1 < len(ts) else None
+            a = anchor if nxt is None else p.scheduler.add_noise(anchor, noise, nxt.reshape(1))
+            lat[:, :, :lh, :lw] = a.to(lat.dtype)
+            return {'latents': lat}
+
+        pipe.set_ip_adapter_scale(ip_scale)
+        return pipe(prompt=prompt, negative_prompt=neg, image=init, control_image=list(controls),
+                    controlnet_conditioning_scale=list(scales), strength=strength, ip_adapter_image=ref,
+                    num_inference_steps=steps, guidance_scale=6.5,
+                    generator=torch.Generator('cuda').manual_seed(seed), width=init.size[0], height=init.size[1],
+                    callback_on_step_end=hold, callback_on_step_end_tensor_inputs=['latents']).images[0]
+
     def _transform_keys(self, jd, plan, fg, prompt, design, strength, seed, scales, ip_scale, item):
         """Keyframes as a new character: grey silhouette + pose skeleton + the chosen design via IP-Adapter."""
         import numpy as np
@@ -582,30 +617,48 @@ class Painter:
                          'extra arms, deformed, text, watermark, panel borders, grid lines')
         (rd / 'keys').mkdir(exist_ok=True)
         styled = {}
-        groups = rs.grids(keys)
+        # The first canvas paints 8 keyframes (consistent with each other). Every later canvas holds one of
+        # those, already styled, fixed as tile 0 during denoising (RePaint-style) and paints 7 more next to it;
+        # self-attention across the canvas copies its outfit, so all canvases wear the same thing.
+        n = rs.GRID_COLS * rs.GRID_ROWS
+        # First canvas: the keyframes showing the most body (near-empty silhouettes, e.g. a player walking
+        # into frame, let SDXL draw one giant figure across the canvas). The rest follow in time order.
+        body = {k: int(fg[k][4:-4, 4:-4].sum()) for k in keys}
+        first = sorted(sorted(keys, key=lambda k: -body[k])[:n])
+        rest = [k for k in keys if k not in first]
+        groups = [first] + [rest[i:i + n - 1] for i in range(0, len(rest), n - 1)]
         self._pose_mode(True)
         try:
             g, flat, pose = self._transform_inputs(jd, plan, fg, racket, keys)
+            akey = None
             for gi, grp in enumerate(groups):
-                real = [g[k] for k in grp]
-                init = [styled.get(k, flat[k]) for k in grp]
-                poses = [pose[k] for k in grp]
-                pad = rs.GRID_COLS * rs.GRID_ROWS - len(grp)
-                real, init, poses = real + [real[-1]] * pad, init + [init[-1]] * pad, poses + [poses[-1]] * pad
+                lead = [] if akey is None else [akey]
+                pad = n - len(lead) - len(grp)
+                real = [g[k] for k in lead + grp] + [g[grp[-1]]] * pad
+                init = [styled[k] for k in lead] + [flat[k] for k in grp] + [flat[grp[-1]]] * pad
+                poses = [pose[k] for k in lead + grp] + [pose[grp[-1]]] * pad
                 canvas_real, canvas_init, canvas_pose = rs.tile(real), rs.tile(init), rs.tile(poses)
                 size = (canvas_init.shape[1], canvas_init.shape[0])
                 depth, _ = self._controls(canvas_real, size)
-                out = self._paint(Image.fromarray(canvas_init), (depth, Image.fromarray(canvas_pose)), full, ref,
-                                  strength, scales, seed, steps=32, ip_scale=ip_scale, neg=neg)
-                for k, im in zip(grp, rs.untile(np.array(out), len(grp))):
-                    if k not in styled:
-                        styled[k] = im
-                        Image.fromarray(im).save(rd / 'keys' / f'{k:04d}.png')
+                controls = (depth, Image.fromarray(canvas_pose))
+                if akey is None:
+                    out = self._paint(Image.fromarray(canvas_init), controls, full, ref, strength, scales, seed,
+                                      steps=32, ip_scale=ip_scale, neg=neg)
+                else:
+                    out = self._paint_anchored(Image.fromarray(canvas_init), controls, full, ref, strength, scales,
+                                               seed, ip_scale, neg)
+                tiles = rs.untile(np.array(out), len(lead) + len(grp))[len(lead):]
+                if akey is None:
+                    # anchor for later canvases: the first canvas's keyframe with the most body inside the crop
+                    akey = max(grp, key=lambda k: fg[k][4:-4, 4:-4].sum())
+                for k, im in zip(grp, tiles):
+                    styled[k] = im
+                    Image.fromarray(im).save(rd / 'keys' / f'{k:04d}.png')
                 set_status(jd.name, message=f'Drawing the new character ({gi + 1}/{len(groups)} canvases)')
         finally:
             self._pose_mode(False)
-        Image.fromarray(rs.tile([styled[k] for k in keys[:8]])).save(rd / 'keys_sheet.jpg', quality=90)
-        Image.fromarray(rs.tile([pose[k] for k in keys[:8]])).save(rd / 'pose_sheet.jpg', quality=90)
+        Image.fromarray(rs.tile([styled[k] for k in groups[0]])).save(rd / 'keys_sheet.jpg', quality=90)
+        Image.fromarray(rs.tile([pose[k] for k in groups[0]])).save(rd / 'pose_sheet.jpg', quality=90)
         vol.commit()
         return {'keys': len(styled), 'canvases': len(groups), 'mode': 'transform'}
 
@@ -903,8 +956,10 @@ eb_image = (
 )
 
 @app.function(image=cv_image, gpu=['L4', 'A10G', 'L40S'], volumes={DATA: vol}, timeout=3600, memory=16384)
-def restyle_prep(job: str, world: str):
-    """Crop window that follows the away player, a clean mask of player + racket per frame, keyframes."""
+def restyle_prep(job: str, world: str, chibi: bool = False, pixel: int = 0):
+    """Crop window that follows the away player, a clean mask of player + racket per frame, keyframes.
+    chibi: bend the player into video-game proportions (big head, short body); pixel: block size of the
+    16-bit pass on the world side at render time (0 = off)."""
     import cv2
     import numpy as np
     from ultralytics import SAM, YOLO
@@ -931,7 +986,9 @@ def restyle_prep(job: str, world: str):
     os.chdir(f'{DATA}/models')
     det = YOLO('yolo11x.pt')
     sam = SAM('sam2.1_l.pt')
+    posedet = YOLO('yolo11x-pose.pt')
     os.chdir('/')
+    kps = np.full((T, 17, 2), np.nan, np.float32)
     dino_id = 'IDEA-Research/grounding-dino-base'
     dproc = AutoProcessor.from_pretrained(dino_id)
     dmodel = AutoModelForZeroShotObjectDetection.from_pretrained(dino_id).to('cuda')
@@ -966,14 +1023,35 @@ def restyle_prep(job: str, world: str):
                 rk |= m
         fg[t] = person | rk
         racket[t] = rk & ~person
+        pr = posedet.predict(crop[..., ::-1].copy(), conf=0.1, imgsz=640, verbose=False)[0]
+        if pr.keypoints is not None and len(pr.boxes):
+            i = rs.pick_pose(pr.boxes.xyxy.cpu().numpy(), None, None, person)
+            if i is not None:
+                k = pr.keypoints.xy[i].cpu().numpy()
+                c = pr.keypoints.conf[i].cpu().numpy() if pr.keypoints.conf is not None else np.ones(17)
+                kps[t] = np.where((c > 0.3)[:, None], k, np.nan)
         if t % 30 == 0:
             set_status(job, message=f'Cutting out the away player: frame {t}/{T}')
+    extra = {}
+    if chibi:
+        set_status(job, message='Bending the player into video-game proportions')
+        ks = rs.smooth_tracks(kps)
+        hs = np.stack([rs.chibi_handles(ks[t], fg[t])[0] for t in range(T)])
+        hd = np.stack([rs.chibi_handles(ks[t], fg[t])[1] for t in range(T)])
+        hs, hd = rs.smooth_tracks(hs), rs.smooth_tracks(hd)
+        for t in range(T):
+            mx, my = rs.mls_backward_map(hs[t], hd[t], rs.WORK_H, rs.WORK_W)
+            fg[t] = cv2.remap(fg[t].astype(np.float32), mx, my, cv2.INTER_LINEAR) > 0.5
+            racket[t] = cv2.remap(racket[t].astype(np.float32), mx, my, cv2.INTER_LINEAR) > 0.5
+        extra = {'hsrc': hs, 'hdst': hd}
     keys = rs.pick_keys(fg)
-    np.savez_compressed(rd / 'fg.npz', fg=fg, racket=racket)
+    np.savez_compressed(rd / 'fg.npz', fg=fg, racket=racket, kps=kps, **extra)
     racket_frames = int((racket.reshape(T, -1).sum(1) > 0).sum())
-    rs.save_plan(rd / 'plan.json', x0, y0, cw, ch, keys, {'world': world, 'away': int(away)})
+    rs.save_plan(rd / 'plan.json', x0, y0, cw, ch, keys,
+                 {'world': world, 'away': int(away), 'chibi': bool(chibi), 'pixel': int(pixel)})
     vol.commit()
-    return {'crop': [cw, ch], 'keys': len(keys), 'racket_frames': racket_frames, 'frames': T}
+    return {'crop': [cw, ch], 'keys': len(keys), 'racket_frames': racket_frames, 'frames': T,
+            'pose_frames': int((~np.isnan(kps[:, 5, 0])).sum())}
 
 
 def _restyle_inputs(job, lo, hi):
@@ -985,12 +1063,13 @@ def _restyle_inputs(job, lo, hi):
     jd = job_dir(job)
     rd = jd / 'restyle'
     plan = rs.load_plan(rd / 'plan.json')
-    fg = np.load(rd / 'fg.npz')['fg']
+    fg, _, hs = rs.load_masks(rd)
     frames, fps = media.read_frames(jd / 'input.mp4', max_frames=hi + 1)
     H, W = frames.shape[1:3]
     world = cv2.resize(np.array(Image.open(jd / plan['world']).convert('RGB')), (W, H), interpolation=cv2.INTER_AREA)
     sub = {'x0': plan['x0'][lo:hi + 1], 'y0': plan['y0'][lo:hi + 1], 'cw': plan['cw'], 'ch': plan['ch']}
-    g = rs.guide_frames(frames[lo:hi + 1], world, sub, fg[lo:hi + 1])
+    g = rs.guide_frames(frames[lo:hi + 1], world, sub, fg[lo:hi + 1],
+                        (hs[0][lo:hi + 1], hs[1][lo:hi + 1]) if hs is not None else None)
     # index by absolute frame number; frames outside lo..hi are never touched
     guides = {lo + i: g[i] for i in range(len(g))}
     edges = {t: rs.edge_map(v) for t, v in guides.items()}

@@ -47,7 +47,7 @@ def main():
         elif stage == 'render':
             calls.append(fn('render_job').spawn(j, c['pick'], c.get('mode', 'tint')))
         elif stage == 'rprep':
-            calls.append(fn('restyle_prep').spawn(j, c['pick']))
+            calls.append(fn('restyle_prep').spawn(j, c['pick'], chibi=c.get('chibi', False), pixel=c.get('pixel', 0)))
         elif stage == 'rkeys':
             painter = modal.Cls.from_name(APP, 'Painter')()
             calls.append(painter.restyle_keys.spawn(j, c.get('char_prompt', c['prompt']), c.get('ref', ''),

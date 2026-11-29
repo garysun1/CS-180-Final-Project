@@ -83,8 +83,8 @@ def load_styled(jd):
     """Restyled player crops, their player + racket masks and the crop plan (see restyle.py)."""
     rd = jd / 'restyle'
     rgb, _ = media.read_frames(rd / 'styled.mp4')
-    d = np.load(rd / 'fg.npz')
-    return restyle.load_plan(rd / 'plan.json'), rgb, d['fg'], d['racket']
+    fg, racket, handles = restyle.load_masks(rd)
+    return restyle.load_plan(rd / 'plan.json'), rgb, fg, racket, handles
 
 
 def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None, real_racket=0.8):
@@ -111,6 +111,12 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None,
     net_alpha = soft(cv2.dilate(net.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0, 0.8)
     char = load_character(jd) if mode == 'ai' else None
     styled = load_styled(jd) if mode == 'styled' else None
+    block = int(styled[0].get('pixel', 0)) if styled is not None else 0
+    if block:
+        # one palette for the whole clip (world side + the character), so colours never jump
+        samples = [world[away_side > 0.5]] + [im[fgm] for im, fgm in zip(styled[1][::15], styled[2][::15]) if fgm.any()]
+        palette = restyle.palette_from(np.concatenate(samples, 0), k=32)
+        pix_mask = cv2.GaussianBlur(away_side, (0, 0), 2.0)
     glow_col = np.array([255, 244, 214], np.float32)
     plate_lum = cv2.cvtColor(plate.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32)
 
@@ -137,7 +143,7 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None,
 
         # The away player.
         if styled is not None:
-            plan, rgb, fg, rk = styled
+            plan, rgb, fg, rk, hs = styled
             x0, y0, cw, ch = plan['x0'][t], plan['y0'][t], plan['cw'], plan['ch']
             interp = cv2.INTER_AREA if cw < rgb.shape[2] else cv2.INTER_CUBIC
             s_rgb = cv2.resize(rgb[t], (cw, ch), interpolation=interp).astype(np.float32)
@@ -148,6 +154,9 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None,
                 # The real racket on top, lit like the world, so it is always there and in the right place.
                 r_a = cv2.resize(soft(rk[t], 0.8), (cw, ch), interpolation=cv2.INTER_LINEAR) * real_racket
                 real = (0.65 * apply_color_map(f, colour) + 0.35 * f)[y0:y0 + ch, x0:x0 + cw]
+                if hs is not None:  # the body was bent, so bend the real racket the same way
+                    rw = restyle.warp_image(cv2.resize(real, (rgb.shape[2], rgb.shape[1])), hs[0][t], hs[1][t])
+                    real = cv2.resize(rw, (cw, ch))
                 region[:] = over(region, real, r_a)
         elif char is not None:
             box, rgb, alpha = char
@@ -173,6 +182,9 @@ def render(jd, world_path, out_path, mode='tint', seam_sigma=4.0, progress=None,
             glow = cv2.GaussianBlur(small, (0, 0), 5) * 0.9
             out = over(out, np.broadcast_to(glow_col, out.shape), np.clip(glow, 0, 1))
             out = over(out, f, soft(small, 0.7))
+
+        if block:
+            out = over(out, restyle.pixelate(out, block, palette), pix_mask)
 
         # Real net, then the real home player in front of everything.
         out = over(out, f, net_alpha)

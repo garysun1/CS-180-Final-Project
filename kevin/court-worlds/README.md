@@ -67,6 +67,21 @@ python batch.py designs pingpong     # restyle/designs_sheet.jpg; set "design" i
 python batch.py tkeys pingpong && python batch.py rprop pingpong && python batch.py styled_render pingpong
 ```
 
+### Video-game mode: chibi body and 16-bit pass
+
+`samples/worlds.json` → `pingpong_game` turns the away half into a pixel-art game: the player becomes a short, big-headed cartoon hero and the away side is drawn as 16-bit sprites, while the home side stays real.
+
+- **Chibi body.** YOLO11-pose keypoints (smoothed over time) are moved to game proportions: legs 0.6, torso 0.85, head 1.8 scaled about the chin, feet kept on the ground. A moving-least-squares warp (affine, Schaefer et al. 2006) bends the crop and its masks so each keypoint lands on its new place. Everything after (keyframes, EbSynth, composite) works on the bent body, so it still moves with the real swing; the OpenPose skeleton for the keyframes is drawn from the bent keypoints.
+- **One look across canvases.** The first keyframe canvas uses the keyframes showing the most body. Every later canvas holds one of those, already styled, fixed as its first tile during denoising (its latents are re-noised and written back after each step, as in RePaint), so self-attention copies its outfit.
+- **16-bit pass.** At render time the away side is reduced to 6 px blocks on a grid fixed to the frame (so blocks do not crawl as the player moves) and snapped to a 32-colour palette taken once from the world and the character.
+
+```sh
+python batch.py rprep pingpong_game && python batch.py worlds pingpong_game && python batch.py designs pingpong_game
+python batch.py tkeys pingpong_game && python batch.py rprop pingpong_game && python batch.py styled_render pingpong_game
+```
+
+The outfit still drifts somewhat between canvases (cap colour); a small LoRA trained on the first canvas would lock it.
+
 ## Measured on the samples
 
 | Step | Time | GPU |

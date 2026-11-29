@@ -38,5 +38,22 @@
   "transform_prompt": "blocky voxel character built from cubes, pixel-art textures, purple galaxy armor with glowing cyan seams, cube helmet, game character",
   "design": "restyle/designs/design_1.png",
   "item": "a thin badminton racket"
+ },
+ "pingpong_game": {
+  "source": "pingpong",
+  "prompt": "16-bit pixel art retro platformer video game level, bright blue sky with puffy white clouds, rolling green hills, floating brick blocks and spinning gold coins, colorful side-scrolling game background",
+  "home_point": [
+   250,
+   500
+  ],
+  "n": 3,
+  "pick": "worlds/world_1.png",
+  "mode": "tint",
+  "transform_prompt": "chubby cartoon platformer video game hero, oversized round head, teal helmet with a yellow star emblem, orange jumpsuit, big white gloves, chunky brown boots, cheerful face, bright saturated colours, clean cartoon shading",
+  "item": "a small red table tennis paddle",
+  "design": "restyle/designs/design_2.png",
+  "chibi": true,
+  "pixel": 6,
+  "restyle_strength": 0.8
  }
 }
