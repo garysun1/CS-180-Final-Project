@@ -1,0 +1,25 @@
+{
+ "pingpong": {
+  "prompt": "neon cyberpunk arena at night, glowing magenta and cyan lights, futuristic city behind glass windows, wet reflective floor, anime illustration",
+  "home_point": [
+   250,
+   500
+  ],
+  "n": 3,
+  "pick": "worlds/world_1.png",
+  "mode": "tint"
+ },
+ "tennis": {
+  "prompt": "Studio Ghibli hand-painted anime world, lush green meadow stadium, soft watercolor clouds, warm golden hour light",
+  "n": 3,
+  "pick": "worlds/world_2.png",
+  "mode": "tint"
+ },
+ "badminton": {
+  "prompt": "floating voxel sky island arena, blocky Minecraft style, purple galaxy sky with a ringed planet",
+  "ref": "ref_sky.png",
+  "n": 3,
+  "pick": "worlds/world_0.png",
+  "mode": "tint"
+ }
+}

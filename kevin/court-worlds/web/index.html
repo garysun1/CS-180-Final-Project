@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Court Worlds</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e8eaf0; --muted:#9aa3b2; --accent:#7cc4ff; --warn:#ffb86b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:20px 28px 8px; }
+  h1 { margin:0; font-size:22px; letter-spacing:.2px; }
+  header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; gap:16px; padding:16px 28px 40px; max-width:1180px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  section h2 { margin:0 0 10px; font-size:15px; font-weight:600; color:var(--accent); }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  button, .btn { background:#243041; color:var(--text); border:1px solid #33435a; border-radius:7px; padding:7px 13px; font:inherit; cursor:pointer; }
+  button.primary { background:#2b5d8a; border-color:#3b79b0; }
+  button:disabled { opacity:.45; cursor:default; }
+  input[type=text], input[type=password] { background:#0e1116; border:1px solid var(--line); color:var(--text); border-radius:7px; padding:7px 10px; font:inherit; min-width:340px; }
+  .muted { color:var(--muted); }
+  .status { font-size:13px; color:var(--muted); min-height:20px; }
+  canvas { width:100%; border-radius:8px; background:#000; display:block; }
+  .worlds { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:10px; }
+  .worlds img { width:100%; border-radius:7px; border:2px solid transparent; cursor:pointer; display:block; }
+  .worlds img.sel { border-color:var(--accent); }
+  video { width:100%; border-radius:8px; margin-top:10px; background:#000; }
+  .hidden { display:none; }
+  .chips button { padding:5px 10px; font-size:13px; }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:8px; }
+  .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:-1px; background:var(--c); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Court Worlds</h1>
+  <p>Upload a fixed-camera court video. One half stays real, the other half becomes a world you describe.</p>
+</header>
+<main>
+  <section id="s-key">
+    <h2>Access</h2>
+    <div class="row"><input id="key" type="password" placeholder="Access key"><button onclick="saveKey()">Save</button><span class="status" id="key-status"></span></div>
+  </section>
+
+  <section id="s-clip">
+    <h2>1 · Clip</h2>
+    <div class="row">
+      <input type="file" id="file" accept="video/*">
+      <button class="primary" onclick="upload()">Upload and analyze</button>
+      <span class="muted">or open an example:</span>
+      <span class="chips" id="examples"></span>
+    </div>
+    <p class="muted" style="margin:8px 0 0">The camera must not move. Clips are trimmed to 12 seconds and scaled to 1280 wide.</p>
+    <div class="status" id="clip-status"></div>
+  </section>
+
+  <section id="s-split" class="hidden">
+    <h2>2 · Split at the net</h2>
+    <p class="muted" style="margin:0 0 8px">The line was placed at the base of the net automatically. Drag its ends to adjust it. Click on a side of the court to make it the real (home) side.</p>
+    <canvas id="cv" width="1280" height="720"></canvas>
+    <div class="legend"><span style="--c:#7cc4ff">home side (real)</span><span style="--c:#ffb86b">away side (world)</span></div>
+    <div class="row" style="margin-top:10px"><button class="primary" onclick="saveSplit()">Save split</button><span class="status" id="split-status"></span></div>
+  </section>
+
+  <section id="s-world" class="hidden">
+    <h2>3 · The other world</h2>
+    <div class="row">
+      <input type="text" id="prompt" placeholder="e.g. Studio Ghibli meadow at golden hour">
+      <label class="muted">Style image (optional) <input type="file" id="ref" accept="image/*"></label>
+      <button class="primary" onclick="paint()">Paint 3 worlds</button>
+    </div>
+    <div class="status" id="world-status"></div>
+    <div class="worlds" id="worlds"></div>
+  </section>
+
+  <section id="s-render" class="hidden">
+    <h2>4 · Render</h2>
+    <div class="row">
+      <button onclick="renderVideo('tint')">Quick render: away player recoloured (about 1 minute)</button>
+      <button class="primary" onclick="renderVideo('ai')">AI character render: Wan2.2-Animate (15 to 30 minutes)</button>
+    </div>
+    <div class="status" id="render-status"></div>
+    <video id="video" controls class="hidden"></video>
+    <div class="row"><a id="dl" class="btn hidden" download>Download MP4</a></div>
+  </section>
+</main>
+<script>
+let KEY = new URLSearchParams(location.search).get('key') || localStorage.getItem('cw-key') || '';
+document.getElementById('key').value = KEY;
+let JOB = null, META = null, SPLIT = null, PLATE = new Image(), WORLD = null, WORLD_IMG = null, drag = null;
+const $ = id => document.getElementById(id);
+
+function saveKey() { KEY = $('key').value.trim(); localStorage.setItem('cw-key', KEY); $('key-status').textContent = 'Saved.'; loadExamples(); }
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({'x-key': KEY}, opts.headers || {});
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  return r.json();
+}
+const fileUrl = name => `/api/jobs/${JOB}/file/${name}?key=${encodeURIComponent(KEY)}&t=${Date.now()}`;
+
+async function loadExamples() {
+  try {
+    const {jobs} = await api('/api/jobs');
+    $('examples').innerHTML = '';
+    jobs.forEach(j => { const b = document.createElement('button'); b.textContent = j; b.onclick = () => openJob(j); $('examples').appendChild(b); });
+  } catch (e) { $('key-status').textContent = 'Key not accepted.'; }
+}
+
+async function upload() {
+  const f = $('file').files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('video', f);
+  $('clip-status').textContent = 'Uploading…';
+  const {job} = await api('/api/jobs', {method: 'POST', body: fd});
+  openJob(job);
+}
+
+async function wait(stage, el) {
+  for (;;) {
+    const st = await api(`/api/jobs/${JOB}`);
+    el.textContent = st.status.message || '';
+    if (st.status.stage === stage && st.status.state === 'done') return st;
+    if (st.status.state === 'error') { el.textContent = 'Error: ' + st.status.message; throw new Error(st.status.message); }
+    await new Promise(r => setTimeout(r, 2500));
+  }
+}
+
+async function openJob(job) {
+  JOB = job; history.replaceState(null, '', `?job=${job}`);
+  let st = await api(`/api/jobs/${JOB}`);
+  if (!st.split) st = await wait('analyze', $('clip-status'));
+  $('clip-status').textContent = `Clip ${JOB}: ${st.meta.frames} frames at ${Math.round(st.meta.fps)} fps. ` + (st.split.auto ? 'Net found automatically.' : 'Net not found: place the line by hand.');
+  META = st.meta; SPLIT = st.split;
+  PLATE = new Image(); PLATE.onload = draw; PLATE.src = fileUrl('plate.png');
+  ['s-split', 's-world'].forEach(id => $(id).classList.remove('hidden'));
+  showWorlds(st.worlds || [], st.status.prompt);
+  if (st.status.video) showVideo(st.status.video);
+}
+
+function sideOf(p) { const [a, b] = [SPLIT.p1, SPLIT.p2]; return Math.sign((b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0])); }
+function extend() {
+  const [a, b] = [SPLIT.p1, SPLIT.p2], d = [b[0]-a[0], b[1]-a[1]], L = 4000 / Math.hypot(...d);
+  return [[a[0]-d[0]*L, a[1]-d[1]*L], [a[0]+d[0]*L, a[1]+d[1]*L]];
+}
+function sidePath(ctx, sign) {
+  const [e1, e2] = extend(), n = [-(e2[1]-e1[1]), e2[0]-e1[0]], L = 4000 / Math.hypot(...n);
+  const s = sign * (sideOf([e1[0]+n[0], e1[1]+n[1]]) || 1);
+  ctx.beginPath(); ctx.moveTo(...e1); ctx.lineTo(...e2);
+  ctx.lineTo(e2[0]+s*n[0]*L, e2[1]+s*n[1]*L); ctx.lineTo(e1[0]+s*n[0]*L, e1[1]+s*n[1]*L); ctx.closePath();
+}
+function draw() {
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  cv.width = META.width; cv.height = META.height;
+  ctx.drawImage(PLATE, 0, 0, cv.width, cv.height);
+  ctx.save(); sidePath(ctx, -SPLIT.home_sign); ctx.clip();
+  if (WORLD_IMG && WORLD_IMG.complete) ctx.drawImage(WORLD_IMG, 0, 0, cv.width, cv.height);
+  else { ctx.fillStyle = 'rgba(255,184,107,.28)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.restore();
+  ctx.save(); sidePath(ctx, SPLIT.home_sign); ctx.clip(); ctx.fillStyle = 'rgba(124,196,255,.12)'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore();
+  const [e1, e2] = extend();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(...e1); ctx.lineTo(...e2); ctx.stroke(); ctx.setLineDash([]);
+  [SPLIT.p1, SPLIT.p2].forEach(p => { ctx.fillStyle = '#7cc4ff'; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.stroke(); });
+}
+function canvasPoint(ev) { const r = $('cv').getBoundingClientRect(); return [(ev.clientX - r.left) * META.width / r.width, (ev.clientY - r.top) * META.height / r.height]; }
+$('cv').addEventListener('mousedown', ev => {
+  const p = canvasPoint(ev);
+  for (const k of ['p1', 'p2']) if (Math.hypot(p[0]-SPLIT[k][0], p[1]-SPLIT[k][1]) < 22) { drag = k; return; }
+  const s = sideOf(p); if (s) { SPLIT.home_sign = s; SPLIT.home_point = p; draw(); }
+});
+window.addEventListener('mousemove', ev => { if (drag) { SPLIT[drag] = canvasPoint(ev); draw(); } });
+window.addEventListener('mouseup', () => drag = null);
+
+async function saveSplit() {
+  const home_point = SPLIT.home_point || homePoint();
+  SPLIT = await api(`/api/jobs/${JOB}/split`, {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({p1: SPLIT.p1, p2: SPLIT.p2, home_point})});
+  $('split-status').textContent = 'Saved.'; draw();
+}
+function homePoint() { // a point on the home side, for the server
+  const [a, b] = [SPLIT.p1, SPLIT.p2], m = [(a[0]+b[0])/2, (a[1]+b[1])/2], n = [-(b[1]-a[1]), b[0]-a[0]], L = 60 / Math.hypot(...n);
+  const q = [m[0]+n[0]*L, m[1]+n[1]*L];
+  return sideOf(q) === SPLIT.home_sign ? q : [m[0]-n[0]*L, m[1]-n[1]*L];
+}
+
+async function paint() {
+  const fd = new FormData(); fd.append('prompt', $('prompt').value || 'a fantasy world');
+  if ($('ref').files[0]) fd.append('ref', $('ref').files[0]);
+  await api(`/api/jobs/${JOB}/worlds`, {method: 'POST', body: fd});
+  const st = await wait('worlds', $('world-status'));
+  showWorlds(st.worlds, st.status.prompt);
+}
+function showWorlds(list, prompt) {
+  if (prompt) $('prompt').value = prompt;
+  $('worlds').innerHTML = '';
+  list.forEach((w, i) => {
+    const img = document.createElement('img'); img.src = fileUrl(w); img.title = w;
+    img.onclick = () => pick(w, img); $('worlds').appendChild(img);
+    if (i === 0) pick(w, img);
+  });
+  if (list.length) $('s-render').classList.remove('hidden');
+}
+function pick(w, img) {
+  WORLD = w; document.querySelectorAll('.worlds img').forEach(i => i.classList.remove('sel')); img.classList.add('sel');
+  WORLD_IMG = new Image(); WORLD_IMG.onload = draw; WORLD_IMG.src = img.src;
+}
+
+async function renderVideo(mode) {
+  if (!WORLD) return;
+  await api(`/api/jobs/${JOB}/render`, {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({world: WORLD, mode, prompt: $('prompt').value})});
+  const st = await wait('render', $('render-status'));
+  showVideo(st.status.video);
+}
+function showVideo(name) {
+  const v = $('video'); v.src = fileUrl(name); v.classList.remove('hidden');
+  const a = $('dl'); a.href = fileUrl(name); a.classList.remove('hidden');
+  $('s-render').classList.remove('hidden');
+}
+
+if (KEY) loadExamples();
+const qjob = new URLSearchParams(location.search).get('job'); if (qjob && KEY) openJob(qjob);
+</script>
+</body>
+</html>

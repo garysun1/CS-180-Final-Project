@@ -1,0 +1,58 @@
+"""Run a stage of the deployed Court Worlds app over the sample clips (deploy app.py first).
+
+    python batch.py <stage> [job,job,...]
+
+Stages: analyze, redetect, split, worlds, charref, prep, gen, render, ai_render.
+Per-clip settings (prompt, style image, home side, chosen world, render mode) are in samples/worlds.json.
+"""
+import json
+import sys
+from pathlib import Path
+
+import modal
+
+APP = 'court-worlds'
+cfg = json.loads((Path(__file__).parent / 'samples' / 'worlds.json').read_text())
+
+
+def fn(name):
+    return modal.Function.from_name(APP, name)
+
+
+def main():
+    stage = sys.argv[1]
+    jobs = sys.argv[2].split(',') if len(sys.argv) > 2 else list(cfg)
+    calls = []
+    for j in jobs:
+        c = cfg.get(j, {})
+        if stage == 'analyze':
+            calls.append(fn('analyze').spawn(j))
+        elif stage == 'redetect':
+            calls.append(fn('redetect').spawn(j))
+        elif stage == 'split':
+            calls.append(fn('set_split').spawn(j, c.get('p1'), c.get('p2'), c.get('home_point')))
+        elif stage == 'worlds':
+            painter = modal.Cls.from_name(APP, 'Painter')()
+            calls.append(painter.worlds.spawn(j, c['prompt'], c.get('ref', ''), c.get('n', 3)))
+        elif stage == 'charref':
+            painter = modal.Cls.from_name(APP, 'Painter')()
+            calls.append(painter.character_ref.spawn(j, c['prompt'], c.get('ref', '')))
+        elif stage == 'prep':
+            calls.append(fn('animate_prep').spawn(j, c['pick']))
+        elif stage == 'gen':
+            calls.append(fn('animate_gen').spawn(j))
+        elif stage == 'render':
+            calls.append(fn('render_job').spawn(j, c['pick'], c.get('mode', 'tint')))
+        elif stage == 'ai_render':
+            calls.append(fn('render_job').spawn(j, c['pick'], 'ai'))
+        else:
+            raise SystemExit(f'unknown stage {stage}')
+    for j, call in zip(jobs, calls):
+        try:
+            print(j, json.dumps(call.get(), default=str)[:600], flush=True)
+        except Exception as e:
+            print(j, 'FAILED', repr(e)[:600], flush=True)
+
+
+if __name__ == '__main__':
+    main()
