@@ -31,6 +31,16 @@ Like the yellow first-down line in football broadcasts, the world is painted und
 
 We looked for the crossing itself, people changing world as a whole by where they stand, and did not find it. The closest ten works, with links, are in [docs/state-of-the-art.md](docs/state-of-the-art.md).
 
+## Why use it
+
+1. **People stay themselves.** Faces, clothes and motion are the camera's own pixels, only tinted. AI video tools, masked ones included, redraw the people too.
+2. **Masks you change while it plays.** Paint several worlds onto the scene, or use a line, a ring or a lens, and see the result at once. Masked video editors exist (LociArt, EditCtrl, Wan VACE), but each change means generating the clip again on a GPU.
+3. **People cross between the masks.** Whoever steps into a region changes world as a whole, by where their feet are. We did not find this elsewhere; by hand it means rotoscoping every person.
+4. **Any length, no flicker.** Each world is one image, so the background cannot flicker, and a long clip costs no more than a short one. Video models generate clips of a few seconds at a time.
+5. **Free and instant.** It runs in a browser on a laptop: no GPU, no upload, no credits. Export saves an MP4.
+
+**Use something else when** the camera moves (we need a tripod), you want the people restyled too (say, as cartoon characters), the world itself should move (waves, trees), or you need the image quality of current cloud models (our worlds are Stable Diffusion 1.5 on a CPU).
+
 ## Using it
 
 1. **Load a scene:** one of three recorded clips, or your own tripod video ("Your video").

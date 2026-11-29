@@ -50,6 +50,10 @@ Like the yellow first-down line in football broadcasts ([1998](https://entertain
 
 - Say **"we did not find"**, never "first".
 - Say **"we build on"** for real people over an AI scene, and for painting styles onto regions.
+- Don't say we are the only tool with custom masks. Masked, multi-region style editing exists: LociArt,
+  EditCtrl and Wan VACE for video, Krita "Regions" and MAST for images, and Xia et al. ran scribbled
+  regions in real time in 2020. What we did not find is people crossing between the regions, as a whole,
+  in their own pixels.
 - Say **"each world is one image, so it cannot flicker"**. Claim flicker only against per-frame and live tools: offline video models score about 0.97–0.98 on the usual consistency metrics.
 - Say **"the camera's own pixels"** and **"tinted"** for people, never "relit".
 - Don't put product numbers (clip limits, prices) on a slide until someone has opened the page.
