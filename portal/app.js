@@ -1538,9 +1538,11 @@ window.__portal = {
   // ... and over a box, columns [x0, x1) and rows [y0, y1)
   compareBox(x0, x1, y0, y1) { return diffCamera(x0, x1, y0, y1); },
   // Hold a still of the video, so drawing and comparing read the same pixels (a paused video can still
-  // swap in a late frame between the two); holdFrame(false) lets go.
+  // swap in a late frame between the two); holdFrame(canvas) holds a frame decoded elsewhere (the demo
+  // video's capture steps through the clip that way, as Export does); holdFrame(false) lets go.
   holdFrame(on = true) {
     if (!on) { heldFrame = null; return; }
+    if (on !== true) { heldFrame = on; return; }
     const v = S.video, c = document.createElement('canvas');
     c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
     heldFrame = c;
