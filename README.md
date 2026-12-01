@@ -10,15 +10,26 @@
 
 Cross the Line is a browser tool for videos shot from a fixed camera. It redraws the empty scene as AI worlds such as winter, night, the 1920s or a Van Gogh painting. You decide where each world shows: paint several worlds on with a brush, or put one on one side of a line, inside a ring on the ground, under a lens, or over the whole frame. The real people are cut out of the video and put back, tinted to the light of the world they stand in. Anyone who walks across the line walks into another world.
 
-Today's AI video tools redraw every frame, people included, on cloud GPUs and in short clips. With a tripod, every frame shares one background, so we redraw that background once and keep the camera's own pixels for the people.
+## What exists, and what's new
+
+| What exists | Examples | What it doesn't do |
+|---|---|---|
+| Restyle a whole clip with AI video | Runway Aleph, Luma Modify, Meta Restyle | Keep the people as filmed: the whole frame is redrawn on a GPU, people included |
+| Real people over an AI-restyled background | Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal | Put different worlds in different places: one world fills the background |
+| A different style in each masked region | LociArt, EditCtrl, Wan VACE; Xia et al. (real time, 2020) | Let people walk between the regions, each changing world as a whole |
+| "World jumping" edits | Runway's World Jumping trend, Higgsfield's location swap | Change the world in space: they change it at a cut, in time |
+
+**What's new: the crossing.** Paint several worlds onto one tripod shot, and each real person changes world as a whole when their feet cross into a new region, in their own pixels, live. The world changes in space, not in time. We searched papers, products, repos and social posts and did not find this.
+
+**The unexpected connection.** A tripod and a per-pixel median, a decades-old background trick, turn a generative image model into a live video tool. Stable Diffusion draws each world once, and the page paints it under the people, like the yellow first-down line in football broadcasts. So it runs in a browser, at any clip length, and the background cannot flicker.
+
+The ten closest works, with links, how we differ and what we could not check, are in [docs/state-of-the-art.md](docs/state-of-the-art.md).
 
 ## What we added
 
 1. **A mask per world.** You paint where each pre-drawn world shows; everywhere else is the camera's own pixels.
 2. **People cross as a whole.** A person is whatever differs from the empty scene. We read the mask under their feet and show the whole person in that world, tinted to its light.
 3. **One blend per pixel.** Each world is a single image, so every frame is one blend per pixel: it runs live in a browser, on a laptop, at any clip length.
-
-Like the yellow first-down line in football broadcasts, the world is painted under the people, never on them.
 
 ## What we build on
 
@@ -28,12 +39,11 @@ Like the yellow first-down line in football broadcasts, the world is painted und
 | The worlds | Stable Diffusion 1.5, ControlNet, LCM; Depth Anything V2 |
 | Real people over a restyled scene | Microsoft Teams "Decorate your background" (2024); FXjutsu "Toon World" (2026) |
 | Painting regions | Interactive Digital Photomontage (2004); Cliplets (2012); LociArt (2026) |
-
-We looked for the crossing itself, people changing world as a whole by where they stand, and did not find it. The closest ten works, with links, are in [docs/state-of-the-art.md](docs/state-of-the-art.md).
+| Painting under the people | The yellow first-down line in football broadcasts (1998) |
 
 ## Why use it
 
-1. **People stay themselves.** Faces, clothes and motion are the camera's own pixels, only tinted. AI video tools, masked ones included, redraw the people too.
+1. **People stay themselves.** Faces, clothes and motion are the camera's own pixels, only tinted. AI video tools usually redraw the people too, masked ones included.
 2. **Masks you change while it plays.** Paint several worlds onto the scene, or use a line, a ring or a lens, and see the result at once. Masked video editors exist (LociArt, EditCtrl, Wan VACE), but each change means generating the clip again on a GPU.
 3. **People cross between the masks.** Whoever steps into a region changes world as a whole, by where their feet are. We did not find this elsewhere; by hand it means rotoscoping every person.
 4. **Any length, no flicker.** Each world is one image, so the background cannot flicker, and a long clip costs no more than a short one. Video models generate clips of a few seconds at a time.
@@ -63,11 +73,12 @@ We looked for the crossing itself, people changing world as a whole by where the
 
 ## The pitch (2 minutes)
 
-1. **What exists.** AI video tools can already put real people in AI worlds. They redraw every frame, people included, on cloud GPUs and in short clips.
-2. **What we added.** With a tripod, each world is one image. You paint where it shows, and people walk from one world into the next, changing as a whole when their feet cross.
-3. **The demo.** The video above.
-4. **How it works.** Median → Stable Diffusion with ControlNet, once per world → people cut out by difference → the mask under their feet → one blend per pixel.
-5. **Credit and limits.** Built on Stable Diffusion 1.5, ControlNet and LCM, and on earlier work that puts real people over a restyled scene. The camera must not move.
+1. **What exists.** AI video restyles whole clips, people included. Teams and FXjutsu keep real people over one restyled background. Masked editors give each region its own style, but nobody walks between the regions, and most regenerate the clip on every change.
+2. **What's new.** The crossing: several painted worlds in one tripod shot, and real people walk from one into the next, changing as a whole when their feet cross. The world changes in space, not in time.
+3. **The connection.** A tripod and a median make each world one image: drawn once by Stable Diffusion, painted under the people like the first-down line, live in a browser.
+4. **The demo.** One unbroken walk across a line, a ring and painted patches, on our own footage. Then a side by side with per-frame Stable Diffusion, which flickers (planned).
+5. **How it works.** Median → Stable Diffusion with ControlNet, once per world → people cut out by difference → the mask under their feet → one blend per pixel.
+6. **Credit and limits.** Built on Stable Diffusion 1.5, ControlNet and LCM, and on earlier work that puts real people over a restyled scene. The camera must not move.
 
 ## How each feature works
 
