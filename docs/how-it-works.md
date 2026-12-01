@@ -4,7 +4,7 @@ The README has the short version. This page has each piece in detail, what it is
 
 ## What we added (in three sentences)
 
-1. **A mask per world.** You paint where each pre-drawn world shows; everywhere else is the camera's own pixels.
+1. **Masks over pre-drawn worlds.** You paint where each world shows while the clip plays, and nothing is regenerated; everywhere else is the camera's own pixels.
 2. **People cross as a whole.** A person is whatever differs from the empty scene. We read the mask under their feet and show the whole person in that world, tinted to its light.
 3. **One blend per pixel.** Each world is a single image, so every frame is one blend per pixel: it runs live in a browser, on a laptop, at any clip length.
 
@@ -14,11 +14,11 @@ The README has the short version. This page has each piece in detail, what it is
 |---|---|---|---|
 | **Empty scene** | Per-pixel median of about 150 frames spread over the clip. Anyone who keeps moving disappears. | Built on the classic median background | `crossover/background.py`; for your own video, `portal/plate.js` |
 | **Worlds** | Stable Diffusion 1.5 redraws the empty scene, starting from a colour-filtered copy of it. Two ControlNets hold the geometry in place: depth (Depth Anything V2) and edges. LCM needs only 8 steps, so one world takes 1–2 min on a CPU, once per world. | Built on Stable Diffusion 1.5, ControlNet, LCM and Depth Anything V2 | `crossover/generate.py`, `depth.py`, `styles.py` |
-| **People** | A pixel is a person if its colour differs enough from the empty scene. Brightness counts less, so shadows stay out of the mask. Small specks are removed and bodies filled in. | Built on background subtraction | `portal/app.js` (`combineMasks`) |
-| **People's light** | A smooth grid of colour transforms is fitted from the empty scene to the world (robust least squares) and applied to people, so a lamp's warm pool tints whoever walks under it. | Ours | `crossover/colormap.py`, baked into each scene |
+| **People** | A pixel is a person if its colour differs enough from the empty scene. Brightness counts less, so shadows stay out of the mask. Small specks are removed and bodies filled in. | Built on background subtraction; the kiosk adds MediaPipe's selfie segmenter | `portal/app.js` (`combineMasks`) |
+| **People's light** | A smooth grid of colour transforms is fitted from the empty scene to the world (robust least squares) and applied to people, so a lamp's warm pool tints whoever walks under it. | Ours: a simple form of colour matching (harmonisation) | `crossover/colormap.py`, baked into each scene |
 | **Shadows** | Near people, the frame is darker than the empty scene by some ratio. The world is darkened by the same ratio, so shadows carry over in the world's colours. | Built on shadow compositing (Chuang et al., 2003) | `portal/compositor.js` |
 | **Masks** | Each rule gives a weight *w* between 0 (real) and 1 (world) per pixel. **Paint:** one grey image per world, painted by hand. A stroke paints its world in and erases the others there, so the newest paint wins. Each painted world is drawn as one more pass, blended over the last by its mask. **Line:** which side of the line. **Portal:** inside an ellipse on the ground. **Lens:** inside a circle. **Whole:** everywhere. | Ours: a mask per world. Painting regions builds on Photomontage and Cliplets | `portal/paint.js`, `portal/app.js` (`ruleWeight`), `portal/compositor.js` |
-| **Crossing** | People are grouped into blobs. Each person takes the mask value under their feet, so they change world all at once (Paint and Portal). | Ours | `portal/app.js` (`analysePeople`, `personRule`) |
+| **Crossing** | People are grouped into blobs. Each person takes the mask value under their feet, so they change world all at once (Paint, Portal and Depth; Line and Lens cut through people). | Ours | `portal/app.js` (`analysePeople`, `personRule`) |
 | **Composite** | out = (1 − *w*)·F + *w*·[P + (1 − *a*)(R − Q)·S]. F is the frame, R the world, *a* the person mask, P the person in the world's colours, Q the empty scene in the world's colours, S the shadow. Where *w* = 0 the output is the camera pixel. | Ours, from the matting equation | `portal/compositor.js` |
 | **Layers** | The same shader draws each term of the composite as its own tile. | Ours | `portal/compositor.js` |
 | **Crossing glitch** | When someone's feet cross into the world, a short RGB-split burst plays on that person only. | Ours | `portal/app.js` (`onCrossing`) |
@@ -26,7 +26,7 @@ The README has the short version. This page has each piece in detail, what it is
 
 ## What we build on
 
-| Piece | Built on |
+| Piece | Built on (code, model or idea) |
 |---|---|
 | The empty scene | The per-pixel median, a classic background model |
 | The worlds | Stable Diffusion 1.5, ControlNet, LCM; Depth Anything V2 |

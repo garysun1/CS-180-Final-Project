@@ -10,15 +10,15 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ![The interface: three worlds painted on the filmed plaza: a neon building, a Van Gogh path and a snowy lawn](docs/media/interface.jpg)
 
-Pick a scene and a world, then **Paint** where the world shows, or use a line, a ring on the ground or a lens. People change world as they walk into it. **Export** saves the result as an MP4.
+Pick a scene and a world, then **Paint** where the world shows, or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
 
 ## How it works
 
-1. **The empty scene.** The camera is on a tripod, so the per-pixel median of the clip is the scene with nobody in it.
+1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
 2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: winter, night, Van Gogh.
 3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
 4. **The crossing.** You paint where each world shows. Each person takes the world under their feet, so they change world as a whole when they step into it.
-5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL: live in a browser, at any clip length.
+5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
 
 Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).
 
@@ -27,21 +27,21 @@ Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-i
 | What exists | Examples | What it doesn't do |
 |---|---|---|
 | Restyle a whole clip with AI video | Runway Aleph, Luma Modify, Meta Restyle | Keep the people as filmed: the whole frame is redrawn on a GPU, people included |
-| Real people over an AI-restyled background | Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal | Put different worlds in different places: one world fills the background |
-| A different style in each masked region | LociArt, EditCtrl, Wan VACE; Xia et al. (real time, 2020) | Let people walk between the regions, each changing world as a whole |
-| "World jumping" edits | Runway's World Jumping trend, Higgsfield's location swap | Change the world in space: they change it at a cut, in time |
+| Real people over one AI background | Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal | Put different worlds in different places: one world fills the background |
+| A different style in each masked region | LociArt, EditCtrl, Wan VACE; Xia et al. (real time, 2020) | Switch a person, as filmed, into a region's world when they walk in: a region restyles whoever stands in it |
+| "World jumping" edits | Runway's World Jumping trend, Higgsfield's location swap | Change the world in space, within one shot: they change it at a moment in time |
 
-**What's new: the crossing.** Paint several worlds onto one tripod shot, and each real person changes world as a whole when their feet cross into a new region, in their own pixels, live. The world changes in space, not in time. We searched papers, products, repos and social posts and did not find this.
+**What's new: the crossing.** Paint several worlds onto one tripod shot, and each real person, kept as filmed, changes world as a whole when their feet cross into a new region, as the clip plays. The world changes in space, not in time. We searched papers and repos, and products and social posts through search results, and did not find a tool that does this; by hand, effects artists cut out each person frame by frame.
 
-**The unexpected connection.** A tripod and a per-pixel median, a decades-old background trick, turn a generative image model into a live video tool. Stable Diffusion draws each world once, and the page paints it under the people, like the yellow first-down line in football broadcasts. So it runs in a browser, at any clip length, and the background cannot flicker.
+**The unexpected connection.** A decades-old trick lets an image model do a video model's job. With a tripod, the median removes the moving people and leaves one still image of the empty scene. Stable Diffusion redraws that one image once per world, and the browser draws it under the real people, the way TV draws the yellow first-down line on the field under the players. So the clip plays in a browser at any length, and the background cannot flicker. Teams and FXjutsu also draw the background once; the regions and the crossing are what we add.
 
 Evidence (the ten closest works, with links, and what we could not check): [docs/state-of-the-art.md](docs/state-of-the-art.md). The pitch and the demo shot list: [docs/pitch.md](docs/pitch.md).
 
 ## Status
 
-- **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes, your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** AI worlds for your own video inside the page, our own footage (Sather Gate), the demo video.
-- **Later:** depth (near stays real, far becomes the world), morph (the world grows in instead of cutting), a moving camera (Meta Ray-Ban glasses).
+- **Later:** better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan, with dates:** [docs/roadmap.md](docs/roadmap.md).
 
 ## Run it
