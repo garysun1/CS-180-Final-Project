@@ -30,6 +30,10 @@ SCENES = {
                    " thick falling snow, grey winter light.", 16.0),
     "bball_5": ("Turn this hall into overgrown jungle ruins: vines and moss covering the walls and roof,"
                 " trees and ferns growing through the wooden floor, shafts of sunlight.", 8.0),
+    "rink_1": ("Turn the ice rink into a tropical beach: the ice becomes golden sand, palm trees and a"
+               " turquoise sea beyond, bright sunshine. The people stay where they are.", 20.0),
+    "skate_3": ("Turn this skatepark into a candy land: ramps made of pink and white candy and chocolate,"
+                " lollipop trees, a pastel sky.", 10.0),
 }
 
 
