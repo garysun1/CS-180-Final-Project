@@ -1,6 +1,6 @@
 # Roadmap: the rest of the product
 
-The finished product is the interface plus a video of someone using it (see the README). Five pieces
+The finished product is the interface plus a video of someone using it (see the README and [the pitch](pitch.md)). Five pieces
 make it up, listed in build order; each is small and lives mostly in `portal/`. The first two, Paint and
 Export, are built.
 
@@ -104,8 +104,8 @@ It does three things:
 ## 5. The demo video and the pitch
 
 - **Recording:** screen-record the interface on a laptop with a GPU browser (smooth playback),
-  following the README's shot list. Use 1080p, 60–90 s, with short captions.
-- **Presentation:** the 2-minute talk is the README's pitch: the demo video plays during the "demo"
+  following the shot list in [the pitch](pitch.md). Use 1080p, 60–90 s, with short captions.
+- **Presentation:** the 2-minute talk is [the pitch](pitch.md): the demo video plays during the "demo"
   beat.
 - **Rehearsal:** time it twice.
 
