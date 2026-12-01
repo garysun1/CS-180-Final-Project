@@ -18,6 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from blend import band, blend_multiband
+from colormatch import LocalColorMatch
 from people import person_mask, smooth
 
 
@@ -92,7 +93,7 @@ def main():
         styled = cv2.resize(cv2.imread(args.styled), (w, h), interpolation=cv2.INTER_LANCZOS4)
         bg = blend_multiband(plate, styled, r, args.center).astype(np.float32)
         cv2.imwrite(str(out / f"background_{args.name}.jpg"), bg.astype(np.uint8))
-        M = fit_color(plate, styled)
+        M = LocalColorMatch(plate, styled)
         comp = writer(out / f"composite_{args.name}.mp4", (w, h), args.fps)
 
     boxes = {(int(f), int(i)): None for f, i, *_ in rows}
@@ -121,7 +122,13 @@ def main():
                 m = person_mask(frame, plate, box)
                 m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.2)[..., None]
                 s = float(band(np.array(d), args.center, args.person_band).squeeze())
-                c_img = c_img * (1 - m) + apply_color(frame, M, s) * m
+                bx0, by0 = max(x0 - 8, 0), max(y0 - 8, 0)
+                bx1, by1 = min(x1 + 8, w), min(y1 + 8, h)
+                if bx1 > bx0 and by1 > by0:
+                    foot = ((x0 + x1) / 2, min(y1, h - 1))
+                    person = M.apply(frame[by0:by1, bx0:bx1], foot, s)
+                    mm = m[by0:by1, bx0:bx1]
+                    c_img[by0:by1, bx0:bx1] = c_img[by0:by1, bx0:bx1] * (1 - mm) + person * mm
         ann.stdin.write(a_img.tobytes())
         if comp:
             comp.stdin.write(c_img.astype(np.uint8).tobytes())

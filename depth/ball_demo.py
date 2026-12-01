@@ -15,6 +15,7 @@ import cv2
 import numpy as np
 
 from blend import band, blend_multiband
+from colormatch import LocalColorMatch
 from people import fit_ground
 from people_demo import apply_color, fit_color
 
@@ -102,7 +103,7 @@ def draw_ball(img, scene, M, xy, roll, center, width, ss=2):
     light /= np.linalg.norm(light)
     shade = 0.35 + 0.75 * np.clip(nrm @ light, 0, 1)
     col = np.clip(PALETTE[seg] * shade[..., None], 0, 255)
-    col = apply_color(col, M, strength)
+    col = M.apply(col, (gu, gv), strength) if hasattr(M, "apply") else apply_color(col, M, strength)
 
     a = cv2.resize(vis.astype(np.float32), (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)[..., None]
     col = cv2.resize((col * vis[..., None]).astype(np.float32), (x1 - x0, y1 - y0), interpolation=cv2.INTER_AREA)
@@ -125,6 +126,8 @@ def main():
     ap.add_argument("--object-band", type=float, default=4, help="metres over which the ball changes style")
     ap.add_argument("--frames", type=int, default=420)
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--global-color", action="store_true", help="old behaviour: one colour matrix per image")
+    ap.add_argument("--stills-only", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -140,7 +143,7 @@ def main():
         styled = cv2.imread(p)
         names.append(Path(p).stem.replace("_aligned", ""))
         bgs.append(blend_multiband(real, styled, r, args.center).astype(np.float32))
-        maps.append(fit_color(real, styled))
+        maps.append(fit_color(real, styled) if args.global_color else LocalColorMatch(real, styled))
 
     # stills: several ball positions in one frame per style
     for name, bg, M in zip(names, bgs, maps):
@@ -154,6 +157,9 @@ def main():
         for text, org in tags:
             label(img, text, org, 0.9)
         cv2.imwrite(str(out / f"ball_positions_{name}.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+
+    if args.stills_only:
+        return
 
     # video: up to four styles side by side
     cols = 2 if len(names) > 1 else 1
