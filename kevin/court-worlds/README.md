@@ -102,6 +102,8 @@ The outfit still drifts somewhat between canvases (cap colour); a small LoRA tra
 
 ## Samples
 
+The sample videos are not in this repository (two are broadcast footage, one shows people who did not agree to a public upload). Put your own fixed-camera clips in `samples/<name>.mp4` and add an entry to `samples/worlds.json`, or upload through the web page.
+
 - `pingpong.mp4`: our rally, home on the left.
 - `tennis.mp4`: ATP broadcast clip from the `abdullahtarek/tennis_analysis` repo.
 - `badminton.mp4`: Fuzhou Open broadcast clip from the `cxxmarvinbest/Badminton-Tracking-And-Posture-Estimation--YOLOv11` repo.
