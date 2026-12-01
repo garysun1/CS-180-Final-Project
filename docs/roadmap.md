@@ -1,8 +1,8 @@
 # Roadmap: the rest of the product
 
-The finished product is the interface plus a video of someone using it (see the README and [the pitch](pitch.md)). Five pieces
-make it up, listed in build order; each is small and lives mostly in `portal/`. The first two, Paint and
-Export, are built.
+The finished product is the interface plus a video of someone using it (see the README and [the pitch](pitch.md)).
+Paint and Export are built. What remains for the course is consolidating the work with teammates,
+polishing the repository and the demo video (section 3). Everything under "Later" is for after the course.
 
 ## 1. Paint brush: any region, any world (the main selling point)
 
@@ -70,7 +70,18 @@ second of its recorded clip: its 10 frames.
 
 **Next:** an in/out range (today it is the whole clip), and a progress bar with time left.
 
-## 3. AI worlds for your own video
+## 3. What remains for the course
+
+- **Consolidate with teammates:** merge everyone's work into one branch, with one README and one set of
+  docs, and note who built what.
+- **Polish the repository:** easy to read for someone new; remove what the interface does not use; the
+  tests pass.
+- **The demo video:** screen-record the interface on a laptop with a GPU browser (smooth playback),
+  following the shot list in [the pitch](pitch.md), on the recorded scenes. Use 1080p, 60–90 s, with
+  short captions. The 2-minute talk is [the pitch](pitch.md), with the video playing during the "demo"
+  beat. Time it twice.
+
+## Later: AI worlds for your own video
 
 **What:** after "Your video", the page asks for Stable Diffusion worlds of *your* empty scene, not
 just colour filters.
@@ -82,39 +93,23 @@ just colour filters.
 - On the static hosted demo, the button explains that generation needs the local server, which
   takes about 1–2 min per world on a CPU.
 
-**Test:** the kiosk smoke test's fake-camera flow, run with an uploaded clip instead of the camera.
+## Later: one command per scene
 
-## 4. Our own footage and one command per scene
-
-**Footage:** film Sather Gate and one more campus spot from a tripod, with exposure, focus and
-white balance locked.
-
-**One command per scene:** a single command that adds a clip:
+A single command that adds a clip:
 
 ```bash
 python -m crossover.scene clip.mp4 --styles winter,night,vangogh
 ```
 
-It does three things:
-- runs `prepare` and `generate`;
-- picks the first candidate per style;
-- appends the clip to a `scenes.json` that `build_portal_artifact.py` reads, replacing today's
-  hard-coded `SCENES`.
-
-## 5. The demo video and the pitch
-
-- **Recording:** screen-record the interface on a laptop with a GPU browser (smooth playback),
-  following the shot list in [the pitch](pitch.md). Use 1080p, 60–90 s, with short captions.
-- **Presentation:** the 2-minute talk is [the pitch](pitch.md): the demo video plays during the "demo"
-  beat.
-- **Rehearsal:** time it twice.
+It would run `prepare` and `generate`, pick the first candidate per style, and append the clip to a
+`scenes.json` that `build_portal_artifact.py` reads, replacing today's hard-coded `SCENES`.
 
 ## Later: depth and morph (early versions are already in the interface)
 
 **Depth:** near stays real, far becomes the world.
 - A depth-split slider, instead of tapping a point.
 - Show the depth map in Layers.
-- Check the rule on our own footage, where Depth Anything may struggle with arches and trees.
+- Check the rule on more scenes, where Depth Anything may struggle with arches and trees.
 
 **Morph:** the world grows in through the model's own partial drawings.
 - Generate a middle image for the Crowd and Street scenes (about 10 CPU-min each), so their worlds
@@ -151,7 +146,7 @@ that, so the first question is how far the idea stretches.
 ## Options from the state-of-the-art sweep (27 November)
 
 Existing work we could build on, from [state of the art](state-of-the-art.md). Export is built; the rest
-are not started. Each row says what it would add to the explanation of our method.
+are ideas for after the course. Each row says what it would add to the explanation of our method.
 
 | Option | Built on | Adds to the explanation | Effort | Risk |
 |---|---|---|---|---|
@@ -161,20 +156,20 @@ are not started. Each row says what it would add to the explanation of our metho
 | **Cleaner people** | BackgroundMattingV2 (MIT), which takes a frame plus a clean plate; or our archived edge-refined matte | One sentence: "a matting model that is given the empty scene" | 1.5–2 days | Medium: it was trained on people near the camera |
 | **Sharper worlds** | SDXL + ControlNet-Union, or FLUX.2 Klein 4B, on a Colab GPU | Nothing: a better image model for the same step | 0.5–1.5 days | Medium: needs a GPU. Decided against for now |
 
-Suggested order: Export (built) and Proof first, because neither adds anything to the method.
+If there is time after the course: Proof first, because it adds nothing to the method.
 
 **Ideas for the demo video, borrowed from the sweep:**
 - Open on a half-real, half-winter frame, with someone crossing within two seconds.
-- Film one unbroken walk across a line, a ring and painted patches: "world jumping" in space instead
-  of in time.
+- Find a stretch of the plaza where one walker crosses a line, a ring and painted patches in one take:
+  "world jumping" in space instead of in time.
 - Tagline: "The world changes. You don't."
 
 ## Timeline
 
 | When | Done |
 |---|---|
-| Check-in 2 (11/30–12/4) | Paint with several worlds (done), the survey and the simple story (done), Export (done), a first cut of the demo video |
-| By 12/6 | AI worlds for your own video, Sather Gate scene, final demo video |
+| Check-in 2 (11/30–12/4) | Paint with several worlds (done), the survey and the simple story (done), Export (done), consolidating the work with teammates |
+| By 12/6 | A polished repository, the final demo video |
 | 12/8 or 12/10 | 2-minute presentation |
 | 12/15 | Final report |
-| After | Depth and Morph |
+| After | AI worlds for your own video, Depth and Morph, a moving camera |

@@ -40,8 +40,8 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 ## Status
 
 - **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
-- **Next:** AI worlds for your own video inside the page, our own footage (Sather Gate), the demo video.
-- **Later:** better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
+- **Next:** consolidating the work with teammates, polishing the repository, the demo video.
+- **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan, with dates:** [docs/roadmap.md](docs/roadmap.md).
 
 ## Run it

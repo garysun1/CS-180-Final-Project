@@ -8,7 +8,7 @@ README; the evidence is in [state of the art](state-of-the-art.md).
 1. **What exists.** AI video restyles whole clips, people included. Viral "world jumping" edits keep the person but swap the world at a moment in time. Teams and FXjutsu keep real people over one restyled background. Masked editors give each region its own style, but they redraw whoever stands in a region, and most regenerate the clip on every change.
 2. **What's new.** The crossing: several painted worlds in one tripod shot, and real people walk from one into the next, changing as a whole when their feet cross. The world changes in space, not in time. We did not find this elsewhere.
 3. **The connection.** An old trick meets a new model. With a tripod, each pixel's middle value over the clip is the empty scene, as one image. Stable Diffusion redraws it once per world, and the browser draws it under the people, like TV football's yellow first-down line: any length, no flicker.
-4. **The demo.** On the recorded plaza, walkers cross a line, step into a ring and move between painted patches. Planned: one unbroken walk on our own footage (Sather Gate), and a side by side with per-frame Stable Diffusion, which flickers.
+4. **The demo.** On the recorded plaza, walkers cross a line, step into a ring and move between painted patches.
 5. **How it works.** Median → Stable Diffusion with ControlNet, once per world → people cut out by difference → the mask under their feet → one blend per pixel.
 6. **Credit and limits.** Built on Stable Diffusion 1.5, ControlNet and LCM; on Teams and FXjutsu, which put real people over a restyled scene; and on Photomontage and LociArt for painting styles onto regions. The camera must not move.
 
