@@ -692,6 +692,18 @@ export function createEditor(app) {
     for (let t = 0; t <= d + 1e-6; t += step) kids.push(el('span', { textContent: fmt(t, false), style: `left:${100 * t / d}%` }));
     ruler.replaceChildren(...kids);
   }
+  // a dot on the timeline wherever someone crossed into a world (in its colour); a click jumps just before it
+  function renderCrossings() {
+    const lane = $('playhead-box'), v = S.video; if (!lane || !v || !isFinite(v.duration)) return;
+    for (const d of lane.querySelectorAll('.cross')) d.remove();
+    for (const c of S.crossLog || []) {
+      const b = el('button', { type: 'button', className: 'cross', title: `Someone crosses into ${app.displayName(c.world)} (${fmt(c.t, false)})` });
+      b.style.left = `${100 * c.t / v.duration}%`; b.style.background = colourOf(c.world);
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.stopPropagation(); seek(c.t - 1.2); if (S.video.paused) S.video.play().catch(() => {}); });
+      lane.append(b);
+    }
+  }
   function seek(t) { const v = S.video; if (v && isFinite(v.duration) && !S.exporting) v.currentTime = Math.min(v.duration, Math.max(0, t)); }
   function togglePlay() {
     const v = S.video; if (!v || S.exporting) return;
@@ -702,7 +714,7 @@ export function createEditor(app) {
     outline();
     const v = S.video; if (!v) return;
     const d = isFinite(v.duration) ? v.duration : 0;
-    if (d && rulerFor !== d) { buildRuler(); renderTop(); }
+    if (d && rulerFor !== d) { buildRuler(); renderTop(); renderCrossings(); }
     const ph = $('playhead');
     if (ph && d) ph.style.left = `${100 * v.currentTime / d}%`;
     const t = $('time'); if (t) t.textContent = `${fmt(v.currentTime)} / ${fmt(d)}`;
@@ -763,6 +775,6 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks,
+    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

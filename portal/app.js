@@ -618,6 +618,10 @@ function uploadPW(blobs, value) {
 }
 function onCrossing(t) {
   const now = clock();
+  if (editor && S.source === 'clip') {            // where in the clip people cross (the editor's timeline marks them)
+    const at = frameTime(), log = (S.crossLog ||= []), into = t.world != null && t.world !== -1 ? keyWorld(t.world) : S.world;
+    if (!log.some((c) => Math.abs(c.t - at) < 0.6)) { log.push({ t: at, world: into }); if (editor) editor.renderCrossings(); }
+  }
   if (now - (S.lastCrossT || 0) >= 600) {
     S.lastCrossT = now; S.crossings++;
     const a = aud(); if (a && !S.muted) a.whoosh();
@@ -1200,7 +1204,7 @@ async function fetchBlob(src) {
   return r.blob();
 }
 async function loadScene(i) {
-  S.spotlit = false;
+  S.spotlit = false; S.crossLog = [];
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
   const g = ++sceneGen;
   toast(`Loading ${sc.name}…`, 20000);
@@ -1238,7 +1242,7 @@ async function loadScene(i) {
   renderControls();
 }
 async function useVideoFile(file) {
-  S.spotlit = false;
+  S.spotlit = false; S.crossLog = [];
   if (exportBusy()) return;
   sceneGen++;
   removeImageWorlds();
