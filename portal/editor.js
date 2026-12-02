@@ -239,6 +239,7 @@ export function createEditor(app) {
     if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
+    coach(true);
     changed(false);
   }
   // a stroke is about to start: it needs a mask to paint into
@@ -263,7 +264,7 @@ export function createEditor(app) {
       if (r.fresh) { delete r.fresh; r.name = 'People'; }   // a mask made for them alone
     });
   }
-  function stroked() { const r = region(); if (r) delete r.fresh; hist.push({ kind: 'paint' }); redos.length = 0; scheduleSave(); }
+  function stroked() { coach(false); const r = region(); if (r) delete r.fresh; hist.push({ kind: 'paint' }); redos.length = 0; scheduleSave(); }
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
   function useWorld(i) { if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
   function changed(save = true) { if (save) scheduleSave(); app.changed(); }
@@ -278,7 +279,14 @@ export function createEditor(app) {
   }
   // Select: a click on the picture selects the mask showing there (the strongest one under the pointer)
   // Select: a click changes the world of what is under it (app.js magicAt); its mask is then the selected one
-  function pick(x, y) { app.magicAt(x, y); }
+  function pick(x, y) { coach(false); app.magicAt(x, y); }
+  // the one line of help, over the picture until the first click or stroke (once per browser)
+  function coach(show) {
+    const c = $('coach'); if (!c) return;
+    let seen = false; try { seen = !!localStorage.getItem('cross-the-line:coached'); } catch { /* private window */ }
+    if (show) { c.hidden = seen; return; }
+    if (!c.hidden) { c.hidden = true; try { localStorage.setItem('cross-the-line:coached', '1'); } catch { /* not kept */ } }
+  }
   // Select: the mask under the pointer (or under a hovered row in the list) is outlined on the picture
   let hovered = null;
   function hover(x, y) {
@@ -736,7 +744,7 @@ export function createEditor(app) {
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
-    on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
+    on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', exportMenu);
     on('scene-btn', 'click', sceneMenu);
     on('b-play', 'click', togglePlay);
