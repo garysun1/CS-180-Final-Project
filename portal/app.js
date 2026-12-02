@@ -806,6 +806,503 @@ function regionOf(id) {
   regions.set(id, r);
   return r;
 }
+// What is under (x, y): a moving person or car (its blob, by its box) or else an object of the empty scene
+function pickAt(x, y) {
+  let best = null;
+  for (const b of lastBlobs) {
+    const [x0, y0, x1, y1] = b.box;
+    if (b.id == null || x < x0 - 0.01 || x > x1 + 0.01 || y < y0 - 0.01 || y > y1 + 0.01) continue;
+    if (!best || (x1 - x0) * (y1 - y0) < (best.box[2] - best.box[0]) * (best.box[3] - best.box[1])) best = b;
+  }
+  if (best) return { kind: 'people', name: best.hw < 1 ? 'traffic' : 'people' };
+  const o = S.objects;
+  if (!o) return null;
+  const k = o.ids[Math.min(o.h - 1, Math.floor(y * o.h)) * o.w + Math.min(o.w - 1, Math.floor(x * o.w))];
+  return k ? { kind: 'object', id: k, name: o.names[k] || 'object' } : null;
+}
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Give what is under (x, y) the current world, or take it back if it already has it.
+function selectAt(x, y) {
+  const hit = pickAt(x, y), w = S.world, wn = displayName(S.worlds[w]);
+  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only the people can be selected', 3000); return null; }
+  let back;
+  if (hit.kind === 'people') {
+    back = S.people === w;                          // the people are one group: everyone walking takes it
+    S.people = back ? null : w;
+  } else {
+    ensurePainting();
+    const top = painting.top(x, y);
+    back = top.world === w && top.v > 0.5;
+    painting.fill(w, regionOf(hit.id), back);
+  }
+  toast(back ? `${cap(hit.name)}: back to the filmed scene` : `${cap(hit.name)} → ${wn}`, 1800);
+  S.pwStale = true; renderControls();
+  return { ...hit, back };
+}
+function setEraser(on) { S.brush.erase = on; renderControls(); }
+
+// ------------------------------------------------------------------ export (export.js)
+// Saves what you see as a video: the clip from its start, every frame drawn once and the people analysed
+// frame by frame, as in playback. Playback pauses meanwhile and resumes where it was. Pressing Export
+// again stops it. If the viewer turns the save down, the file is kept and the button offers it again.
+let exportJob = null;
+async function exportClip({ start = 0, end = null, save = true } = {}) {
+  if (exportJob) { exportJob.abort(); return null; }
+  if (save && S.unsaved) return saveExport(true);
+  const v = S.video;
+  if (!comp || !v || S.source !== 'clip' || !S.plate || switching || !isFinite(v.duration)) {
+    toast('Export works on the recorded scenes and your own video, once the empty scene is ready.', 4000);
+    return null;
+  }
+  if (save && !canSave()) { toast('Saving files is not available in this view.', 5000); return null; }
+  const stop = Math.min(end == null ? v.duration : end, v.duration);
+  const was = { playing: !v.paused };
+  exportJob = new AbortController();
+  v.pause();
+  S.exporting = true; S.exportProgress = 0;
+  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT };
+  resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null;
+  renderControls();
+  let res = null, err = null;
+  try {
+    const file = S.clipFile || await fetchBlob(v.currentSrc);   // (the kiosk's clip has no file yet)
+    const base = performance.now();
+    res = await exportVideo({
+      canvas, file, start, end: stop, signal: exportJob.signal,
+      step: (frame, t) => { heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt); },
+      onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
+    });
+  } catch (e) { err = e; }
+  // Back on the wall clock. The clip's clock may have run ahead of it (a fast export) or behind: times saved
+  // on it move over by the difference, so each keeps how long ago it was; tracks and bursts start afresh.
+  const shift = clockAt == null ? 0 : performance.now() - clockAt;
+  S.lastFpsT += shift; S.lastCycle += shift;
+  if (S.glitchUntil) S.glitchUntil += shift;
+  if (S.wave) S.wave.t0 += shift;
+  if (movedSince) movedSince += shift;
+  heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null;
+  // the video resumes where it was, so do the tracks and picks
+  S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
+  for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
+  S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
+  if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
+  renderControls();
+  if (err) { log(`export: ${err.message || err}`); toast(`Export failed: ${err.message || err}`, 8000); return null; }
+  if (!res) { toast('Export stopped'); return null; }
+  S.lastExport = res;
+  const slug = (x) => String(x || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${slug(displayName(currentWorld()))}.${res.ext}`;
+  toast(`Exported ${res.frames} frames (${(res.blob.size / 1e6).toFixed(1)} MB)`);
+  if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
+  return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };
+}
+// Offer the exported file. Turned down the first time (or a prompt already open): it stays, and the button
+// reads "Save video". Turned down again: it goes, and the button exports afresh.
+async function saveExport(again = false) {
+  const u = S.unsaved;
+  try { await saveFile(u.blob, u.name); S.unsaved = null; }
+  catch (e) {
+    const code = e && e.code, keep = code === 'rate_limited' || (code === 'declined' && !again);
+    if (!keep) S.unsaved = null;
+    toast(code === 'rate_limited' ? 'A save prompt is already open.'
+      : code === 'declined' ? (keep ? 'Not saved. Press Save video to save it.' : 'Not saved')
+      : `Could not save: ${(e && (e.message || code)) || e}`, 6000);
+  }
+  renderExportButton();
+  return null;
+}
+function renderExportButton() {
+  const b = $('b-export'); if (!b) return;
+  b.hidden = !canSave();                             // (a view that cannot save offers no Export)
+  b.textContent = S.exporting ? `Exporting ${Math.round(100 * (S.exportProgress || 0))}% · stop` : S.unsaved ? 'Save video' : 'Export';
+  b.setAttribute('aria-pressed', String(!!S.exporting));
+}
+// No other clip while exporting: Export steps through this one.
+function exportBusy() {
+  if (!S.exporting) return false;
+  toast('Exporting: press Export (V) to stop it first', 3000);
+  renderControls();                                  // (puts the scene menu back)
+  return true;
+}
+function setField(w, coeffs, gx = 1, gy = 1) {
+  if (w.field) comp.gl.deleteTexture(w.field.tex);
+  w.field = comp.newField(gx, gy, coeffs);
+  w.fieldData = { gx, gy, coeffs };
+}
+// ladder: [{img, n, src}] rung images from the plate's side (see syncRungs); pattern: 'dots' grows its
+// detail in halftone dots (Cyberpunk, Comic)
+// A world's colours from dark to light: its pixels sorted by brightness, in 16 equal groups. A person picked
+// into the world is repainted along it by their own brightness (a gradient map), so they wear its palette.
+function rampOf(data) {
+  const d = data.data, px = [];
+  for (let i = 0; i < d.length; i += 4 * 9) px.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]);
+  const y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  px.sort((a, b) => y(a) - y(b));
+  const ramp = new Float32Array(48);
+  for (let k = 0; k < 16; k++) {
+    const part = px.slice(Math.floor(k * px.length / 16), Math.max(Math.floor((k + 1) * px.length / 16), Math.floor(k * px.length / 16) + 1));
+    const m = [0, 1, 2].map((c) => part.reduce((t, q) => t + q[c], 0) / part.length), my = y(m);
+    for (let c = 0; c < 3; c++) ramp[3 * k + c] = Math.min(1, Math.max(0, my + 1.3 * (m[c] - my)));   // a little more colourful
+  }
+  return ramp;
+}
+async function addImageWorld(name, src, url, { quiet = false, group = 'generated', colour = null, gen = null,
+                                              ladder = null, pattern = null } = {}) {
+  const bmp = src instanceof ImageBitmap ? src : await createImageBitmap(src);
+  const w = { name, kind: 0, img: bmp, url, group, gen, baked: !!colour, field: null,
+              ladder: (ladder || []).map((r) => ({ img: r.img, n: r.n, src: r.src })),
+              pattern: pattern || (/cyberpunk|comic/i.test(name) ? 'dots' : 'noise') };
+  const data = toImageData(bmp, canvas.width, canvas.height);
+  w.ramp = rampOf(data);
+  w.tex = comp.newTexture();
+  comp.uploadImage(w.tex, data);
+  if (colour) setField(w, colour.a, colour.gx, colour.gy);
+  else setField(w, S.plateData ? fitColourField(S.plateData, data) : IDENTITY_FIELD);
+  S.worlds.push(w);
+  if (!quiet) toast(`New world: ${name}`);
+  renderControls();
+  return S.worlds.length - 1;
+}
+function removeImageWorlds() {           // image worlds belong to one view; drop them when the view changes
+  endWave(); S.prevW = null; S.slots = [null, null];
+  for (const w of S.worlds) if (w.kind === 0) {
+    if (w.tex) comp.gl.deleteTexture(w.tex);
+    if (w.field) comp.gl.deleteTexture(w.field.tex);
+  }
+  S.worlds = S.worlds.filter((w) => w.kind !== 0);
+  S.world = Math.min(S.world, S.worlds.length - 1);
+}
+
+// ------------------------------------------------------------------ recorded scenes (hosted demo)
+// A scene is a fixed-camera clip with its empty scene, generated worlds (each with its colour field),
+// a depth map, and what Stable Diffusion was given, all made offline (scripts/build_portal_artifact.py).
+let sceneGen = 0;
+async function fetchBlob(src) {
+  const r = await fetch(src);
+  if (!r.ok) throw new Error(`could not load ${src} (${r.status})`);
+  return r.blob();
+}
+async function loadScene(i) {
+  const sc = S.scenes[i]; if (!sc || exportBusy()) return;
+  const g = ++sceneGen;
+  toast(`Loading ${sc.name}…`, 20000);
+  try {
+    const bitmap = (src) => fetchBlob(src).then((b) => createImageBitmap(b));
+    const [clip, plate, far, objects, ...worlds] = await Promise.all([         // each world: [image, ...its rungs]
+      fetchBlob(sc.clip), bitmap(sc.plate),
+      sc.far ? fetchBlob(sc.far).then((b) => decodeFar(b, sc.farGmax || 0.02)) : null,
+      sc.objects ? fetchBlob(sc.objects.src).then((b) => loadObjects(b, sc.objects.names)) : null,
+      ...sc.worlds.map((w) => Promise.all([bitmap(w.src), ...(w.ladder || []).map((r) => bitmap(r.src))]))]);
+    if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
+    removeImageWorlds();
+    S.scene = i;
+    S.unsaved = null;
+    resetPaint();
+    S.objects = objects;
+    S.layers = false; S.layer = -1;
+    await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
+    setFar(far);
+    if (sc.line) Object.assign(S.line, sc.line);
+    if (sc.portal) Object.assign(S.portal, sc.portal);
+    if (sc.tau != null) S.tau = sc.tau;
+    for (let k = 0; k < worlds.length; k++) {
+      const w = sc.worlds[k], [img, ...rungs] = worlds[k];
+      const ladder = (w.ladder || []).map((r, j) => ({ img: rungs[j], n: r.n, src: r.src }));
+      await addImageWorld(w.name, img, w.src, { quiet: true, colour: w.colour, gen: w.gen, ladder, pattern: w.pattern });
+    }
+    const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
+    setWorld(start >= 0 ? start : visualOrder()[0], true);
+    toast(`${sc.name}: ${worldLabel(currentWorld())}`);
+  } catch (e) {
+    log(`scene ${sc.name}: ${e.message || e}`);
+    toast(`Could not load ${sc.name}: ${e.message || e}`, 8000);
+  }
+  renderControls();
+}
+async function useVideoFile(file) {
+  if (exportBusy()) return;
+  sceneGen++;
+  removeImageWorlds();
+  S.scene = -1; S.plate = null; S.layers = false;
+  movedSince = 0; movedWarned = false;
+  S.unsaved = null;
+  resetPaint();
+  S.objects = null;
+  try {
+    await useSource('clip', { src: URL.createObjectURL(file), file });
+    setFar(null);
+    toast('Your video: capturing its empty scene from the first seconds.', 5000);
+  } catch (e) {
+    toast(`This browser could not play ${file.name}. Try an MP4 (H.264) file.`, 8000);
+    log(`video file: ${e}`);
+  }
+  renderControls();
+}
+
+// ------------------------------------------------------------------ local server: generated worlds
+async function checkServer() {
+  try {
+    const r = await fetch('./api/status', { cache: 'no-store' });
+    S.server = r.ok && (await r.json()).server === true;
+  } catch { S.server = false; }
+  log(`world server: ${S.server ? 'yes' : 'no (filter worlds only)'}`);
+}
+async function sendPlate() {
+  const c = new OffscreenCanvas(canvas.width, canvas.height);
+  c.getContext('2d').putImageData(S.plateData, 0, 0);
+  const blob = await c.convertToBlob({ type: 'image/png' });
+  try {
+    const r = await fetch('./api/plate', { method: 'POST', body: blob, headers: { 'Content-Type': 'image/png' } });
+    const j = await r.json();
+    S.job = j.job;
+    toast('Generating worlds from this scene…', 4000);
+  } catch (e) { log(`plate upload failed: ${e}`); }
+}
+async function pollWorlds() {
+  if (!S.server || !S.job) return;
+  try {
+    const r = await fetch(`./api/worlds?job=${encodeURIComponent(S.job)}`, { cache: 'no-store' });
+    const j = await r.json();
+    for (const w of j.worlds || []) {
+      if (S.loaded.has(w.url)) continue;
+      S.loaded.add(w.url);
+      const img = await (await fetch(w.url, { cache: 'no-store' })).blob();
+      await addImageWorld(w.label, img, w.url);
+    }
+    S.progress = j.progress || '';
+  } catch (e) { log(`poll failed: ${e}`); }
+}
+setInterval(pollWorlds, 3000);
+
+// ------------------------------------------------------------------ render loop
+// Layers view geometry: six frame-shaped tiles of W/3 x H/3, 3x2 on a wide stage and 2x3 on a tall
+// one (the drawing buffer stays the frame size). Returns screen-space rects (top-left origin).
+function tileRects() {
+  const W = canvas.width, H = canvas.height, tw = W / 3, th = H / 3;
+  const st = $('stage').getBoundingClientRect();
+  const tall = st.height > st.width;
+  return LAYERS.map((_, k) => {
+    const col = tall ? k % 2 : k % 3, row = tall ? (k / 2) | 0 : (k / 3) | 0;
+    const x0 = tall ? W / 6 : 0, y0 = tall ? 0 : H / 6;
+    return { x: Math.round(x0 + col * tw), y: Math.round(y0 + row * th), w: Math.round(tw), h: Math.round(th) };
+  });
+}
+const narrowStage = () => $('stage').getBoundingClientRect().width < 520;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (!S.exporting) render(now);                    // (Export draws its own frames)
+}
+// Draw one frame. `over` lets tests force a view synchronously (then read the pixels in the same task).
+function render(now, over = {}) {
+  if (!comp || !S.video) return false;
+  const v = frameSource();
+  if (v) comp.uploadImage(comp.tex.cam, v);
+  else if (over.view == null && over.rung == null) return false;   // (a forced view needs no camera frame)
+  if (S.autoCycle && now - S.lastCycle > 6000 && !over.view && over.rung == null) { S.lastCycle = now; stepWorld(1); }
+  const W = canvas.width, H = canvas.height, w = currentWorld();
+  let bg = w.kind, per = w.kind, worldTex = w.tex, field = w.field, lad = ladderOf(w), pattern = w.pattern;
+  let glitch = 0;
+  if (now < S.glitchUntil) {             // the manual glitch: the person flashes through worlds, the frame tears
+    glitch = 1;
+    const kinds = [w.kind, 1, 2, 3, 4, 5, 6, 7, 8];
+    per = kinds[(Math.random() * kinds.length) | 0];
+    if (Math.random() < 0.15) {
+      const kb = S.worlds[(Math.random() * S.worlds.length) | 0];
+      bg = kb.kind; worldTex = kb.tex; lad = ladderOf(kb); pattern = kb.pattern;
+    }
+  }
+  if (bg === 0 && !worldTex) bg = 1;
+  const bs = burstState(now);
+  // the world-change wave: Cut rolls a thin front over 1.2 s; Grow a 0.30-farness front over 1.4 s
+  const grow = S.seam === 'grow';
+  let wave = null;
+  if (S.wave) {
+    const u = S.waveHold != null ? S.waveHold : (now - S.wave.t0) / (grow ? 1400 : 1200);
+    if (u >= 1 && S.waveHold == null) endWave();
+    else wave = grow ? 1.25 - 1.5 * smooth01(u * 1.1) : 1.08 - 1.2 * smooth01(Math.min(1, u) * 1.15);
+  }
+  if (grow && wave != null && S.wave.field) field = S.wave.field;
+  // a flood: everyone by their feet, fresh from its front every frame (the clip may be paused)
+  holdCheck(now);
+  const fl = floodState(now);
+  floodShown = fl ? fl.k : 0;
+  if (fl) uploadPW(lastBlobs, (b) => { const r = personRule(b, fl); return grow ? r.u : r.w; });
+  floodSound(fl);
+  ensurePainting();
+  for (const [k, m] of painting.masks) if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas); m.dirty = false; }
+  if (S.pwStale) { S.pwStale = false; refreshPW(); }
+  const p = {
+    bg, per, worldTex, field, mode: S.mode,
+    seam: grow, band: S.band, lad, pattern, prevLad: S.wave ? ladderOf(S.wave.prevW) : null,
+    prevPattern: S.wave && S.wave.prevPattern, perPrev: S.wave ? S.wave.prevKind : -1, burstC: bs ? bs.c : 1,
+    p0: [S.line.x * W, S.line.y * H], n: [Math.cos(S.line.angle), Math.sin(S.line.angle)],
+    portal: [S.portal.x * W, S.portal.y * H, S.portal.r * W * breath()], squash: PORTAL_SQUASH,
+    flood: fl && [fl.cx, fl.cy, fl.r], floodSq: fl ? fl.sq : 1, floodBand: fl ? fl.band : 0.6, floodK: fl ? fl.k : 0,
+    lens: [S.lens.x * W, S.lens.y * H], lensR: S.lens.r * H,
+    glitch, seed: Math.random() * 100, flash: S.flash, mirror: S.mirror, debug: S.debug,
+    hasPlate: !!S.plate, diff: S.diff, gain: S.gain,
+    farTex: S.far && S.far.tex, tau: S.tau,
+    waveOn: wave != null, wave, prevKind: S.wave && S.wave.prevKind, prevTex: S.wave && S.wave.prevTex,
+    burst: !!bs, burstBox: bs && bs.box, burstPer: bs ? bs.per : -1, burstEdge: bs && bs.edge,
+    paintTex: paintTex.get(S.world) || null,
+  };
+  // Paint: the people standing in the current world (drawPainted uploads each painted world's own)
+  if (S.mode === 5 && !fl) uploadPW(lastBlobs, (b) => (b.world === S.world ? (grow ? b.u : b.w) : 0));
+  if (over.rung != null) {               // the background alone at a ladder rung (exposure gain 1)
+    comp.draw({ ...p, view: 0, flash: 0, glitch: 0, seam: true, waveOn: false, forceRung: over.rung, gain: 1 });
+  } else if (over.view != null) {
+    comp.draw({ ...p, view: over.view, flash: 0 });
+  } else if (S.layers) {
+    comp.clear();
+    if (S.layer >= 0) comp.draw({ ...p, view: LAYERS[S.layer].view, flash: 0 });
+    else for (const [k, r] of tileRects().entries()) comp.draw({ ...p, view: LAYERS[k].view, flash: 0, vp: [r.x, H - r.y - r.h, r.w, r.h] });
+  } else if (S.mode === 5) {
+    drawPainted(p, bs, grow);
+  } else {
+    comp.draw(p);
+  }
+  S.flash *= 0.82; if (S.flash < 0.01) S.flash = 0;
+  S.frames++;
+  placeOverlays();
+  placeBrush();
+  if (now - S.lastFpsT > 500) {
+    S.fps = (S.frames - (S.fpsBase || 0)) * 1000 / (now - S.lastFpsT); S.fpsBase = S.frames; S.lastFpsT = now;
+    const dbg = S.debug ? ` · ${S.fps.toFixed(0)} fps · mask ${S.segMs.toFixed(0)} ms (${S.delegate}) · gain ${S.gain.toFixed(2)}` : '';
+    const where = S.scenes[S.scene] ? ` · ${S.scenes[S.scene].name}` : S.source === 'clip' ? ' · recorded clip' : '';
+    const view = S.layers ? ' · layers' : '';
+    const nPainted = S.mode === 5 ? new Set([...painting.worlds(), ...(S.people != null ? [S.people] : [])]).size : 0;   // painted or the people's
+    const rule = nPainted > 1 ? `paint · ${nPainted} worlds` : MODES[S.mode];
+    $('hudsub').textContent = `${displayName(w)} · ${rule}${fl ? ' · flood' : ''}${where}${view}${S.progress ? ' · ' + S.progress : ''}${dbg}`;
+  }
+  return true;
+}
+// Paint: one pass per painted world, each laid over the last by its own mask (the masks never overlap, so
+// the order only matters at soft edges); the first pass also draws the camera frame everywhere else.
+// Each pass gets its world's image, colour field and paint, and the people standing in that world.
+function drawPainted(p, bs, grow) {
+  const painted = painting.worlds();
+  const people = S.people != null && S.worlds[S.people] ? S.people : null;   // Select gave everyone walking this world
+  const pickedWorlds = people != null ? [people] : [];
+  const ws = [...new Set([...painted, ...pickedWorlds])];
+  if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
+  let n = 0;
+  const pass = (k, extra) => {
+    const w = S.worlds[k], burst = !!bs && !!S.burst && S.burst.world === k;
+    comp.draw({ ...p, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
+                field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
+                flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
+                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp, ...extra });
+    n++;
+  };
+  for (const k of ws) {
+    if (painted.includes(k)) {
+      uploadPW(lastBlobs, (b) => (b.world === k && people == null ? (grow ? b.u : b.w) : 0));
+      pass(k, {});
+    }
+    if (k === people) {                             // the people, alone, wearing this world
+      uploadPW(lastBlobs, () => 1);
+      pass(k, { paintTex: null, match: true });
+    }
+  }
+}
+// the flood's sound follows its growth (0 lets it go); the master gain mutes it like the rest
+let floodLevel = 0, floodShown = 0;
+function floodSound(fl) {
+  const a = aud(), v = fl ? fl.u : 0;
+  if (a && (v > 0 || floodLevel > 0)) { a.flood(v); floodLevel = v; }
+}
+
+// ------------------------------------------------------------------ on-canvas DOM: line handle, side tags, layer labels
+let lastOverlayKey = '';
+function placeOverlays() {
+  const handle = $('handle'), tagA = $('tag-real'), tagB = $('tag-world'), labels = $('layer-labels'), card = $('sdcard');
+  if (!handle && !labels) return;
+  const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
+  const sx = r.width / canvas.width, ox = r.left - st.left, oy = r.top - st.top;
+  const showLine = !S.layers && S.mode === 0 && !!S.plate && floodShown < 0.5;     // (a flood has taken over)
+  if (handle) {
+    handle.hidden = !showLine; tagA.hidden = !showLine; tagB.hidden = !showLine;
+    if (showLine) {
+      const mx = (x) => (S.mirror ? 1 - x : x);
+      const nx = (S.mirror ? -1 : 1) * Math.cos(S.line.angle), ny = Math.sin(S.line.angle);
+      const hx = ox + mx(S.line.x) * r.width, hy = oy + S.line.y * r.height;
+      handle.style.transform = `translate(${hx}px, ${hy}px)`;
+      handle.classList.toggle('small', S.dragged);
+      const ty = oy + Math.max(26, 0.1 * r.height), d = 14;
+      // tags sit either side of the line, at the top: the filmed side and the world side
+      const xAtTop = hx + (ty - hy) * (-ny / (Math.abs(nx) > 1e-3 ? nx : 1e-3));
+      tagA.style.transform = `translate(calc(${xAtTop - d * Math.sign(nx || 1)}px - ${nx >= 0 ? 100 : 0}%), ${ty}px)`;
+      tagB.style.transform = `translate(calc(${xAtTop + d * Math.sign(nx || 1)}px - ${nx >= 0 ? 0 : 100}%), ${ty}px)`;
+      const name = displayName(currentWorld());
+      if (tagB.textContent !== name) tagB.textContent = name;
+    }
+  }
+  if (labels) {
+    const key = `${S.layers}|${S.layer}|${Math.round(r.width)}x${Math.round(r.height)}|${narrowStage()}|${st.height > st.width}`;
+    if (key !== lastOverlayKey) {
+      lastOverlayKey = key;
+      labels.replaceChildren();
+      if (S.layers) {
+        const rects = tileRects();
+        const items = S.layer >= 0 ? [[S.layer, { x: 0, y: 0 }]] : LAYERS.map((_, k) => [k, rects[k]]);
+        for (const [k, t] of items) {
+          const el = document.createElement('div');
+          el.className = 'layer-label';
+          el.innerHTML = `<b>${LAYERS[k].name}</b> <span>${LAYERS[k].note}</span>`;
+          el.style.transform = `translate(${ox + t.x * sx + 6}px, ${oy + t.y * sx + 6}px)`;
+          labels.append(el);
+        }
+      }
+      labels.hidden = !S.layers;
+    }
+  }
+  if (card) {
+    const sc = S.scenes[S.scene], w = currentWorld();
+    const show = S.layers && S.layer < 0 && !narrowStage() && !!(sc && sc.sd && w.kind === 0 && w.gen);
+    card.hidden = !show;
+    if (show) {
+      const key = `${S.scene}|${S.world}`;
+      if (card.dataset.key !== key) {
+        card.dataset.key = key;
+        const gsec = Math.round(w.gen.seconds);
+        card.querySelector('.sd-depth').src = sc.sd.depth;
+        card.querySelector('.sd-canny').src = sc.sd.canny;
+        card.querySelector('.sd-text').textContent =
+          `"${w.name}" was made once from the empty scene: Stable Diffusion 1.5 guided by its depth and edges ` +
+          `(ControlNet), strength ${w.gen.strength}, ${w.gen.steps} steps, ${Math.floor(gsec / 60)} min ${gsec % 60} s on a CPU.`;
+      }
+      const rects = tileRects(), bottom = rects[3].y + rects[3].h;
+      card.style.transform = `translate(${ox}px, ${oy + bottom * sx + 6}px)`;
+      card.style.width = `${r.width}px`;
+    }
+  }
+}
+
+// The brush's outline follows the pointer in Paint (dashed while erasing).
+let brushEl = null;
+function placeBrush() {
+  placeHover();
+  const show = !S.layers && S.mode === 5 && S.tool === 'brush' && !!S.brush.at && !!S.plate;
+  if (!brushEl) {
+    if (!show) return;
+    brushEl = document.createElement('div');
+    brushEl.className = 'overlay';
+    brushEl.style.cssText = 'border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.45)';
+    $('stage').append(brushEl);
+  }
+  brushEl.hidden = !show;
+  if (!show) return;
+  const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
+  const d = 2 * brushPx() * r.width / canvas.width;
+  const x = r.left - st.left + (S.mirror ? 1 - S.brush.at[0] : S.brush.at[0]) * r.width, y = r.top - st.top + S.brush.at[1] * r.height;
+  brushEl.style.width = brushEl.style.height = `${d}px`;
+  brushEl.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
+  brushEl.style.borderStyle = S.brush.erase || (press && press.erase) ? 'dashed' : 'solid';
+}
+
+// Select's highlight: the object under the pointer, tinted and outlined, with its name
+let hoverEl = null, hoverTag = null, hoverKey = '';
+const outlines = new Map();                  // object id -> its tinted, outlined canvas
 function outlineOf(id) {
   if (outlines.has(id)) return outlines.get(id);
   const o = S.objects, c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
