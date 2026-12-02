@@ -8,7 +8,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 [Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · demo video (coming)
 
-![The editor on the filmed plaza: Van Gogh beyond the line and the buildings in Cyberpunk. A man has just stepped across the line and wears Van Gogh's colours, and two rings spread from his feet over the painted grass; the woman on this side of the line is as filmed. A dot on the timeline marks the crossing.](docs/media/interface.jpg)(docs/media/interface.jpg)
+![The editor on the filmed plaza: Van Gogh beyond the line and the buildings in Cyberpunk. A man has just stepped across the line and wears Van Gogh's colours, and two rings spread from his feet over the painted grass; the woman on this side of the line is as filmed. A dot on the timeline marks the crossing.](docs/media/interface.jpg)
 
 The hosted page is an editor. It opens on a filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you.
 
