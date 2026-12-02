@@ -81,7 +81,10 @@ painting.objects = (id) => objectRegion(id);
 // A paint key is a world index (the kiosk: one mask per world) or, in the editor, a region's id: a mask
 // with its own world and seam (Cut or Morph).
 function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
-function keyWorld(k) { const r = regionOf(k); return r ? r.world : typeof k === 'number' ? k : -1; }   // (a mask since deleted: -1)
+function keyWorld(k) {                           // (a mask since deleted: -1; a world tried on with the pointer: that one)
+  if (S.preview && S.preview.k === k && S.region === k) return S.preview.w;
+  const r = regionOf(k); return r ? r.world : typeof k === 'number' ? k : -1;
+}
 function keyGrow(k) { const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
 function paintKey() { return CFG.editor ? S.region : S.world; }
 // the key everyone walking wears (Select): the kiosk's world for them, or the editor's mask marked people
@@ -1376,7 +1379,7 @@ function render(now, over = {}) {
   if (over.rung != null) {               // the background alone at a ladder rung (exposure gain 1)
     comp.draw({ ...p, view: 0, flash: 0, glitch: 0, seam: true, waveOn: false, forceRung: over.rung, gain: 1 });
   } else if (over.view != null) {
-    comp.draw({ ...p, view: over.view, flash: 0 });
+    comp.draw({ ...p, ...(over.bg != null ? { bg: over.bg } : {}), view: over.view, flash: 0 });
   } else if (S.layers) {
     comp.clear();
     if (S.layer >= 0) comp.draw({ ...p, view: LAYERS[S.layer].view, flash: 0 });
@@ -1921,6 +1924,15 @@ const editor = CFG.editor ? createEditor({
   S, CFG, painting, canvas, toast, log, regionOf, keyWorld,
   // (a mask can briefly point past the worlds while a new source replaces them: no name then)
   displayName: (i) => (S.worlds[i] ? displayName(S.worlds[i]) : ''), groupOf: (i) => (S.worlds[i] ? groupOf(S.worlds[i]) : 'filter'), visualOrder,
+  // a filter world's picture: the empty scene through it, drawn once by the shader (the gallery's tile)
+  filterThumb: (i) => {
+    const w = S.worlds[i]; if (!comp || !S.plate || !w || w.kind === 0) return null;
+    render(clock(), { view: 3, bg: w.kind });
+    const c = document.createElement('canvas'); c.width = 96; c.height = 72; c.getContext('2d').drawImage(canvas, 0, 0, 96, 72);
+    return c;
+  },
+  // try a world on the selected mask while the pointer is on its tile (null: back)
+  preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },

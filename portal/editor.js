@@ -432,13 +432,15 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- the world gallery
   const thumbs = new Map();
   function styleThumb(i) {
-    const w = S.worlds[i];
-    if (!thumbs.has(w)) {
-      const c = el('canvas', { width: 96, height: 72 });
-      try { c.getContext('2d').drawImage(w.img, 0, 0, 96, 72); } catch { /* no image yet */ }
-      thumbs.set(w, c);
+    const w = S.worlds[i], key = w.img ? w : `${S.scene}:${w.name}`;   // (a filter's picture is of this scene)
+    if (!thumbs.has(key)) {
+      let c = null;
+      if (w.img) { c = el('canvas', { width: 96, height: 72 }); try { c.getContext('2d').drawImage(w.img, 0, 0, 96, 72); } catch { /* not yet */ } }
+      else c = app.filterThumb(i);
+      if (!c) return null;
+      thumbs.set(key, c);
     }
-    const c = el('canvas', { width: 96, height: 72 }); c.getContext('2d').drawImage(thumbs.get(w), 0, 0);
+    const c = el('canvas', { width: 96, height: 72 }); c.getContext('2d').drawImage(thumbs.get(key), 0, 0);
     return c;
   }
   // sections of tiles, one per group; selected: the tile shown as chosen; pick(i): what a click does
@@ -454,13 +456,15 @@ export function createEditor(app) {
     for (const g of ['generated', 'filter', 'yours']) {
       if (g === 'yours' && !YOUR_IMAGES) continue;
       for (const i of groups.get(g) || []) {
-        const pic = !!S.worlds[i].img, name = S.worlds[i].name;
+        const name = S.worlds[i].name, thumb = styleThumb(i), pic = !!thumb;
         const b = el('button', { type: 'button', className: 'sw' + (pic ? '' : ' txt') },
-          [pic ? styleThumb(i) : null, el('span', { textContent: name }), g === 'filter' ? el('i', { className: 'tag', textContent: 'filter' }) : null]);
+          [thumb, el('span', { textContent: name }), g === 'filter' ? el('i', { className: 'tag', textContent: 'filter' }) : null]);
         b.setAttribute('aria-pressed', String(i === selected));
         b.title = `${app.displayName(i)} · ${GROUPS[g]}`;
         if (!pic) b.style.background = `linear-gradient(135deg, ${colourOf(i)}55, var(--field))`;
-        b.addEventListener('click', () => pick(i));
+        b.addEventListener('click', () => { app.preview(null); pick(i); });
+        b.addEventListener('mouseenter', () => app.preview(i));         // try it on the selected thing
+        b.addEventListener('mouseleave', () => app.preview(null));
         grid.append(b);
       }
     }
