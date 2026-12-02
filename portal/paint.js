@@ -46,16 +46,17 @@ export class PaintMask {
     for (let k = 1; k <= n; k++) this.dab(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, erase);
   }
 
-  // A whole region at once (Select): `region` is a canvas the size of the frame, opaque where the region is;
-  // painted white (or black, erasing) with hard edges, so selecting it again takes back exactly what it painted.
-  fill(region, erase = false) {
+  // A whole region at once (Select). `region` holds canvases the size of the frame, its edge anti-aliased:
+  // how 'paint' paints it in (white), 'under' clears it for another world (black, so the two blend at the
+  // edge), 'erase' takes it back exactly (black, grown past the soft edge).
+  fill(region, how = 'paint') {
     if (!this.w) return;
     const c = this.ctx;
     c.save(); c.imageSmoothingEnabled = false;
-    c.drawImage(erase ? region.black : region.white, 0, 0, this.w, this.h);
+    c.drawImage(region[how === 'paint' ? 'white' : how === 'under' ? 'under' : 'black'], 0, 0, this.w, this.h);
     c.restore();
     this.dirty = true;
-    if (!erase) this.empty = false;
+    if (how === 'paint') this.empty = false;
   }
 
   // The painted value (0 .. 1) at (x, y) in frame fractions: how far a person standing there is in.
@@ -129,8 +130,8 @@ export class Painting {
     for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();
   }
   _region(s) {
-    if (!s.erase) this.mask(s.world).fill(s.region, false);
-    for (const [k, m] of this.masks) if (!m.empty && (s.erase || k !== s.world)) m.fill(s.region, true);
+    if (!s.erase) this.mask(s.world).fill(s.region, 'paint');
+    for (const [k, m] of this.masks) if (!m.empty && (s.erase || k !== s.world)) m.fill(s.region, s.erase ? 'erase' : 'under');
   }
 
   clear() { this.strokes.push({ clear: true }); for (const m of this.masks.values()) m.clear(); }

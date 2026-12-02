@@ -1,13 +1,12 @@
-"""The objects in an empty scene: a panoptic segmentation, run once per scene.
+"""The objects in an empty scene: a segmentation, run once per scene.
 
-Every pixel of the empty scene gets the id of the object it belongs to (the sky, a building, a tree, a
-parked car), and every id a name. The page uses it to select an object with one click and give it a
-world. People walking through are not in the empty scene; the page selects them by their blob instead.
+A model labels every pixel of the empty scene with what it is (sky, building, road, grass, car), and the
+page selects everything with one label in one click: the sky, all the grass, the parked cars. People
+walking through are not in the empty scene; the page selects them as one group by their moving shapes.
 
-The model is Mask2Former trained on COCO panoptic (133 classes, things and stuff), from Hugging Face.
-Each label is split into its separate pieces (each lawn, each tree is its own object), small fragments
-are merged into their neighbours, and unlabelled pixels take the nearest object's id, so every click
-selects something.
+Two clean-ups make the regions follow the scene rather than the model's noise: a piece of a label smaller
+than MIN_AREA of the frame takes its surroundings' label, and every pixel then takes the most common label
+within a few pixels (a majority filter), which smooths the outlines.
 
     python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest
     -> out/clips/vtest/objects.png (ids, 8-bit) and objects.json ({"1": "sky", ...})
@@ -22,7 +21,7 @@ import cv2
 import numpy as np
 
 MODEL = "facebook/mask2former-swin-tiny-coco-panoptic"
-MIN_AREA = 0.002            # fragments smaller than this share of the frame join a neighbour
+MIN_AREA = 0.002            # pieces smaller than this share of the frame take their surroundings' label
 
 
 def clean_name(label: str) -> str:
@@ -34,37 +33,25 @@ def clean_name(label: str) -> str:
     return label.replace("-", " ")
 
 
-def tidy(seg: np.ndarray, min_area: float = MIN_AREA, most: int = 255) -> np.ndarray:
-    """Split every label into its connected pieces, fold pieces below min_area (and beyond the `most`
-    largest) into the surrounding objects, give every unlabelled pixel (0) the nearest object's id, and
-    number the objects 1..N by size."""
+def tidy(cls: np.ndarray, min_area: float = MIN_AREA, radius: int = 4) -> np.ndarray:
+    """Clean a label map (0: unlabelled): pieces smaller than min_area of the frame and unlabelled pixels
+    take the nearest other label, then a majority filter over a (2 radius + 1)^2 window."""
     from scipy import ndimage
 
-    n = seg.size
-    pieces = np.zeros(seg.shape, np.int32)
-    k = 0
-    for i in np.unique(seg):
-        if not i:
+    cls = cls.copy()
+    for k in np.unique(cls):
+        if not k:
             continue
-        cc, m = ndimage.label(seg == i)
-        for j in range(1, m + 1):
-            part = cc == j
-            if part.sum() >= min_area * n:
-                k += 1
-                pieces[part] = k
-    ids, counts = np.unique(pieces[pieces > 0], return_counts=True)
-    for i in ids[np.argsort(-counts)][most:]:
-        pieces[pieces == i] = 0
-    seg = pieces
-    if (seg == 0).any() and (seg > 0).any():
-        idx = ndimage.distance_transform_edt(seg == 0, return_distances=False, return_indices=True)
-        seg = seg[tuple(idx)]
-    ids, counts = np.unique(seg, return_counts=True)
-    order = ids[np.argsort(-counts)]
-    out = np.zeros_like(seg)
-    for k, i in enumerate(order, 1):
-        out[seg == i] = k
-    return out
+        pieces, n = ndimage.label(cls == k)
+        sizes = np.bincount(pieces.ravel())
+        small = np.nonzero(sizes < min_area * cls.size)[0]
+        cls[np.isin(pieces, small[small > 0])] = 0
+    if (cls == 0).any() and (cls > 0).any():
+        idx = ndimage.distance_transform_edt(cls == 0, return_distances=False, return_indices=True)
+        cls = cls[tuple(idx)]
+    labels = np.unique(cls)
+    votes = np.stack([cv2.blur((cls == k).astype(np.float32), (2 * radius + 1, 2 * radius + 1)) for k in labels])
+    return labels[votes.argmax(0)]
 
 
 def segment(img_bgr: np.ndarray, model_name: str = MODEL) -> tuple[np.ndarray, dict[int, str]]:
@@ -85,15 +72,19 @@ def segment(img_bgr: np.ndarray, model_name: str = MODEL) -> tuple[np.ndarray, d
         from transformers import Mask2FormerImageProcessor
         post = Mask2FormerImageProcessor()
     res = post.post_process_panoptic_segmentation(out, target_sizes=[(h, w)], threshold=0.5, label_ids_to_fuse=set())[0]
-    raw = res["segmentation"].numpy().astype(np.int32) + 1          # -1 (nothing) -> 0
-    label_of = {s["id"] + 1: clean_name(model.config.id2label[s["label_id"]]) for s in res["segments_info"]}
-    ids = tidy(raw)
-    names = {}
-    for k in range(1, int(ids.max()) + 1):
-        counts = np.bincount(raw[ids == k])
-        counts[0] = 0
-        src = counts.argmax() if counts.any() else 0                # the labelled segment it mostly came from
-        names[k] = label_of.get(int(src), "area")
+    seg = res["segmentation"].numpy().astype(np.int32)                     # segment index, -1: nothing
+    names = [""] + sorted({clean_name(model.config.id2label[x["label_id"]]) for x in res["segments_info"]})
+    cls = np.zeros(seg.shape, np.int32)                                     # one label per kind of thing
+    for x in res["segments_info"]:
+        cls[seg == x["id"]] = names.index(clean_name(model.config.id2label[x["label_id"]]))
+    cls = tidy(cls, radius=max(2, round(4 * w / 768)))
+    kinds, area = np.unique(cls, return_counts=True)
+    ids = np.zeros(cls.shape, np.uint8)
+    out = {}
+    for n, k in enumerate(kinds[np.argsort(-area)], 1):                     # numbered by area, largest first
+        ids[cls == k] = n
+        out[n] = names[k] or "area"
+    names = out
     return ids.astype(np.uint8), names
 
 
