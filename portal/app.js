@@ -1644,17 +1644,18 @@ function placeBrush() {
 let hoverEl = null, hoverTag = null, hoverKey = '', hoverWhat = '', hoverSince = 0, hoverBlobs = null, peekCut = null;
 const MOUSE = matchMedia('(hover: hover)');            // (phones have no hover, so no peek)
 const outlines = new Map();                  // object id -> its tinted, outlined canvas
-function outlineOf(id) {
-  if (outlines.has(id)) return outlines.get(id);
+function outlineOf(id, inner = 60) {                // inner: the inside's tint (0: the edge alone, for the peek)
+  const ck = `${id}:${inner}`;
+  if (outlines.has(ck)) return outlines.get(ck);
   const o = S.objects, c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
   const x = c.getContext('2d'), img = x.createImageData(o.w, o.h), d = img.data, ids = o.ids;
   for (let y = 0; y < o.h; y++) for (let xx = 0; xx < o.w; xx++) {
     const i = y * o.w + xx; if (ids[i] !== id) continue;
     const edge = xx === 0 || y === 0 || xx === o.w - 1 || y === o.h - 1 || ids[i - 1] !== id || ids[i + 1] !== id || ids[i - o.w] !== id || ids[i + o.w] !== id;
-    d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = edge ? 255 : 60;
+    d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = edge ? 255 : inner;
   }
   x.putImageData(img, 0, 0);
-  outlines.set(id, c);
+  outlines.set(ck, c);
   return c;
 }
 function placeHover() {
@@ -1686,7 +1687,7 @@ function placeHover() {
       const W = canvas.width, H = canvas.height, m = S.mask; hoverEl.width = W; hoverEl.height = H;
       x.drawImage(S.worlds[w].img, 0, 0, W, H);
       x.globalCompositeOperation = 'destination-in'; x.drawImage(objectRegion(h.id).white, 0, 0, W, H);
-      x.globalCompositeOperation = 'source-over'; x.drawImage(outlineOf(h.id), 0, 0, W, H);
+      x.globalCompositeOperation = 'source-over'; x.drawImage(outlineOf(h.id, 0), 0, 0, W, H);   // (the world's own colours inside)
       if (m) {                                        // the people stay real: the person mask cuts them out
         if (!peekCut || peekCut.width !== m.w || peekCut.height !== m.h) { peekCut = document.createElement('canvas'); peekCut.width = m.w; peekCut.height = m.h; }
         const cx = peekCut.getContext('2d'), img = cx.createImageData(m.w, m.h);
