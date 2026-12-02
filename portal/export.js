@@ -19,8 +19,8 @@ const yieldToPage = () => new Promise((resolve) => {
   const c = new MessageChannel(); c.port1.onmessage = () => resolve(); c.port2.postMessage(0);
 });
 
-// Encode frames [start, end) seconds of the video `file` (a Blob). step(frame, t) draws `frame` (a canvas
-// holding the decoded frame, t seconds into the export) on `canvas`; onProgress(fraction) reports; an
+// Encode frames [start, end) seconds of the video `file` (a Blob). step(frame, t, ts) draws `frame` (a canvas
+// holding the decoded frame, t seconds into the export, ts its time in the clip) on `canvas`; onProgress(fraction) reports; an
 // aborted `signal` stops and returns null. Returns {blob, ext, frames}.
 export async function exportVideo({ canvas, file, start, end, step, onProgress, signal }) {
   const { Input, BlobSource, ALL_FORMATS, CanvasSink, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget,
@@ -44,7 +44,7 @@ export async function exportVideo({ canvas, file, start, end, step, onProgress, 
       if (signal && signal.aborted) { await output.cancel(); return null; }
       if (first == null) first = f.timestamp;
       const t = f.timestamp - first;                 // the export starts at 0
-      step(f.canvas, t);
+      step(f.canvas, t, f.timestamp);
       await source.add(t, f.duration);
       n++;
       if (onProgress) onProgress(Math.min(1, (f.timestamp + f.duration - start) / (end - start)));

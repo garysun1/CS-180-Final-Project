@@ -84,7 +84,7 @@
   .seg button + button { border-left: 1px solid var(--edge); }
   .seg button[aria-pressed=true] { background: var(--sel); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
   .hint { margin: 0; color: var(--ink-2); }
-  #mask-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #mask-list { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 0; }
   #mask-list .hint { padding: 6px 10px; }
   .row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; cursor: default; }
   .row:hover { background: #3c3c3c; }
@@ -96,13 +96,26 @@
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
-  #masks-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view { flex: 0 1 auto; max-height: 45%; min-height: 0; display: flex; flex-direction: column; }
   #masks-view[hidden] { display: none; }
+  #objects-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #objects-view[hidden] { display: none; }
+  #obj-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #obj-list .empty { padding: 12px 10px; }
+  #obj-list .empty .hint { padding: 0; }
+  .row.obj { grid-template-columns: 40px minmax(0, 1fr) auto 14px; padding-left: 10px; }
+  .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .drop .seg button { white-space: nowrap; }
+  .obj-chip { position: absolute; z-index: 2; padding: 1px 6px; border-radius: 2px; font: 600 11px var(--ui); white-space: nowrap; pointer-events: none; }
+  .obj-chip.hot { background: rgba(20, 20, 20, .85); color: #fff; }
+  .obj-chip.on { background: var(--accent); color: var(--accent-ink); }
+  #obj-span { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: .85; pointer-events: none; }
   .drop { background: #262626; border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); }
   #mask-list .empty { padding: 12px 10px; }
   #mask-list .empty .hint { padding: 0; }
   .row.off .t, .row.off .n, .row.off .s { opacity: .45; }
   .row .t { width: 40px; height: 30px; background: var(--field); border: 1px solid var(--edge); }
+  .row img.t { object-fit: cover; }
   .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .s { display: flex; align-items: center; gap: 5px; color: var(--ink-2); white-space: nowrap; }
   .eye { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 2px; background: none; color: var(--ink-2); }
@@ -179,7 +192,7 @@
   </header>
 
   <main id="stage">
-    <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
+    <canvas id="view" width="768" height="576" aria-label="The scene, with things crossing into your painted worlds"></canvas>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
   </main>
@@ -200,6 +213,10 @@
     <div id="masks-view">
       <div class="ph">Masks</div>
       <div id="mask-list" role="listbox" aria-label="Masks"></div>
+    </div>
+    <div id="objects-view">
+      <div class="ph">Objects <small id="obj-count"></small></div>
+      <div id="obj-list" role="listbox" aria-label="Objects"></div>
     </div>
   </aside>
 

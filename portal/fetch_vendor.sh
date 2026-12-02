@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads the in-browser segmenter (MediaPipe Tasks Vision, Apache-2.0) and its models, and the video
+# Downloads the in-browser segmenter and object detector (MediaPipe Tasks Vision, Apache-2.0) and their models, and the video
 # encoder used by Export (Mediabunny, MPL-2.0), so the portal runs fully offline. ~32 MB, gitignored.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -25,6 +25,9 @@ if [ ! -s vendor/vision_bundle.mjs ]; then
 fi
 B=https://storage.googleapis.com/mediapipe-models/image_segmenter
 for m in selfie_segmenter selfie_segmenter_landscape; do
-  [ -s models/$m.tflite ] || curl -fsSL --retry 4 -o models/$m.tflite "$B/$m/float16/latest/$m.tflite"
+  [ -s models/$m.tflite ] || curl -fsSL --retry 4 -o models/$m.tflite "$B/$m/float16/1/$m.tflite"
 done
+# the object detector that names objects (objects.js): EfficientDet-Lite0, COCO classes
+D=https://storage.googleapis.com/mediapipe-models/object_detector
+[ -s models/efficientdet_lite0.tflite ] || curl -fsSL --retry 4 -o models/efficientdet_lite0.tflite "$D/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"
 ls -lh vendor vendor/wasm models

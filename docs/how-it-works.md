@@ -21,6 +21,7 @@ The README has the short version. This page has each piece in detail, what it is
 | **Crossing** | People are grouped into blobs. Each person takes the mask value under their feet, so they change world all at once (Paint, Portal and Depth; Line and Lens cut through people). | Ours | `portal/app.js` (`analysePeople`, `personRule`) |
 | **Composite** | out = (1 − *w*)·F + *w*·[P + (1 − *a*)(R − Q)·S]. F is the frame, R the world, *a* the person mask, P the person in the world's colours, Q the empty scene in the world's colours, S the shadow. Where *w* = 0 the output is the camera pixel. | Ours, from the matting equation | `portal/compositor.js` |
 | **Layers** | The same shader draws each term of the composite as its own tile. | Ours | `portal/compositor.js` |
+| **Objects** | Before editing, the editor reads the whole clip once (the Prepare pass): the empty scene from 40 frames spread over it, then each frame's moving pixels, grouped into blobs. Each blob is followed from frame to frame by predicting where it goes (a constant-velocity Kalman filter) and matching predictions to blobs (Hungarian assignment on box overlap); two objects that touch are split along their predicted boxes, and an object hidden for up to 0.5 s keeps its id. A detector names each object (Car 1, Person 2) from its clearest frame. Each object then **Crosses** (takes the world under it, at its bottom or centre), stays **Real**, or carries its **Own world**. Preview and Export read the same stored objects, and the pass is cached in the browser. | Built on SORT (Bewley et al., 2016) and MediaPipe's EfficientDet-Lite0 detector | `portal/objects.js`, `portal/app.js` (`analysePeople`, `objectRule`), `portal/editor.js` |
 | **Crossing glitch** | When someone's feet cross into the world, a short RGB-split burst plays on that person only. | Ours | `portal/app.js` (`onCrossing`) |
 | **Export** | The clip's file is decoded once, frame by frame in order. Each frame: find the people, draw, encode; between frames the page stays responsive. Nothing runs in real time, so no frame is dropped on a slow machine. The browser's own decoder and encoder (WebCodecs) write H.264 MP4 (VP9 WebM if H.264 is missing). | Built on Mediabunny and WebCodecs | `portal/export.js` |
 
@@ -32,10 +33,12 @@ The README has the short version. This page has each piece in detail, what it is
 | The worlds | Stable Diffusion 1.5, ControlNet, LCM; Depth Anything V2 |
 | Real people over a restyled scene | Microsoft Teams "Decorate your background" (2024); FXjutsu "Toon World" (2026) |
 | Painting regions | Interactive Digital Photomontage (2004); Cliplets (2012); LociArt (2026) |
+| Following objects | SORT: Kalman prediction and Hungarian matching (Bewley et al., 2016); EfficientDet-Lite0 via MediaPipe for names |
 | Painting under the people | The yellow first-down line in football broadcasts (1998) |
 
 ## Limits
 
+- Objects that are already touching when they appear stay one object until they part. A coarse mask can leave a faint halo around a Real object inside a painted world. The Prepare pass takes about a minute for a 20 s clip on a slow machine (once; it is cached).
 - The camera must not move. Swaying trees, water, and anyone standing still for most of the clip end up in the empty scene.
 - Stable Diffusion 1.5 is the largest model that runs on a CPU. It sometimes invents changes, and some styles barely work.
 - The real side of the frame is the camera's own pixels. On the world side, people are tinted, not relit.
