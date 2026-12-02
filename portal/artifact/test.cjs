@@ -278,8 +278,15 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const on = { world: p.paintWorldAt(...road), road: box(road), grass: box(grass) };
       const again = p.selectAt(...road); p.renderNow();
       const back = { back: again && again.back, paint: p.paintAt(...road), all: p.compare(0, 1) };
-      // a walker
-      const t = s.tracks.find((t) => t.box && t.hw > 1.3 && t.frac > 0.004);
+      // a walker: a single upright person on the held frame (step the clip on until there is one)
+      let t = null;
+      for (let i = 0; i < 6 && !t; i++) {
+        t = s.tracks.find((t) => t.box && t.hw > 1.3 && t.frac > 0.004);
+        if (t) break;
+        const seeked = new Promise((r) => s.video.addEventListener('seeked', r, { once: true }));
+        s.video.currentTime += 1.5; await seeked; await new Promise((r) => setTimeout(r, 300));
+        p.holdFrame(); p.reanalyse(2);
+      }
       let walker = null;
       if (t) {
         const c = [(t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2];
