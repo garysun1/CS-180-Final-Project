@@ -486,12 +486,21 @@ export async function prepare(file, plate, w, h, { signal, onProgress = () => {}
 // ------------------------------------------------------------------ a cache of passes, in this browser (IndexedDB)
 // A clip opened again skips the pass. Entries are keyed by the clip (and PASS, bumped when the pass changes).
 export const PASS = 1;
-const DB = 'cross-the-line', STORE = 'prepared', KEEP = 8;
+// KEEP entries at most, the oldest dropped first (a video of your own keeps three: its empty scene, its
+// pass and its depth). When each was saved is kept beside them ('times'), so trimming reads no passes.
+const DB = 'cross-the-line', STORE = 'prepared', TIMES = 'times', KEEP = 30;
 function db() {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
-    r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error);
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+      if (!d.objectStoreNames.contains(TIMES)) d.createObjectStore(TIMES);
+    };
+    // another tab still holds the old version open: no cache this time rather than waiting
+    r.onblocked = () => reject(new Error('blocked'));
+    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); resolve(r.result); };
+    r.onerror = () => reject(r.error);
   });
 }
 function req(r) { return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); }); }
@@ -504,12 +513,13 @@ export async function loadPass(key) {
 }
 export async function savePass(key, value) {
   try {
-    const d = await db(), st = d.transaction(STORE, 'readwrite').objectStore(STORE);
-    // keep the newest KEEP entries
-    const keys = await req(st.getAllKeys()), all = await Promise.all(keys.map((k) => req(st.get(k)).then((v) => [k, v && v.at])));
-    all.sort((a, b) => (b[1] || 0) - (a[1] || 0));
-    for (const [k] of all.slice(KEEP - 1)) st.delete(k);
-    await req(st.put({ ...value, at: Date.now() }, `${PASS}:${key}`));
+    const d = await db(), tx = d.transaction([STORE, TIMES], 'readwrite'), st = tx.objectStore(STORE), ts = tx.objectStore(TIMES);
+    const keys = await req(st.getAllKeys()), times = await req(ts.getAllKeys()), at = await req(ts.getAll());
+    const when = new Map(times.map((k, i) => [k, at[i]]));
+    const k0 = `${PASS}:${key}`, rest = keys.filter((k) => k !== k0).sort((a, b) => (when.get(b) || 0) - (when.get(a) || 0));
+    for (const k of rest.slice(KEEP - 1)) { st.delete(k); ts.delete(k); }
+    st.put(value, k0); ts.put(Date.now(), k0);
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error); });
     d.close();
   } catch { /* quota or private mode: the pass runs again next time */ }
 }

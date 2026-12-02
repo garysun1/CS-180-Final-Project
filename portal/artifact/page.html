@@ -172,6 +172,14 @@
   .menu button:hover, .menu button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
   .menu button[aria-checked=true]::after { content: "✓"; float: right; }
   .menu hr { width: 100%; border: 0; border-top: 1px solid var(--edge); margin: 4px 0; }
+  .menu .menu-label { margin: 6px 10px 2px; color: var(--ink-2); font-size: 11px; }
+  .menu button.recent { display: flex; align-items: center; gap: 8px; max-width: 300px; }
+  .menu button.recent img, .menu button.recent .thumb { width: 48px; height: 27px; object-fit: cover; flex: none; border-radius: 2px; background: #2a2a2a; }
+  .menu button.recent .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu button.recent .len { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .menu button.recent:hover .num, .menu button.recent:focus-visible .num { color: inherit; }
+  .menu button.recent[aria-checked=true]::after { content: none; }
+  .menu button.recent[aria-checked=true] .name { font-weight: 600; }
 
   /* too small for the workspace */
   #small { display: none; }

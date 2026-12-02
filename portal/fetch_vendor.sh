@@ -30,4 +30,6 @@ done
 # the object detector that names objects (objects.js): EfficientDet-Lite0, COCO classes
 D=https://storage.googleapis.com/mediapipe-models/object_detector
 [ -s models/efficientdet_lite0.tflite ] || curl -fsSL --retry 4 -o models/efficientdet_lite0.tflite "$D/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"
-ls -lh vendor vendor/wasm models
+# depth for your own videos (depth.js)
+bash ../scripts/fetch_depth_web.sh vendor models
+ls -lh vendor vendor/wasm vendor/ort models models/depth

@@ -50,8 +50,9 @@ const YOUR_IMAGES = false;
 const SWATCH = ['#dce5ee', '#3b5bdb', '#c2255c', '#1f2a44', '#a8814a', '#d9480f', '#0b7285', '#f59f00', '#2b8a3e', '#7048e8'];
 const EDGE = { min: 0.1, max: 0.9 };                 // a mask's softness (paint.js): the fraction of the brush that fades
 
-import { shapePath, depthCanvas } from './paint.js';
+import { shapePath, depthCanvas, depthTau } from './paint.js';
 import { GW } from './objects.js';
+import { masksKey, recent } from './uploads.js';
 
 export function createEditor(app) {
   const { S, painting } = app;
@@ -178,15 +179,21 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- saving (per scene, in this browser)
   // a world by name and kind: a generated Winter and the Winter filter share a name
   const worldId = (i) => S.worlds[i] && `${S.worlds[i].kind}:${S.worlds[i].name}`;
-  let saveTimer = null, saveState = 'saved';
-  const storeKey = () => { const sc = S.scenes[S.scene]; return sc ? `cross-the-line:masks:${sc.id || sc.name}` : null; };
+  let saveTimer = null, saveState = 'saved', pendingSave = null;
+  const storeKey = () => {
+    if (S.upload) return masksKey(S.upload.id);
+    const sc = S.scenes[S.scene]; return sc ? `cross-the-line:masks:${sc.id || sc.name}` : null;
+  };
   function scheduleSave() {
     if (!storeKey()) { saveState = 'tab'; return; }
     saveState = 'saving';
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(storeKey(), JSON.stringify({
+    // the key and the masks as they are now: a scene or video opened before the write keeps its own
+    const key = storeKey();
+    if (pendingSave && pendingSave.key !== key) pendingSave.write();     // another scene's save still waiting
+    let data = null;
+    try {
+      data = JSON.stringify({
           v: 1, next: nextId, sel: S.region, strokes: painting.save(),
           regions: S.regions.filter((r) => !r.fresh).map((r) => ({ ...r, worldName: worldId(r.world) })),
           // object settings, by id; they come back only on the same objects (objSig)
@@ -194,11 +201,19 @@ export function createEditor(app) {
           // (until the objects are found again, the settings waiting for them)
           objects: (S.objs || !pendingObjs ? [...S.objSet].map(([id, o]) => ({ ...o, id })) : pendingObjs.list)
             .map((o) => ({ ...o, worldName: o.world != null && o.world >= 0 ? worldId(o.world) : null })),
-        }));
-        saveState = 'saved';
-      } catch (e) { app.log(`save: ${e.message || e}`); saveState = 'failed'; }
+      });
+    } catch (e) { app.log(`save: ${e.message || e}`); }
+    const write = () => {
+      pendingSave = null;
+      try {
+        if (data == null) throw new Error('nothing to save');
+        localStorage.setItem(key, data);
+        if (key === storeKey()) saveState = 'saved';
+      } catch (e) { app.log(`save: ${e.message || e}`); if (key === storeKey()) saveState = 'failed'; }
       renderStatus();
-    }, 400);
+    };
+    pendingSave = { key, write };
+    saveTimer = setTimeout(write, 400);
   }
   function restore() {
     const k = storeKey(); if (!k) return false;
@@ -313,7 +328,7 @@ export function createEditor(app) {
   function shapeOf(d) {
     const W = app.canvas.width, H = app.canvas.height, [x0, y0] = d.a, [x1, y1] = d.b, dx = (x1 - x0) * W, dy = (y1 - y0) * H;
     if (shape === 'fill') return { kind: 'fill' };
-    if (shape === 'depth') return { kind: 'depth', tau: Math.min(0.98, Math.max(0.02, app.farAt(x1, y1))) };
+    if (shape === 'depth') return { kind: 'depth', at: [x1, y1], tau: depthTau({ at: [x1, y1] }, S.far) };
     if (shape === 'line') return Math.hypot(dx, dy) < 12 ? null : { kind: 'line', a: d.a, b: d.b, side: lineSide };
     const r = (shape === 'ring' ? Math.max(Math.abs(dx), Math.abs(dy) / 0.38) : Math.hypot(dx, dy)) / W;
     return r < 0.02 ? null : { kind: shape, c: d.a, r };
@@ -411,7 +426,8 @@ export function createEditor(app) {
           oninput: (v) => { S.brush.r = v; out.textContent = `${v * 2}px`; } }), out));
       }
     }
-    const hint = tool === 'brush' ? SHAPES.find((x) => x.id === shape).hint : t.hint && t.hint[0].toUpperCase() + t.hint.slice(1) + '.';
+    let hint = tool === 'brush' ? SHAPES.find((x) => x.id === shape).hint : t.hint && t.hint[0].toUpperCase() + t.hint.slice(1) + '.';
+    if (tool === 'brush' && shape === 'depth' && S.farPrep) hint = `Finding depth… ${Math.round(100 * S.farPrep.f)}%`;
     if (t.settings.length && hint) kids.push(el('p', { className: 'hint', textContent: hint }));
     box.replaceChildren(...kids);
   }
@@ -581,6 +597,13 @@ export function createEditor(app) {
   const shownObjs = () => (S.objs && !S.objPrep ? S.objs : null);
   const objectAt = (x, y) => (shownObjs() ? app.objectAt(x, y) : null);
   function objectsChanged() { renderObjects(); }
+  // depth progress: only the Depth hint's text (rebuilding the panel would break a slider drag)
+  function depthChanged() {
+    const h = $('tool-props') && $('tool-props').querySelector('.hint');
+    if (h && tool === 'brush' && shape === 'depth') {
+      h.textContent = S.farPrep ? `Finding depth… ${Math.round(100 * S.farPrep.f)}%` : SHAPES.find((x) => x.id === 'depth').hint;
+    }
+  }
   // the pass is done: settings saved for these same objects come back
   function objectsReady() {
     if (pendingObjs && pendingObjs.sig === objSig(S.objs)) {
@@ -803,8 +826,23 @@ export function createEditor(app) {
     });
     m.append(el('hr'));
     const up = el('button', { type: 'button', role: 'menuitem', textContent: 'Upload your video…' });
-    up.addEventListener('click', () => { closeMenus(); app.toast('Use a fixed-camera clip.', 4000); $('video-file').click(); });
+    up.addEventListener('click', () => { closeMenus(); S.expectUpload = null; app.toast('Use a fixed-camera clip.', 4000); $('video-file').click(); });
     m.append(up);
+    // your videos: the file is not stored, so picking one asks for it again
+    const rec = recent();
+    if (rec.length) m.append(el('p', { className: 'menu-label', textContent: 'Recent videos' }));
+    for (const e of rec) {
+      const b = el('button', { type: 'button', role: 'menuitemradio', className: 'recent', title: `Choose ${e.name} again` }, [
+        e.thumb ? el('img', { src: e.thumb, alt: '' }) : el('span', { className: 'thumb' }),
+        el('span', { className: 'name', textContent: e.name }),
+        el('span', { className: 'len', textContent: e.duration ? fmt(e.duration, false) : '' })]);
+      b.setAttribute('aria-checked', String(!!S.upload && S.upload.id === e.id));
+      b.addEventListener('click', () => {
+        closeMenus(); S.expectUpload = e;
+        app.toast(`Choose ${e.name}`, 4000); $('video-file').click();
+      });
+      m.append(b);
+    }
     document.body.append(m);
     const r = btn.getBoundingClientRect();
     m.style.left = `${r.left}px`; m.style.top = `${r.bottom + 4}px`;
@@ -813,13 +851,14 @@ export function createEditor(app) {
   function renderStatus() {
     const s = $('save-state'); if (!s) return;
     s.textContent = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved', tab: 'Kept in this tab' }[saveState];
-    s.title = saveState === 'tab' ? 'Your own video is not stored, so its masks last until you close the tab.'
-      : saveState === 'failed' ? 'This browser would not store the masks.' : 'Your masks are kept in this browser.';
+    s.title = saveState === 'tab' ? 'Masks last until you close the tab.'
+      : saveState === 'failed' ? 'This browser would not store the masks.'
+      : S.upload ? 'Masks are kept in this browser. Open the same video to get them back.' : 'Masks are kept in this browser.';
   }
   function renderTop() {
     const sc = S.scenes[S.scene];
     const name = $('scene-name'), meta = $('scene-meta');
-    if (name) name.textContent = sc ? sc.name : S.video ? 'Your video' : 'Loading…';
+    if (name) name.textContent = sc ? sc.name : S.upload ? S.upload.name : S.video ? 'Your video' : 'Loading…';
     if (meta) meta.textContent = S.video && isFinite(S.video.duration) ? fmt(S.video.duration, false) : '';
     const u = $('b-undo'), r = $('b-redo');
     if (u) u.disabled = !hist.length;
@@ -889,6 +928,7 @@ export function createEditor(app) {
     on('b-play', 'click', togglePlay);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     on('video-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
+    on('video-file', 'cancel', () => { S.expectUpload = null; });
     on('image-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
     let scrubbing = false;
     on('track', 'pointerdown', (e) => { scrubbing = true; e.currentTarget.setPointerCapture(e.pointerId); scrub(e); });
@@ -919,7 +959,7 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    objectsReady, objectsChanged, selectObject, setObj,
+    objectsReady, objectsChanged, depthChanged, selectObject, setObj,
     shaping, shapeStart, shapeMove, shapeEnd,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

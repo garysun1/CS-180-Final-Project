@@ -6,6 +6,8 @@
 #   vendor/               the video encoder Export loads (Mediabunny, fetched from npm), and the object
 #                         detector that names objects (MediaPipe Tasks Vision, fetched from npm)
 #   models/               the detector's model (EfficientDet-Lite0, fetched from Google's model storage)
+#   vendor/ort, models/depth  depth for your own videos (ONNX Runtime Web, Depth Anything V2 Small;
+#                         scripts/fetch_depth_web.sh)
 #
 # The scene assets come from the offline pipeline (1-2 h on a CPU), so they are committed, not rebuilt
 # here. After regenerating worlds, refresh them with:
@@ -77,6 +79,14 @@ elif ! curl -fsSL --retry 4 -o "$OUT/models/efficientdet_lite0.tflite" \
     "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"; then
   rm -f "$OUT/models/efficientdet_lite0.tflite"
   echo "warning: no object detector model; objects will be unnamed" >&2
+fi
+
+# Depth for your own videos (depth.js): ONNX Runtime Web and Depth Anything V2 Small (best effort too)
+if [ -s "$ROOT/portal/vendor/ort/ort.webgpu.min.mjs" ] && [ -s "$ROOT/portal/models/depth/models.json" ]; then
+  cp -r "$ROOT/portal/vendor/ort" "$OUT/vendor/"
+  cp -r "$ROOT/portal/models/depth" "$OUT/models/"
+else
+  bash "$ROOT/scripts/fetch_depth_web.sh" "$OUT/vendor" "$OUT/models"
 fi
 
 echo "built $(find "$OUT" -type f | wc -l) files, $(du -sh "$OUT" | cut -f1), in $OUT"

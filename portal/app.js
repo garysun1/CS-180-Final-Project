@@ -8,6 +8,7 @@ import { Painting } from './paint.js';
 import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
 import { createEditor } from './editor.js';
 import { GW, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
+import { fileId, remember, thumbOf } from './uploads.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -54,7 +55,9 @@ const S = {
   mirror: params.get('mirror') !== '0', debug: params.get('debug') === '1', diff: true,
   glitchUntil: 0, autoGlitch: !REDUCED, autoCycle: false, lastCycle: 0, flash: 0, muted: !!CFG.muted,
   line: { x: 0.5, y: 0.5, angle: 0 }, portal: { x: 0.5, y: 0.78, r: 0.17 }, lens: { x: 0.5, y: 0.5, r: 0.2 },
-  tau: 0.45, far: null,
+  tau: 0.45, far: null, farPrep: null,           // farPrep: {f} while your own video's depth is found
+  // your own video ({id, name}: uploads.js), and the one picked from Recent videos, until its file comes
+  upload: null, expectUpload: null,
   // the seam: 'grow' (the world grows through its ladder, in a band band px wide at 768 on the line) or
   // 'cut' (the exact 3-px seam)
   seam: params.get('seam') === 'cut' ? 'cut' : 'grow', band: 120, prevW: null, slots: [null, null],
@@ -337,7 +340,7 @@ async function decodeFar(blob, gmax) {
 function setFar(far) {
   if (S.far && S.far.tex) comp.gl.deleteTexture(S.far.tex);
   S.far = far ? { ...far, tex: comp.newFar(far.w, far.h, far.fg) } : null;
-  painting.far = S.far;
+  painting.setFar(S.far); S.pwStale = true;
 }
 function farAt(x, y) {                           // CPU copy, for the feet; without a map, lower = nearer
   if (!S.far) return 1 - y;
@@ -893,7 +896,7 @@ async function loadScene(i) {
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
     removeImageWorlds();
     stopPrepare();
-    S.scene = i;
+    S.scene = i; S.upload = null;
     S.unsaved = null;
     resetPaint();
     S.layers = false; S.layer = -1;
@@ -925,14 +928,22 @@ async function useVideoFile(file) {
   stopPrepare();
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null;
+  S.unsaved = null; S.upload = null;
   resetPaint();
   try {
-    await useSource('clip', { src: URL.createObjectURL(file), file });
+    const [id] = await Promise.all([fileId(file).catch(() => null), useSource('clip', { src: URL.createObjectURL(file), file })]);
     if (g !== sceneGen) return;
     setFar(null);
-    if (editor) { editor.sceneLoaded(); prepareObjects(file, { plate: true, key: `file:${file.name}:${file.size}:${file.lastModified}` }); }
-    else toast('Capturing the empty scene…', 4000);
+    // (picked from Recent videos: say so when it is another video)
+    const want = S.expectUpload; S.expectUpload = null;
+    if (id) {
+      S.upload = { id, name: file.name };
+      remember({ id, name: file.name, duration: isFinite(S.video.duration) ? S.video.duration : null });
+    }
+    if (editor) {
+      editor.sceneLoaded(); prepareObjects(file, { plate: true, key: id ? `upload:${id}` : null });
+      if (want && id && want.id !== id) toast('Not the video you picked.', 4000);   // (after sceneLoaded's own)
+    } else toast('Capturing the empty scene…', 4000);
   } catch (e) {
     toast(`Can’t play ${file.name}. Try an MP4.`, 6000);
     log(`video file: ${e}`);
@@ -948,7 +959,7 @@ let prepJob = null;
 function prepareObjects(file, { plate = false, key = null } = {}) {
   if (!editor || !comp || !file) return null;
   if (prepJob) prepJob.abort();
-  const job = prepJob = new AbortController(), { signal } = job;
+  const job = prepJob = new AbortController(), { signal } = job, upload = S.upload;
   S.objs = null; S.object = null; S.tracks = [];
   const set = (f, step) => { if (prepJob === job) { S.objPrep = { f, step }; editor.objectsChanged(); } };
   set(0, plate ? 'scene' : 'objects');
@@ -968,7 +979,11 @@ function prepareObjects(file, { plate = false, key = null } = {}) {
         }
         if (!img || signal.aborted) return;
         S.capture = null;                           // the whole clip's empty scene replaces the live one
-        setPlate(pw === w ? img : toImageData(await createImageBitmap(img), w, h));
+        const full = pw === w ? img : toImageData(await createImageBitmap(img), w, h);
+        if (signal.aborted) return;                 // (another clip was opened meanwhile)
+        setPlate(full);
+        if (key && S.plateData) findDepth(key, S.plateData);
+        if (upload && S.plateData) { try { remember({ id: upload.id, thumb: thumbOf(S.plateData) }); } catch { /* no thumbnail */ } }
       }
       if (!S.plateData) return;
       let tracked = false;
@@ -994,7 +1009,43 @@ function prepareObjects(file, { plate = false, key = null } = {}) {
   })();
   return S.objPrepPromise;
 }
-function stopPrepare() { if (prepJob) prepJob.abort(); prepJob = null; S.objs = null; S.objPrep = null; S.object = null; }
+function stopPrepare() {
+  if (prepJob) prepJob.abort();
+  if (depthJob) depthJob.abort();
+  prepJob = depthJob = null; S.objs = null; S.objPrep = null; S.object = null; S.farPrep = null;
+}
+
+// Your own video's depth (depth.js), from its empty scene, alongside the objects: kept per clip like the
+// pass. Until it lands, depth shapes use "higher is farther"; they are redrawn with it when it does.
+let depthJob = null;
+function findDepth(key, img) {
+  if (depthJob) depthJob.abort();
+  const job = depthJob = new AbortController(), g = sceneGen, w = canvas.width, h = canvas.height;
+  const live = () => depthJob === job && g === sceneGen;
+  const set = (f) => { if (live()) { S.farPrep = f == null ? null : { f }; if (editor) editor.depthChanged(); } };
+  set(0);
+  (async () => {
+    try {
+      const fw = Math.max(1, Math.floor(w / 2)), fh = Math.max(1, Math.floor(h / 2));
+      const c = await loadPass(`far:${key}`);
+      let far = c && c.w === fw && c.h === fh ? { w: fw, h: fh, f: new Float32Array(c.f), fg: new Float32Array(c.fg) } : null;
+      if (!far) {
+        const { estimateFar } = await import('./depth.js');
+        if (!live()) return;
+        far = await estimateFar(img, w, h, { signal: job.signal, log, onProgress: set });
+        if (live()) savePass(`far:${key}`, { w: far.w, h: far.h, f: far.f, fg: far.fg });
+      }
+      while (S.exporting && live()) await new Promise((r) => setTimeout(r, 300));   // not mid-export
+      if (!live()) return;
+      setFar(far);
+      log(`depth: ${far.w}x${far.h}`);
+    } catch (e) {
+      if (live()) log(`depth: ${e.message || e}`);           // no model here: lower stays nearer
+    } finally {
+      if (depthJob === job) { depthJob = null; S.farPrep = null; if (editor) editor.depthChanged(); }
+    }
+  })();
+}
 
 // ------------------------------------------------------------------ local server: generated worlds
 async function checkServer() {
@@ -1397,7 +1448,7 @@ function toggleHelp(show) { const h = $('help'); if (h) h.hidden = show === unde
 function switchSource() {
   if (!CFG.camera) { toast('The live camera runs in the local kiosk (see README)'); return; }
   if (exportBusy()) return;
-  sceneGen++; S.scene = -1;
+  sceneGen++; S.scene = -1; S.upload = null;
   useSource(S.source === 'camera' ? 'clip' : 'camera').then(renderControls);
 }
 
@@ -1692,6 +1743,7 @@ window.__portal = {
   paintAt: (x, y) => painting.top(x, y).v,                 // how much paint, of any world
   paintWorldAt: (x, y) => painting.top(x, y).world,        // which world (-1: none)
   paintedWorlds: () => painting.worlds(),
+  strokes: () => painting.save(),
   // Export frames [start, end) seconds without saving; probeExport reads the file back (frames, duration, size)
   exportClip: (opts = {}) => exportClip({ save: false, ...opts }),
   probeExport: () => (S.lastExport ? probeVideo(S.lastExport.blob) : null),
