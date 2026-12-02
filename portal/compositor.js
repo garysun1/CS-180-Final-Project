@@ -45,6 +45,7 @@ uniform ivec2 uAffN, uAffNPrev;
 uniform vec2 uP0, uN, uLens;
 uniform vec3 uPortal;
 uniform vec4 uGlitchBox;
+uniform vec4 uRipple;                                    // a crossing's ring on the floor: centre px, radius px, strength
 uniform float uSquash, uLensR, uGlitch, uSeed, uFlash, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
 uniform float uHasFar, uTau, uWave, uWaveOn, uBurst, uBurstEdge;
 uniform float uBand, uLadN, uLadBase, uPrevN, uPrevBase, uForceRung, uBurstC;
@@ -512,6 +513,10 @@ vec3 compose(vec2 uv) {
   vec3 c = mix(F, clamp(rs, 0.0, 1.0), uLayer > 0.5 ? 1.0 : w);
   gW = w;
   c = 1.0 - (1.0 - c) * (1.0 - seamGlow(px, a, uv, grow));
+  if (uRipple.w > 0.0) {                                  // two rings spread from the crosser's feet, flat on the floor
+    float t = (uRipple.z - length((px - uRipple.xy) * vec2(1.0, 1.0 / 0.38))) / (2.5 * uS), t2 = t - 9.0;
+    c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.96, 0.88) * (exp(-t * t) + 0.5 * exp(-t2 * t2)) * uRipple.w * (1.0 - a));
+  }
   if (box && a < 0.5) {                                   // ink outline; misregistered edges right after a switch
     if (edgeAt(uv) > 0.5) c = vec3(0.07, 0.06, 0.08);
     if (uBurstEdge > 0.5) {
@@ -803,6 +808,8 @@ export class Compositor {
     gl.uniform3f(this._u('uPortal'), p.portal[0], p.portal[1], p.portal[2]);
     const box = p.burstBox || [0, 0, 0, 0];
     gl.uniform4f(this._u('uGlitchBox'), box[0], box[1], box[2], box[3]);
+    const rp = p.ripple || [0, 0, 0, 0];
+    gl.uniform4f(this._u('uRipple'), rp[0], rp[1], rp[2], rp[3]);
     f('uSquash', p.squash); f('uLensR', p.lensR); f('uGlitch', p.glitch); f('uSeed', p.seed);
     f('uFlash', p.flash); f('uMirror', p.mirror ? 1 : 0); f('uDebug', p.debug ? 1 : 0);
     f('uHasPlate', p.hasPlate ? 1 : 0); f('uDiff', p.diff ? 1 : 0); f('uGain', p.gain);

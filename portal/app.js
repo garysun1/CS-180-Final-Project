@@ -576,7 +576,15 @@ function analysePeople() {
     const kw = fl ? 0.7 : 0.35;                  // a flood's front moves fast and one way: follow it closely
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
     t.cnt = b.cnt; t.frac = b.cnt / (GW * GH); t.box = b.box; t.hw = b.hw; t.fx = b.fx; t.fy = b.fy;
-    if (world !== -1) t.world = world;             // (stepping off the paint, they keep the last one, fading out)
+    if (t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world) {
+      // from one world straight into another: a crossing too, once the new one holds for two looks (the
+      // edge between two masks jitters)
+      t.pendN = t.pend === world ? t.pendN + 1 : 1; t.pend = world;
+      if (t.pendN >= 2) { t.world = world; t.pend = null; if (best) onCrossing(t); }
+    } else {
+      t.pend = null;
+      if (world !== -1) t.world = world;           // (stepping off the paint, they keep the last one, fading out)
+    }
     if (!t.inside && t.w > 0.7 && best) onCrossing(t);
     if (t.w > 0.7) t.inside = true; else if (t.w < 0.3) t.inside = false;
     b.w = t.w; b.u = t.u; b.world = t.world; next.push(t);
@@ -618,6 +626,8 @@ function uploadPW(blobs, value) {
 }
 function onCrossing(t) {
   const now = clock();
+  // a ring ripples out on the floor of the world they stepped into, from their feet
+  if (!S.layers && !REDUCED) S.ripple = { x: t.fx, y: t.fy, key: S.mode === 5 && t.world != null && t.world !== -1 ? t.world : null, t0: now };
   if (editor && S.source === 'clip') {            // where in the clip people cross (the editor's timeline marks them)
     const at = frameTime(), log = (S.crossLog ||= []), into = t.world != null && t.world !== -1 ? keyWorld(t.world) : S.world;
     if (!log.some((c) => Math.abs(c.t - at) < 0.6)) { log.push({ t: at, world: into }); if (editor) editor.renderCrossings(); }
@@ -1387,7 +1397,7 @@ function render(now, over = {}) {
     farTex: S.far && S.far.tex, tau: S.tau,
     waveOn: wave != null, wave, prevKind: S.wave && S.wave.prevKind, prevTex: S.wave && S.wave.prevTex,
     burst: !!bs, burstBox: bs && bs.box, burstPer: bs ? bs.per : -1, burstEdge: bs && bs.edge,
-    paintTex: paintTex.get(S.world) || null,
+    paintTex: paintTex.get(S.world) || null, ripple: rippleAt(now, W, H),
   };
   // Paint: the people standing in the current world (drawPainted uploads each painted world's own)
   if (S.mode === 5 && !fl) uploadPW(lastBlobs, (b) => (b.world === S.world ? (grow ? b.u : b.w) : 0));
@@ -1422,6 +1432,12 @@ function render(now, over = {}) {
 // Paint: one pass per painted world, each laid over the last by its own mask (the masks never overlap, so
 // the order only matters at soft edges); the first pass also draws the camera frame everywhere else.
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
+const RIPPLE_MS = 900;
+function rippleAt(now, W, H) {
+  const rp = S.ripple, e = rp ? (now - rp.t0) / RIPPLE_MS : 1;
+  if (e >= 1) { S.ripple = null; return null; }
+  return [rp.x * W, rp.y * H, 0.3 * W * Math.sqrt(e), Math.pow(1 - e, 1.5)];
+}
 function drawPainted(p, bs, grow) {
   const painted = painting.worlds(), pk = peopleKey();   // pk: the key everyone walking wears (Select)
   const ws = [...new Set([...painted, ...(pk != null ? [pk] : [])])];
@@ -1433,7 +1449,8 @@ function drawPainted(p, bs, grow) {
     comp.draw({ ...p, seam: g, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
                 flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
-                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp, ...extra });
+                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp,
+                ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...extra });
     n++;
   };
   for (const k of ws) {
