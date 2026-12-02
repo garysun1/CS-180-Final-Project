@@ -284,7 +284,8 @@ vec3 matched(vec3 F, vec2 uv) {
   vec3 Wb = 0.25 * (texture(uWorld, uv + vec2(d.x, 0.0)).rgb + texture(uWorld, uv - vec2(d.x, 0.0)).rgb
                   + texture(uWorld, uv + vec2(0.0, d.y)).rgb + texture(uWorld, uv - vec2(0.0, d.y)).rgb);
   float y = clamp((luma(F) - 0.03) / 0.6, 0.0, 1.0);
-  return clamp(rampAt(0.08 + 0.88 * y) + 1.5 * (W - Wb), 0.0, 1.0);
+  // (shaded by their own light and dark too, so a face, a coat and legs stay apart where the palette is one hue)
+  return clamp(rampAt(0.08 + 0.88 * y) * (0.55 + 0.9 * y) + 1.5 * (W - Wb), 0.0, 1.0);
 }
 vec3 person(int k, vec3 c, vec2 uv, vec4 A0, vec4 A1, vec4 A2) {
   if (k < 0) return c;
@@ -492,8 +493,11 @@ vec3 compose(vec2 uv) {
     float core = min(min(maskAt(uv + vec2(e.x, 0.0)), maskAt(uv - vec2(e.x, 0.0))), min(maskAt(uv + vec2(0.0, e.y)), maskAt(uv - vec2(0.0, e.y))));
     float d = length(F - B * (luma(F) + 0.02) / (luma(B) + 0.02)) + 0.25 * abs(luma(F) - luma(B));
     float m = smoothstep(0.45, 0.85, a) * texture(uPW, uv).r * max(step(0.5, core) * smoothstep(0.05, 0.1, d), smoothstep(0.08, 0.14, d));
-    gW = m;
-    return mix(F, clamp(P, 0.0, 1.0), uLayer > 0.5 ? 1.0 : m);
+    // a thin ink outline just outside them, so a figure in the world's colours stands out from that world
+    float ink = (1.0 - m) * edgeAt(uv) * step(0.5, texture(uPW, uv).r);
+    gW = max(m, ink);
+    vec3 col = ink > 0.5 ? vec3(0.06, 0.05, 0.08) : clamp(P, 0.0, 1.0);
+    return mix(F, col, uLayer > 0.5 ? 1.0 : gW);
   }
   float w;
   if (grow) {

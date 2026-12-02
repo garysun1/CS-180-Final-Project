@@ -1437,6 +1437,12 @@ function drawPainted(p, bs, grow) {
     if (painted.includes(k)) {
       uploadPW(lastBlobs, (b) => (b.world === k && pk == null ? (g ? b.u : b.w) : 0));
       pass(k, {});
+      // the editor: people who stepped into this mask take its world's colours (unless it keeps them as filmed)
+      const r = regionOf(k);
+      if (r && r.dress !== false && pk == null && lastBlobs.some((b) => b.world === k && b.w > 0.05)) {
+        uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) : 0));
+        pass(k, { paintTex: null, match: true });
+      }
     }
     if (k === pk) {                                 // the people, alone, wearing this key's world
       uploadPW(lastBlobs, () => 1);

@@ -504,6 +504,18 @@ export function createEditor(app) {
       seg.append(b);
     }
     kids.push(field('Transition', seg, null));
+    if (!r.people) {                                 // who steps in takes the world's colours, or stays as filmed
+      const ps = el('div', { className: 'seg', role: 'group' });
+      ps.setAttribute('aria-label', 'People who step in');
+      for (const [v, label, tip] of [[true, 'Its colours', 'People who step in take on the world\'s colours'],
+                                     [false, 'As filmed', 'People who step in stay as filmed, only lit by the world']]) {
+        const b = el('button', { type: 'button', textContent: label, title: tip });
+        b.setAttribute('aria-pressed', String((r.dress !== false) === v));
+        b.addEventListener('click', () => { if ((r.dress !== false) !== v) setRegion({ dress: v }); });
+        ps.append(b);
+      }
+      kids.push(field('People', ps, null));
+    }
     if (r.grow) {
       const pct = (v) => `${Math.round(100 * (v - EDGE.min) / (EDGE.max - EDGE.min))}%`;
       const out = el('output', { className: 'num', textContent: pct(r.soft) });
