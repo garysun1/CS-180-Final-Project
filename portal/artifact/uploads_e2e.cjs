@@ -6,6 +6,7 @@
 // redrawn with it; masks and depth come back when the same video (also renamed) is opened again, from
 // Recent videos, without the depth or objects running again; a different video picked there starts fresh.
 const { chromium } = require('playwright');
+const SLOW = +(process.env.E2E_SLOW || 1);   // (waits scale on a slow machine: software WebGL, a busy CPU)
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -30,7 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const P = (fn, arg) => page.evaluate(fn, arg);
   const report = {};
   await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0 && window.__portal.state.far, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0 && window.__portal.state.far, null, { timeout: 120000 * SLOW });
   // the offline map of the built-in Plaza (same clip, same frame size)
   await P(() => { const F = window.__portal.state.far; window.__ref = { w: F.w, h: F.h, f: Float32Array.from(F.f) }; });
   // watch the toasts (again after a reload)
@@ -49,7 +50,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   // ---- 1. upload, paint a Depth shape while the depth is still being found
   let t0 = Date.now();
   await page.setInputFiles('#video-file', CLIP);
-  await page.waitForFunction(() => { const S = window.__portal.state; return S.upload && S.farPrep; }, null, { timeout: 240000, polling: 100 });
+  await page.waitForFunction(() => { const S = window.__portal.state; return S.upload && S.farPrep; }, null, { timeout: 240000 * SLOW, polling: 100 });
   await P(() => window.__portal.editor.setTool('brush'));
   await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Depth'); b.click(); });
   // click where the depth and "higher is farther" disagree most, so the redraw shows
@@ -107,12 +108,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(cmp.mae < 0.06 && cmp.r > 0.95 && cmp.side > 0.93, `depth matches the offline Plaza map (mean diff ${cmp.mae?.toFixed(3)}, r ${cmp.r?.toFixed(3)}, ${(100 * cmp.side).toFixed(1)}% on the same side of 0.45)`);
   check(await P(() => document.getElementById('scene-name').textContent) === 'plaza.mp4', 'the top bar names the video');
   await page.screenshot({ path: path.join(out, 'upload-depth.png') });
-  await page.waitForFunction(() => document.getElementById('save-state').textContent === 'Saved', null, { timeout: 10000 });
+  await page.waitForFunction(() => document.getElementById('save-state').textContent === 'Saved', null, { timeout: 10000 * SLOW });
   const regions = await P(() => window.__portal.state.regions.length);
 
   // ---- 2. reload: Recent videos lists it with a thumbnail; picking it and giving the same file restores
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 * SLOW });
   await watchToasts();
   await page.click('#scene-btn');
   const menu = await P(() => [...document.querySelectorAll('.menu button.recent')].map((b) => ({ name: b.querySelector('.name').textContent, thumb: !!b.querySelector('img'), len: b.querySelector('.len').textContent })));
@@ -125,7 +126,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.menu button.recent')]);
   t0 = Date.now();
   await chooser.setFiles(renamed);
-  await page.waitForFunction(() => window.__portal.state.upload, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__portal.state.upload, null, { timeout: 60000 * SLOW });
   const sawPrep = await P(() => !!window.__portal.state.farPrep);
   await ready(240000);
   report.againSecs = (Date.now() - t0) / 1000;
@@ -141,7 +142,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('#scene-btn');
   [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.menu button.recent')]);
   await chooser.setFiles(OTHER);
-  await page.waitForFunction(() => window.__portal.state.upload && window.__portal.state.upload.name === 'crowd.mp4', null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__portal.state.upload && window.__portal.state.upload.name === 'crowd.mp4', null, { timeout: 60000 * SLOW });
   await sleep(500);
   const fresh = await P(() => ({ regions: window.__portal.state.regions.length, toasts: window.__toasts.slice(-5) }));
   check(fresh.regions === 0 && fresh.toasts.some((t) => /not the video you picked/i.test(t)), `another video starts fresh and says so (${JSON.stringify(fresh.toasts)})`);

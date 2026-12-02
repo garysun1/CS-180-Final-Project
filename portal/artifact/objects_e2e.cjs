@@ -8,6 +8,7 @@
 // (an Own world object is in its world in the exported frames). With UPLOAD: your own video gets its empty
 // scene from the whole clip and its objects.
 const { chromium } = require('playwright');
+const SLOW = +(process.env.E2E_SLOW || 1);   // (waits scale on a slow machine: software WebGL, a busy CPU)
 const fs = require('fs');
 const path = require('path');
 const [url, out, upload] = process.argv.slice(2);
@@ -27,7 +28,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   page.on('console', (m) => { if (/\[portal\]/.test(m.text())) logs.push(m.text()); });
   await page.goto(url, { waitUntil: 'load' });
   const P = (fn, arg) => page.evaluate(fn, arg);
-  const waitObjects = async (scene, ms = 240000) => {
+  const waitObjects = async (scene, ms = 240000 * SLOW) => {
     const t0 = Date.now();
     await page.waitForFunction((sc) => { const S = window.__portal && window.__portal.state; return !!(S && S.scene === sc && ((S.objs && !S.objPrep) || (S.objPrep && S.objPrep.error))); }, scene, { timeout: ms });
     return (Date.now() - t0) / 1000;
@@ -35,9 +36,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const report = {};
   for (const [scene, name] of [[0, 'plaza'], [1, 'crowd'], [2, 'street']]) {
     if (scene) await P((i) => window.__portal.loadScene(i), scene);
-    else await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 });
+    else await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 * SLOW });
     // while the detector names them, the list waits (no "Object N" rows that then get renamed)
-    const naming = await page.waitForFunction((sc) => { const S = window.__portal.state; return S.scene === sc && S.objs && S.objPrep && S.objPrep.step === 'names'; }, scene, { timeout: 240000 })
+    const naming = await page.waitForFunction((sc) => { const S = window.__portal.state; return S.scene === sc && S.objs && S.objPrep && S.objPrep.step === 'names'; }, scene, { timeout: 240000 * SLOW })
       .then(() => P(() => ({ rows: document.querySelectorAll('#obj-list .row').length, text: document.getElementById('obj-list').textContent })), () => null);
     if (naming) check(naming.rows === 0 && /^Naming objects/.test(naming.text), `${name}: the list waits while objects are named (${naming.text})`);
     const secs = await waitObjects(scene);
@@ -127,7 +128,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(800);
   await P(() => window.__portal.holdFrame(false));
   await page.reload({ waitUntil: 'load' });
-  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 * SLOW });
   await P(() => window.__portal.loadScene(2));
   await waitObjects(2);
   const back = await P((id) => window.__portal.state.objSet.get(id), best.id);
