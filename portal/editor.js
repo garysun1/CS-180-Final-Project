@@ -571,8 +571,8 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- objects
   const BEHAVIOURS = [['cross', 'Crosses', 'Takes the world it’s in.'], ['real', 'Real', 'Never changes.'],
                       ['world', 'Own world', 'Carries one world everywhere.']];
-  const CROSS_AT = [['bottom', 'Bottom', 'For things on the ground.'],
-                    ['center', 'Center', 'For things in the air.']];
+  const CROSS_AT = [['bottom', 'Bottom', 'Changes when its base enters a mask.'],
+                    ['center', 'Center', 'Changes when its middle enters a mask.']];
   let hoverObj = null, pendingObjs = null, objRenaming = null, renameText = null;   // (the text typed so far)
   const objSig = (P) => `${P.objects.length}:${P.objects.slice(0, 8).map((o) => `${o.id}@${o.first.toFixed(2)}`).join(',')}`;
   const objOf = (id) => (S.objs && S.objs.byId.get(id)) || null;
