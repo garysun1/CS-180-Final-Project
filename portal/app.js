@@ -1077,6 +1077,7 @@ async function useVideoFile(file) {
   if (exportBusy()) return;
   sceneGen++;
   removeImageWorlds();
+  S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
   S.unsaved = null;
@@ -1729,7 +1730,8 @@ async function start() {
 // The editor (the hosted page): its panel, timeline and keys drive the functions above.
 const editor = CFG.editor ? createEditor({
   S, CFG, painting, canvas, toast, log, regionOf, keyWorld,
-  displayName: (i) => displayName(S.worlds[i]), groupOf: (i) => groupOf(S.worlds[i]), visualOrder,
+  // (a mask can briefly point past the worlds while a new source replaces them: no name then)
+  displayName: (i) => (S.worlds[i] ? displayName(S.worlds[i]) : ''), groupOf: (i) => (S.worlds[i] ? groupOf(S.worlds[i]) : 'filter'), visualOrder,
   setWorld, setBrush, paintShape, selectObject, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
