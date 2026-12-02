@@ -569,7 +569,7 @@ export function createEditor(app) {
   }
 
   // ---------------------------------------------------------------- objects
-  const BEHAVIOURS = [['cross', 'Crosses', 'Takes the world it’s in.'], ['real', 'Real', 'Never changes.'],
+  const BEHAVIOURS = [['cross', 'Default', 'Crosses into each world it enters.'], ['real', 'Real', 'Never changes.'],
                       ['world', 'Own world', 'Carries one world everywhere.']];
   const CROSS_AT = [['bottom', 'Bottom', 'Changes when its base enters a mask.'],
                     ['center', 'Center', 'Changes when its middle enters a mask.']];
@@ -618,7 +618,7 @@ export function createEditor(app) {
       const sw = el('i', { className: 'dot' }); sw.style.background = colourOf(o.world);
       return el('span', { className: 's' }, [sw, el('span', { textContent: app.displayName(o.world) })]);
     }
-    return el('span', { className: 's', textContent: 'Crosses' });
+    return el('span', { className: 's', textContent: 'Default' });
   }
   function objProps(o) {
     const cur = { mode: 'cross', at: 'bottom', ...(S.objSet.get(o.id) || {}) }, kids = [];

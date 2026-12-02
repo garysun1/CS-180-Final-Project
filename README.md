@@ -10,7 +10,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ![The interface: three worlds painted on the filmed plaza: a neon building, a Van Gogh path and a snowy lawn](docs/media/interface.jpg)
 
-The hosted page is an editor: pick a scene, paint **masks** on the clip with the brush or a shape (a line, a ring on the ground, a lens, a depth, the whole frame), and give each mask a **world** and a transition (Cut or Morph). Whoever walks into a mask changes into its world as a whole. Anything that moves (people, cars) is found and named once per clip; under **Select**, each object can cross, stay real, or carry its own world. **Export video** saves the result (MP4, or WebM where the browser lacks H.264). The live-camera kiosk keeps its own line, ring, lens and flood.
+The hosted page is an editor: pick a scene, paint **masks** on the clip with the brush or a shape (a line, a ring on the ground, a lens, a depth, the whole frame), and give each mask a **world** and a transition (Cut or Morph). Whoever walks into a mask changes into its world as a whole. Anything that moves (people, cars) is found and named once per clip; under **Select**, each object crosses into the worlds it enters (the default), stays real, or carries its own world. **Export video** saves the result (MP4, or WebM where the browser lacks H.264). The live-camera kiosk keeps its own line, ring, lens and flood.
 
 ## How it works
 

@@ -94,7 +94,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const inner = [best.box[0] + 0.25 * (best.box[2] - best.box[0]), best.box[1] + 0.25 * (best.box[3] - best.box[1]),
                  best.box[2] - 0.25 * (best.box[2] - best.box[0]), best.box[3] - 0.25 * (best.box[3] - best.box[1])];
   const diff = () => P((b) => { window.__portal.reanalyse(2); window.__portal.renderNow(); return window.__portal.compareBox(b[0], b[2], b[1], b[3]); }, inner);
-  // paint the whole frame in a world (Fill frame), then: Crosses changes the object; Real keeps it the camera's
+  // paint the whole frame in a world (Fill frame), then: Default changes the object; Real keeps it the camera's
   await P(() => { const ed = window.__portal.editor; ed.useWorld(window.__portal.visualOrder()[0]); });
   await P(() => window.__portal.state && null);
   await page.keyboard.press('b');
