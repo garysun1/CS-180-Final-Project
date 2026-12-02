@@ -134,7 +134,8 @@
     <select id="scene"><option>Plaza</option></select>
     <div class="seg" role="group" aria-label="Rule">
       <button type="button" data-mode="0" aria-pressed="true">Line</button>
-      <button type="button" data-mode="5" aria-pressed="false" title="Paint where the world shows (P)">Paint</button>
+      <button type="button" data-mode="5" data-tool="brush" aria-pressed="false" title="Paint where the world shows (P)">Paint</button>
+      <button type="button" data-mode="5" data-tool="select" aria-pressed="false" title="Click an object (the sky, a building, a car, a person) to give it the world (K)">Select</button>
       <button type="button" data-mode="1" aria-pressed="false">Portal</button>
       <button type="button" data-mode="2" aria-pressed="false">Lens</button>
       <button type="button" data-mode="4" aria-pressed="false">Depth</button>
@@ -193,6 +194,9 @@
       <dt><kbd>G</kbd> <kbd>X</kbd></dt><dd>glitch the whole frame; turn off the glitch that hits whoever crosses</dd>
       <dt><kbd>[</kbd> <kbd>]</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>tilt or move the line</dd>
       <dt><kbd>S</kbd> <kbd>F</kbd> <kbd>D</kbd></dt><dd>sound, full screen, debug view (mask and timings)</dd>
+      <dt>Select <kbd>K</kbd></dt><dd>point at an object (the sky, a building, a parked car, a person walking by) and click
+        to give it the current world; click again to take it back. Objects of the empty scene are found once by a
+        segmentation model; people and cars are followed as they move, and wear the world.</dd>
       <dt>Export <kbd>V</kbd></dt><dd>save what you see as a video: the clip from its start, every frame drawn once.
         Press again to stop.</dd>
       <dt>Your video</dt><dd>use a clip from a fixed camera. The empty scene is the per-pixel median of its first frames, so

@@ -46,6 +46,18 @@ export class PaintMask {
     for (let k = 1; k <= n; k++) this.dab(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, r, erase);
   }
 
+  // A whole region at once (Select): `region` is a canvas the size of the frame, opaque where the region is;
+  // painted white (or black, erasing) with a 1-px soft edge.
+  fill(region, erase = false) {
+    if (!this.w) return;
+    const c = this.ctx;
+    c.save(); c.filter = 'blur(1px)';
+    c.drawImage(erase ? region.black : region.white, 0, 0, this.w, this.h);
+    c.restore();
+    this.dirty = true;
+    if (!erase) this.empty = false;
+  }
+
   // The painted value (0 .. 1) at (x, y) in frame fractions: how far a person standing there is in.
   at(x, y) {
     if (!this.w) return 0;
@@ -64,12 +76,13 @@ export class PaintMask {
 
 // Painting: several worlds at once, one PaintMask per world, the latest paint on top.
 // A stroke paints its world in and erases the same dabs from every other world, so the masks never
-// overlap; the eraser erases from all of them. Every stroke is kept (world, radius, points), so undo
-// clears the masks and paints the strokes again, all but the last.
+// overlap; the eraser erases from all of them. A region (an object picked with Select) works the same
+// way, all at once. Every stroke and region is kept, so undo clears the masks and paints them again, all
+// but the last.
 export class Painting {
   constructor() {
     this.masks = new Map();            // world index -> PaintMask, in the order first painted
-    this.strokes = [];                 // {world, r, erase, pts} or {clear: true}
+    this.strokes = [];                 // {world, r, erase, pts}, {world, region, erase} or {clear: true}
     this.cur = null;
     this.w = 0; this.h = 0;
   }
@@ -108,6 +121,18 @@ export class Painting {
     for (const [k, m] of this.masks) if (!m.empty && (s.erase || k !== s.world)) m.stroke(x0, y0, x1, y1, s.r, true);
   }
 
+  // A region in one go: into its world (out of every other), or erased from all of them.
+  fill(world, region, erase = false) {
+    const s = { world, region, erase };
+    this.strokes.push(s); this.cur = null;
+    this._region(s);
+    for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();
+  }
+  _region(s) {
+    if (!s.erase) this.mask(s.world).fill(s.region, false);
+    for (const [k, m] of this.masks) if (!m.empty && (s.erase || k !== s.world)) m.fill(s.region, true);
+  }
+
   clear() { this.strokes.push({ clear: true }); for (const m of this.masks.values()) m.clear(); }
 
   // Take back the last stroke (or Clear). Returns false when there is nothing to undo.
@@ -117,6 +142,7 @@ export class Painting {
     for (const m of this.masks.values()) m.clear();
     for (const s of this.strokes) {
       if (s.clear) { for (const m of this.masks.values()) m.clear(); continue; }
+      if (s.region) { this._region(s); continue; }
       s.pts.forEach(([x, y], i) => { const [x0, y0] = s.pts[Math.max(0, i - 1)]; this._segment(s, x0, y0, x, y); });
     }
     for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();

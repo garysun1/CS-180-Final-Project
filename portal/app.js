@@ -63,6 +63,10 @@ const S = {
   flood: null, floods: 0, floodUsed: false, floodHinted: false,
   // the brush: radius in px at 768 wide, erasing or not, and where the pointer is (for its outline)
   brush: { r: 36, erase: false, at: null },
+  // Paint's two tools: 'brush' (paint by hand) or 'select' (click an object to give it the world).
+  // objects: the empty scene's objects (crossover.objects) {w, h, ids, names}; picked: a moving person or
+  // car's track id -> the world it was given; hover: what Select points at
+  tool: 'brush', objects: null, picked: new Map(), hover: null,
 };
 const painting = new Painting();
 const paintTex = new Map();                  // world index -> its mask's GPU texture
@@ -425,6 +429,7 @@ function floodAt(fl, x, y) {
 // In Paint, world is the painted world under their feet (-1: none); otherwise the current world.
 function personRule(b, fl) {
   const fy = Math.min(0.999, b.fy), [x, y] = S.mode === 2 ? [b.cx, b.cy] : [b.fx, fy];
+  if (S.mode === 5 && b.id != null && S.picked.has(b.id)) return { w: 1, u: 1, world: S.picked.get(b.id) };   // Select
   if (S.mode === 5) {
     const t = painting.top(x, y);
     return { w: Math.min(1, Math.max(0, (t.v - 0.5) / 0.06 + 0.5)), u: t.v, world: t.world };
@@ -512,7 +517,6 @@ function analysePeople() {
   for (const t of prev) t.used = false;
   let massIn = 0, mass = 0;
   for (const b of blobs) {
-    const { w: raw, u: rawU, world } = personRule(b, fl);
     // match the nearest track; the reach grows with the time since it was seen (a slow device analyses
     // fewer frames, and a walker covers about 0.15 of the frame per second)
     let best = null, bd = Infinity;
@@ -521,7 +525,10 @@ function analysePeople() {
       const d = Math.hypot(t.cx - b.cx, t.cy - b.cy), reach = 0.08 + 0.25 * Math.min(1, (now - t.seen) / 1000);
       if (d < reach && d < bd) { best = t; bd = d; }
     }
+    b.id = best ? best.id : null;
+    const { w: raw, u: rawU, world } = personRule(b, fl);
     const t = best || { id: ++S.trackId, w: raw, u: rawU, inside: raw > 0.5, lastBurst: 0 };
+    b.id = t.id;
     t.used = true; t.seen = now;
     const kw = fl ? 0.7 : 0.35;                  // a flood's front moves fast and one way: follow it closely
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
@@ -699,10 +706,13 @@ function setSeam(s, quiet = false) {
 const MODE_TIPS = {
   4: 'Rule: depth. Tap or drag to choose how far the other world begins.',
   5: 'Paint where the world shows. Right-drag or the eraser paints reality back; scroll sizes the brush.',
+  select: 'Select: point at the sky, a building, a car or a person, and click to give it the world. Click again to take it back.',
 };
-function setMode(m, quiet = false) {
-  S.mode = m; S.tracks = []; S.burst = null; S.pwStale = true;
-  if (!quiet) toast(MODE_TIPS[m] || `Rule: ${MODES[m]}`, m === 5 ? 4500 : 2600);
+function setMode(m, quiet = false, tool = m === 5 ? S.tool : undefined) {
+  if (tool) S.tool = tool;
+  S.mode = m; S.tracks = []; S.burst = null; S.pwStale = true; S.hover = null;
+  const tip = m === 5 && S.tool === 'select' ? MODE_TIPS.select : MODE_TIPS[m];
+  if (!quiet) toast(tip || `Rule: ${MODES[m]}`, m === 5 ? 4500 : 2600);
   renderControls();
 }
 // ------------------------------------------------------------------ the paint brush (paint.js)
@@ -721,14 +731,73 @@ function beginStroke(x, y, erase, r = S.brush.r) {
 function strokeTo(x, y) { painting.to(x, y); S.pwStale = true; }
 function endStroke() { painting.end(); S.pwStale = true; renderControls(); }
 function clearPaint(quiet = false) {
-  painting.clear(); S.pwStale = true; renderControls();
+  painting.clear(); S.picked.clear(); S.pwStale = true; renderControls();
   if (!quiet) toast('Paint cleared (undo brings it back)');
 }
 function undoPaint() {
   const ok = painting.undo(); S.pwStale = true; renderControls();
   toast(ok ? 'Undone' : 'Nothing to undo', 1000);
 }
-function resetPaint() { painting.reset(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
+function resetPaint() { painting.reset(); S.picked.clear(); S.hover = null; regions.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
+// ------------------------------------------------------------------ Select: objects (crossover.objects) and moving people
+// An object of the empty scene (the sky, a building, a parked car) is a region of its id map: picking it
+// fills that region in the world's paint, so it works with the brush, undo and Clear. A moving person or
+// car is a blob of the person mask: picking it pins the world to its track, wherever it walks.
+const regions = new Map();                   // object id -> {white, black} canvases (paint.js fill)
+async function loadObjects(blob, names) {
+  const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const c = new OffscreenCanvas(bmp.width, bmp.height), x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0);
+  const d = x.getImageData(0, 0, bmp.width, bmp.height).data, ids = new Uint8Array(bmp.width * bmp.height);
+  for (let i = 0; i < ids.length; i++) ids[i] = d[4 * i];
+  return { w: bmp.width, h: bmp.height, ids, names };
+}
+function regionOf(id) {
+  if (regions.has(id)) return regions.get(id);
+  const o = S.objects, make = (v) => {
+    const c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
+    const x = c.getContext('2d'), img = x.createImageData(o.w, o.h);
+    for (let i = 0; i < o.ids.length; i++) if (o.ids[i] === id) { img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = v; img.data[4 * i + 3] = 255; }
+    x.putImageData(img, 0, 0);
+    return c;
+  };
+  const r = { white: make(255), black: make(0) };
+  regions.set(id, r);
+  return r;
+}
+// What is under (x, y): a moving person or car (its blob, by its box) or else an object of the empty scene
+function pickAt(x, y) {
+  let best = null;
+  for (const b of lastBlobs) {
+    const [x0, y0, x1, y1] = b.box;
+    if (b.id == null || x < x0 - 0.01 || x > x1 + 0.01 || y < y0 - 0.01 || y > y1 + 0.01) continue;
+    if (!best || (x1 - x0) * (y1 - y0) < (best.box[2] - best.box[0]) * (best.box[3] - best.box[1])) best = b;
+  }
+  if (best) return { kind: 'track', id: best.id, name: best.hw < 1 ? 'vehicle' : 'person', box: best.box };
+  const o = S.objects;
+  if (!o) return null;
+  const k = o.ids[Math.min(o.h - 1, Math.floor(y * o.h)) * o.w + Math.min(o.w - 1, Math.floor(x * o.w))];
+  return k ? { kind: 'object', id: k, name: o.names[k] || 'object' } : null;
+}
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Give what is under (x, y) the current world, or take it back if it already has it.
+function selectAt(x, y) {
+  const hit = pickAt(x, y), w = S.world, wn = displayName(S.worlds[w]);
+  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only moving people and cars can be selected', 3000); return null; }
+  let back;
+  if (hit.kind === 'track') {
+    back = S.picked.get(hit.id) === w;
+    if (back) S.picked.delete(hit.id); else S.picked.set(hit.id, w);
+  } else {
+    ensurePainting();
+    const top = painting.top(x, y);
+    back = top.world === w && top.v > 0.5;
+    painting.fill(w, regionOf(hit.id), back);
+  }
+  toast(back ? `${cap(hit.name)}: back to the filmed scene` : `${cap(hit.name)} → ${wn}`, 1800);
+  S.pwStale = true; renderControls();
+  return { ...hit, back };
+}
 function setEraser(on) { S.brush.erase = on; renderControls(); }
 
 // ------------------------------------------------------------------ export (export.js)
@@ -858,15 +927,17 @@ async function loadScene(i) {
   toast(`Loading ${sc.name}…`, 20000);
   try {
     const bitmap = (src) => fetchBlob(src).then((b) => createImageBitmap(b));
-    const [clip, plate, far, ...worlds] = await Promise.all([         // each world: [image, ...its rungs]
+    const [clip, plate, far, objects, ...worlds] = await Promise.all([         // each world: [image, ...its rungs]
       fetchBlob(sc.clip), bitmap(sc.plate),
       sc.far ? fetchBlob(sc.far).then((b) => decodeFar(b, sc.farGmax || 0.02)) : null,
+      sc.objects ? fetchBlob(sc.objects.src).then((b) => loadObjects(b, sc.objects.names)) : null,
       ...sc.worlds.map((w) => Promise.all([bitmap(w.src), ...(w.ladder || []).map((r) => bitmap(r.src))]))]);
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
     removeImageWorlds();
     S.scene = i;
     S.unsaved = null;
     resetPaint();
+    S.objects = objects;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     setFar(far);
@@ -895,6 +966,7 @@ async function useVideoFile(file) {
   movedSince = 0; movedWarned = false;
   S.unsaved = null;
   resetPaint();
+  S.objects = null;
   try {
     await useSource('clip', { src: URL.createObjectURL(file), file });
     setFar(null);
@@ -1047,16 +1119,30 @@ function render(now, over = {}) {
 // the order only matters at soft edges); the first pass also draws the camera frame everywhere else.
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
 function drawPainted(p, bs, grow) {
-  const ws = painting.worlds();
-  if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted: the camera frame
-  ws.forEach((k, i) => {
+  const painted = painting.worlds();
+  const isPicked = (b) => b.id != null && S.picked.has(b.id);
+  const pickedWorlds = [...new Set(lastBlobs.filter(isPicked).map((b) => S.picked.get(b.id)))].filter((k) => S.worlds[k]);
+  const ws = [...new Set([...painted, ...pickedWorlds])];
+  if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
+  let n = 0;
+  const pass = (k, extra) => {
     const w = S.worlds[k], burst = !!bs && !!S.burst && S.burst.world === k;
-    uploadPW(lastBlobs, (b) => (b.world === k ? (grow ? b.u : b.w) : 0));
     comp.draw({ ...p, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
-                field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: i > 0,
-                flash: i ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
-                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1 });
-  });
+                field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
+                flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
+                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ...extra });
+    n++;
+  };
+  for (const k of ws) {
+    if (painted.includes(k)) {
+      uploadPW(lastBlobs, (b) => (b.world === k && !isPicked(b) ? (grow ? b.u : b.w) : 0));
+      pass(k, {});
+    }
+    if (pickedWorlds.includes(k)) {                 // the people picked into this world, alone, wearing it
+      uploadPW(lastBlobs, (b) => (isPicked(b) && b.world === k ? 1 : 0));
+      pass(k, { paintTex: null, match: true });
+    }
+  }
 }
 // the flood's sound follows its growth (0 lets it go); the master gain mutes it like the rest
 let floodLevel = 0, floodShown = 0;
@@ -1134,7 +1220,8 @@ function placeOverlays() {
 // The brush's outline follows the pointer in Paint (dashed while erasing).
 let brushEl = null;
 function placeBrush() {
-  const show = !S.layers && S.mode === 5 && !!S.brush.at && !!S.plate;
+  placeHover();
+  const show = !S.layers && S.mode === 5 && S.tool === 'brush' && !!S.brush.at && !!S.plate;
   if (!brushEl) {
     if (!show) return;
     brushEl = document.createElement('div');
@@ -1150,6 +1237,54 @@ function placeBrush() {
   brushEl.style.width = brushEl.style.height = `${d}px`;
   brushEl.style.transform = `translate(${x - d / 2}px, ${y - d / 2}px)`;
   brushEl.style.borderStyle = S.brush.erase || (press && press.erase) ? 'dashed' : 'solid';
+}
+
+// Select's highlight: the object under the pointer, tinted and outlined, with its name
+let hoverEl = null, hoverTag = null, hoverKey = '';
+const outlines = new Map();                  // object id -> its tinted, outlined canvas
+function outlineOf(id) {
+  if (outlines.has(id)) return outlines.get(id);
+  const o = S.objects, c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
+  const x = c.getContext('2d'), img = x.createImageData(o.w, o.h), d = img.data, ids = o.ids;
+  for (let y = 0; y < o.h; y++) for (let xx = 0; xx < o.w; xx++) {
+    const i = y * o.w + xx; if (ids[i] !== id) continue;
+    const edge = xx === 0 || y === 0 || xx === o.w - 1 || y === o.h - 1 || ids[i - 1] !== id || ids[i + 1] !== id || ids[i - o.w] !== id || ids[i + o.w] !== id;
+    d[4 * i] = d[4 * i + 1] = d[4 * i + 2] = 255; d[4 * i + 3] = edge ? 255 : 60;
+  }
+  x.putImageData(img, 0, 0);
+  outlines.set(id, c);
+  return c;
+}
+function placeHover() {
+  const h = !S.layers && S.mode === 5 && S.tool === 'select' ? S.hover : null;
+  if (!hoverEl) {
+    if (!h) return;
+    hoverEl = document.createElement('canvas'); hoverEl.className = 'overlay';
+    hoverTag = document.createElement('div'); hoverTag.className = 'overlay';
+    hoverTag.style.cssText = 'padding:3px 8px;border-radius:999px;background:rgba(10,12,16,.82);color:#fff;font:600 12px system-ui;white-space:nowrap';
+    $('stage').append(hoverEl, hoverTag);
+  }
+  hoverEl.hidden = hoverTag.hidden = !h;
+  if (!h) { hoverKey = ''; return; }
+  const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
+  Object.assign(hoverEl.style, { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+                                 transform: S.mirror ? 'scaleX(-1)' : '' });
+  const key = h.kind === 'object' ? `o${h.id}` : `t${h.box.map((v) => v.toFixed(3))}`;
+  if (key !== hoverKey) {
+    hoverKey = key;
+    const x = hoverEl.getContext('2d');
+    if (h.kind === 'object') {
+      const c = outlineOf(h.id); hoverEl.width = c.width; hoverEl.height = c.height; x.drawImage(c, 0, 0);
+    } else {
+      hoverEl.width = canvas.width; hoverEl.height = canvas.height; x.clearRect(0, 0, hoverEl.width, hoverEl.height);
+      const [x0, y0, x1, y1] = h.box, W = canvas.width, H = canvas.height;
+      x.fillStyle = 'rgba(255,255,255,.18)'; x.strokeStyle = '#fff'; x.lineWidth = 2;
+      x.beginPath(); x.roundRect(x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H, 6); x.fill(); x.stroke();
+    }
+  }
+  const at = S.brush.at || [0.5, 0.5];
+  hoverTag.textContent = `${cap(h.name)}${S.worlds[S.world] ? ` · ${displayName(S.worlds[S.world])}` : ''}`;
+  hoverTag.style.transform = `translate(${r.left - st.left + (S.mirror ? 1 - at[0] : at[0]) * r.width + 14}px, ${r.top - st.top + at[1] * r.height + 14}px)`;
 }
 
 // ------------------------------------------------------------------ input
@@ -1185,6 +1320,11 @@ canvas.addEventListener('pointerdown', (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch { /* not an active pointer (a synthetic event) */ }
   const [x, y] = toFrame(e);
   press = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x, y, t: clock(), f: S.frames, kind: 'tap' };
+  if (S.mode === 5 && S.tool === 'select') {     // Select: a click gives the object under it the world
+    press.kind = 'select';
+    selectAt(x, y);
+    return;
+  }
   if (S.mode === 5) {                            // Paint: every press is a stroke (no tap, drag or flood)
     // the right button, Alt, a pen's eraser end or the Eraser toggle paint reality back
     Object.assign(press, { kind: 'paint', erase: S.brush.erase || e.button === 2 || e.button === 5 || e.altKey });
@@ -1211,6 +1351,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (S.layers) return;
   const p = press;
   if (S.mode === 5) S.brush.at = toFrame(e);
+  if (S.mode === 5 && S.tool === 'select') { S.hover = pickAt(...toFrame(e)); return; }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
     // every sample the browser saw since the last event, so a fast stroke follows the hand
     for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat([e])) strokeTo(...toFrame(c));
@@ -1232,6 +1373,7 @@ function endPress(e, cancelled) {
   if (!p || e.pointerId !== p.id) return;
   press = null;
   if (p.kind === 'paint') { endStroke(); return; }
+  if (p.kind === 'select') return;
   if (p.kind === 'flood' && e.timeStamp < p.at && !cancelled) {   // a tap after all: it places, unless it
     if (unhold(p, e.timeStamp)) place(p.x, p.y);             // let a flood it picked up go
     if (S.mode === 0) S.dragged = true;
@@ -1245,7 +1387,7 @@ function endPress(e, cancelled) {
   if (!cancelled && S.mode === 0) S.dragged = true;
 }
 canvas.addEventListener('pointerup', (e) => endPress(e, false));
-canvas.addEventListener('pointerleave', () => { S.brush.at = null; });
+canvas.addEventListener('pointerleave', () => { S.brush.at = null; S.hover = null; });
 canvas.addEventListener('pointercancel', (e) => endPress(e, true));
 canvas.addEventListener('lostpointercapture', (e) => endPress(e, true));
 function onPointer(e) { place(...toFrame(e)); }
@@ -1323,7 +1465,8 @@ addEventListener('keydown', (e) => {
   else if (k === 'escape' && $('help') && !$('help').hidden) toggleHelp(false);
   else if (k === 'escape' && S.layers) { if (S.layer >= 0 && !narrowStage()) S.layer = -1; else toggleLayers(false); }
   else if (k === 'h') toggleHelp();
-  else if (k === 'p') setMode(5);
+  else if (k === 'p') setMode(5, false, 'brush');
+  else if (k === 'k') setMode(5, false, 'select');
   else if (k === 'v') exportClip();
   else if (S.mode === 5 && e.key === '[') setBrush(S.brush.r / 1.2);
   else if (S.mode === 5 && e.key === ']') setBrush(S.brush.r * 1.2);
@@ -1368,18 +1511,20 @@ function chip(label, pressed, onClick, cls = '', key = '') {
   return b;
 }
 function renderControls() {
-  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(+b.dataset.mode === S.mode));
+  for (const b of document.querySelectorAll('[data-mode]')) {
+    b.setAttribute('aria-pressed', String(+b.dataset.mode === S.mode && (!b.dataset.tool || b.dataset.tool === S.tool)));
+  }
   if ($('b-cycle')) $('b-cycle').setAttribute('aria-pressed', String(S.autoCycle));
   if ($('b-layers')) $('b-layers').setAttribute('aria-pressed', String(S.layers));
   if ($('b-sound')) { $('b-sound').setAttribute('aria-pressed', String(!S.muted)); $('b-sound').textContent = S.muted ? 'Sound off' : 'Sound on'; }
   if ($('b-seam')) $('b-seam').setAttribute('aria-pressed', String(S.seam === 'grow'));
   if ($('paint-tools')) $('paint-tools').hidden = S.mode !== 5;
   renderExportButton();
-  if ($('b-erase')) $('b-erase').setAttribute('aria-pressed', String(S.brush.erase));
+  if ($('b-erase')) { $('b-erase').setAttribute('aria-pressed', String(S.brush.erase)); $('b-erase').hidden = S.tool === 'select'; }
   const box = $('worlds');
   if (box) {
     const titles = { generated: 'AI-generated · made once', yours: 'Your images', filter: 'Filters (no AI)' };
-    const order = visualOrder(), kids = [], painted = S.mode === 5 ? new Set(painting.worlds()) : new Set();
+    const order = visualOrder(), kids = [], painted = S.mode === 5 ? new Set([...painting.worlds(), ...S.picked.values()]) : new Set();
     let last = '';
     order.forEach((i, n) => {
       const w = S.worlds[i], g = groupOf(w);
@@ -1400,7 +1545,7 @@ function renderControls() {
 }
 function bindControls() {
   if (!$('controls')) return;
-  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(+b.dataset.mode));
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => setMode(+b.dataset.mode, false, b.dataset.tool));
   const on = (id, fn) => { if ($(id)) $(id).addEventListener('click', fn); };
   on('b-glitch', glitchBurst); on('b-cycle', toggleCycle); on('b-sound', toggleSound); on('b-layers', () => toggleLayers());
   on('b-seam', toggleSeam);
@@ -1486,7 +1631,7 @@ async function loadRef(url) {
 }
 window.__portal = {
   get state() { return S; },
-  setWorld, setMode: (m) => setMode(m, true), setMirror: (b) => { S.mirror = b; },
+  setWorld, setMode: (m, tool) => setMode(m, true, tool), setMirror: (b) => { S.mirror = b; },
   glitch: (ms) => { S.glitchUntil = clock() + ms; }, capture: () => capturePlate(0),
   setLine: (x, angle = 0) => { S.line.x = x; S.line.angle = angle; },
   setDebug: (b) => { S.debug = b; }, loadScene, visualOrder, displayName: (i) => displayName(S.worlds[i]),
@@ -1566,6 +1711,9 @@ window.__portal = {
     endStroke(); S.world = keep;
   },
   clearPaint: () => clearPaint(true),
+  // Select: what is at (x, y), and giving it the current world (as a click would)
+  pickAt, selectAt,
+  objects: () => (S.objects ? { w: S.objects.w, h: S.objects.h, names: S.objects.names } : null),
   undoPaint,
   resetPaint,
   paintAt: (x, y) => painting.top(x, y).v,                 // how much paint, of any world

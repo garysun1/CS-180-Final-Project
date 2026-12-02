@@ -8,7 +8,7 @@
 // with the video paused, the mouse gesture, a held full flood with the clip playing, its sound, a phone
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
-// a crossing onto it); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
+// a crossing onto it); Select (an object of the empty scene, a walker); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
 // rate); phone.
 const { chromium, devices } = require('playwright');
@@ -254,6 +254,49 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     }
     // a walker steps onto painted ground and crosses into the world (as at the opening, the right half is
     // painted instead of the line drawn there)
+    // Select, video paused on a held frame: an object of the empty scene (the plaza's road) takes the world,
+    // and outside it the frame is the camera exactly; clicking it again takes it back. A walker picked
+    // into a world wears it alone: the rest of the frame stays the camera.
+    report.select = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      s.video.pause(); s.autoGlitch = false; s.burst = null;
+      await new Promise((r) => setTimeout(r, 400));
+      p.holdFrame(); p.reanalyse(1);
+      p.clearPaint(); p.setMode(5, 'select');
+      const vg = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Van Gogh');
+      p.setWorld(vg, true);
+      const names = p.objects() ? Object.values(p.objects().names) : [];
+      let road = null, grass = null;                  // a point on the road and one on a lawn, away from people
+      for (let y = 0.95; y > 0.3 && !(road && grass); y -= 0.05) for (let x = 0.05; x < 0.95; x += 0.05) {
+        const h = p.pickAt(x, y);
+        if (h && h.kind === 'object' && h.name === 'road' && !road) road = [x, y];
+        if (h && h.kind === 'object' && h.name === 'grass' && !grass && y > 0.7) grass = [x, y];
+      }
+      const box = (q) => p.compareBox(q[0] - 0.03, q[0] + 0.03, q[1] - 0.03, q[1] + 0.03);
+      const hit = p.selectAt(...road); p.renderNow();
+      const on = { world: p.paintWorldAt(...road), road: box(road), grass: box(grass) };
+      const again = p.selectAt(...road); p.renderNow();
+      const back = { back: again && again.back, paint: p.paintAt(...road), all: p.compare(0, 1) };
+      // a walker
+      const t = s.tracks.find((t) => t.box && t.hw > 1.3 && t.frac > 0.004);
+      let walker = null;
+      if (t) {
+        const c = [(t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2];
+        const picked = p.selectAt(...c); p.reanalyse(1); p.renderNow();
+        const far = c[0] < 0.5 ? [0.9, 0.9] : [0.1, 0.9];
+        walker = { kind: picked && picked.kind, inside: p.compareBox(t.box[0], t.box[2], t.box[1], t.box[3]), far: box(far) };
+      }
+      p.clearPaint(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play(); s.autoGlitch = true;
+      return { names, road, grass, hit: hit && hit.name, on, back, walker, picked: s.picked.size };
+    });
+    {
+      const r = report.select;
+      check(r.names.includes('road') && r.road && r.grass && r.hit === 'road' && r.on.world >= 0 && r.on.road > 8 &&
+            r.on.grass === 0 && r.back.back && r.back.paint === 0 && r.back.all === 0, `select object ${JSON.stringify(r)}`);
+      check(r.walker && r.walker.kind === 'track' && r.walker.inside > 3 && r.walker.far === 0 && r.picked === 0,
+            `select walker ${JSON.stringify(r.walker)}`);
+    }
+
     report.paintCross = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       p.setMode(5); p.clearPaint(); s.tracks = []; s.crossings = 0;

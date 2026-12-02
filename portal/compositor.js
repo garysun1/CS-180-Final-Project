@@ -52,6 +52,8 @@ uniform float uFloodOn, uFloodSq, uFloodBand, uFloodK;
 // uLayer 1: a painted world laid over the frame drawn so far (several worlds painted at once): the
 // output is this world's side, with its weight w as alpha (compose leaves w in gW)
 uniform float uLayer;
+// uMatch 1: the people in this pass were picked with Select, and wear the world (matched())
+uniform float uMatch;
 out vec4 o;
 float gW;
 
@@ -227,6 +229,17 @@ void fieldAt(vec2 uv, bool prev, out vec4 A0, out vec4 A1, out vec4 A2) {
   A0 = mix(mix(affRow(i0.x, i0.y, 0), affRow(i1.x, i0.y, 0), f.x), mix(affRow(i0.x, i1.y, 0), affRow(i1.x, i1.y, 0), f.x), f.y);
   A1 = mix(mix(affRow(i0.x, i0.y, 1), affRow(i1.x, i0.y, 1), f.x), mix(affRow(i0.x, i1.y, 1), affRow(i1.x, i1.y, 1), f.x), f.y);
   A2 = mix(mix(affRow(i0.x, i0.y, 2), affRow(i1.x, i0.y, 2), f.x), mix(affRow(i0.x, i1.y, 2), affRow(i1.x, i1.y, 2), f.x), f.y);
+}
+// A person picked into a generated world wears it: the world's colours where they stand, shaded by their own
+// light and dark, and its strokes and edges (the image minus a blur of it) laid over them. The world has no
+// picture of the person, so the strokes are those of what is behind them; the shape stays theirs.
+vec3 matched(vec3 F, vec3 P, vec2 uv) {
+  vec2 d = 3.0 * uS / uRes;
+  vec3 W = texture(uWorld, uv).rgb;
+  vec3 Wb = 0.25 * (texture(uWorld, uv + vec2(d.x, 0.0)).rgb + texture(uWorld, uv - vec2(d.x, 0.0)).rgb
+                  + texture(uWorld, uv + vec2(0.0, d.y)).rgb + texture(uWorld, uv - vec2(0.0, d.y)).rgb);
+  vec3 painted = Wb * clamp((luma(F) + 0.04) / (luma(Wb) + 0.04), 0.3, 2.2);
+  return clamp(mix(P, painted, 0.65) + 1.4 * (W - Wb), 0.0, 1.0);
 }
 vec3 person(int k, vec3 c, vec2 uv, vec4 A0, vec4 A1, vec4 A2) {
   if (k < 0) return c;
@@ -421,6 +434,7 @@ vec3 compose(vec2 uv) {
     R = 1.0 - (1.0 - R) * (1.0 - exp(-t * t) * 0.9 * vec3(1.0, 0.95, 0.85));
   }
   vec3 P = person(per, F, uv, A0, A1, A2), Q = person(per, B, uv, A0, A1, A2);
+  if (uMatch > 0.5 && per == 0 && !box) P = matched(F, P, uv);   // picked with Select: they wear the world
   float w;
   if (grow) {
     float cp = (a > 0.004 ? up : u) * side, pw = up;
@@ -712,6 +726,7 @@ export class Compositor {
     const i1 = (n, v) => gl.uniform1i(this._u(n), v);
     gl.uniform2f(this._u('uRes'), W, H);
     gl.uniform4f(this._u('uVP'), vp[0], vp[1], vp[2], vp[3]);
+    f0('uMatch', p.match ? 1 : 0);
     i1('uBg', p.bg); i1('uPer', p.per); i1('uMode', p.mode); i1('uView', p.view || 0);
     i1('uBgPrev', p.prevKind == null ? 1 : p.prevKind); i1('uBurstPer', p.burstPer == null ? -1 : p.burstPer);
     gl.uniform2i(this._u('uAffN'), field.gx, field.gy);

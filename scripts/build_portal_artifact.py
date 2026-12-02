@@ -217,6 +217,12 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
             img, gmax = far_png(np.load(disp_path), (w, h))
             cv2.imwrite(os.path.join(media, f"{sid}_far.png"), img, [cv2.IMWRITE_PNG_COMPRESSION, 9])
             entry.update(far=f"media/{sid}_far.png", farGmax=round(gmax, 6))
+        objs = os.path.join(os.path.dirname(os.path.join(ROOT, sc["plate"])), "objects")   # crossover.objects
+        if os.path.exists(objs + ".png"):
+            ids = cv2.resize(cv2.imread(objs + ".png", cv2.IMREAD_GRAYSCALE), (w, h), interpolation=cv2.INTER_NEAREST)
+            cv2.imwrite(os.path.join(media, f"{sid}_objects.png"), ids, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+            with open(objs + ".json") as f:
+                entry["objects"] = {"src": f"media/{sid}_objects.png", "names": json.load(f)}
         gd = os.path.join(ROOT, sc["gen"])
         if thumb(os.path.join(gd, "control_depth.png"), os.path.join(media, f"{sid}_sd_depth.jpg")) and \
                 thumb(os.path.join(gd, "control_canny.png"), os.path.join(media, f"{sid}_sd_canny.jpg")):
@@ -242,7 +248,7 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
     return sizes, sorted(publish), rung_sizes
 
 
-PUBLISH_BUDGET = 12.5e6     # bytes; the artifact limit is 16 MB
+PUBLISH_BUDGET = 20e6       # bytes; an artifact takes 16 MB per file and 64 MB per publish
 
 
 def main(argv=None):
