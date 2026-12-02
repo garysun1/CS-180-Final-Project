@@ -22,8 +22,8 @@ import cv2
 import numpy as np
 
 PORTAL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "portal")
-LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "winter": "Winter (generated)",
-          "night": "Night (generated)", "1920s": "1920s (generated)", "autumn": "Autumn", "comic": "Comic book"}
+LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "ukiyoe": "Ukiyo-e", "lego": "Toy bricks",
+          "comic": "Comic book"}
 
 
 class Jobs:
@@ -140,7 +140,7 @@ def serve(port: int, jobs: Jobs, host: str = "127.0.0.1", portal_dir: str = PORT
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Serve the portal kiosk and generate worlds from its captured scene.")
     ap.add_argument("--port", type=int, default=8000)
-    ap.add_argument("--styles", default="vangogh,cyberpunk,winter,night,1920s")
+    ap.add_argument("--styles", default="vangogh,cyberpunk,ukiyoe,lego")
     ap.add_argument("--device", default="auto", help="auto, cuda, mps or cpu")
     ap.add_argument("--max-width", type=int, default=768, help="generation width (results are resized back)")
     ap.add_argument("--no-generate", action="store_true", help="serve only; the page uses its shader worlds")

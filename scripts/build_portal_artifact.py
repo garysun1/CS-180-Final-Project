@@ -35,17 +35,17 @@ from crossover.colormap import LocalAffineColor  # noqa: E402
 from crossover.depth import farness  # noqa: E402
 
 PORTAL = os.path.join(ROOT, "portal")
-LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "winter": "Winter", "night": "Night",
-          "1920s": "1920s", "autumn": "Autumn", "underwater": "Underwater", "overgrown": "Overgrown",
-          "anime": "Anime", "comic": "Comic"}
-ORDER = ["vangogh", "cyberpunk", "winter", "night", "1920s", "autumn", "underwater", "overgrown"]
+LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "ukiyoe": "Ukiyo-e", "lego": "Toy bricks"}
+# Worlds you can tell from one object: a selected car or wall alone shows which world it is in. Colour
+# grades (winter, night, 1920s, autumn, underwater) only darkened or tinted it, so they were dropped.
+ORDER = ["vangogh", "cyberpunk", "ukiyoe", "lego"]
 # start: where the clip is cut from the source; start_time: where the page starts playing it (clip time).
 # The plaza opens 5 s before a walker crosses the line (vtest 59.4 s, found with by hand).
 # ladder: the gen dirs searched for lower-strength SD rungs of each world (default: gen alone).
 SCENES = [
     dict(id="plaza", name="Plaza", video="data/sample/vtest.avi", start=35, dur=40, start_time=19.4,
          plate="out/clips/vtest/clean_bg.png", gen="out/clips/vtest/gen",
-         depth="out/clips/vtest/depth_disparity.npy", start_world="Winter", tau=0.45,
+         depth="out/clips/vtest/depth_disparity.npy", start_world="Van Gogh", tau=0.45,
          portal=dict(x=0.62, y=0.45, r=0.2), ladder=morph.GEN_DIRS),
     dict(id="crowd", name="Crowd", video="data/clips/crowd04.mp4", start=0, dur=None, start_time=2.0,
          plate="out/clips/crowd04/clean_bg.png", gen="out/clips/crowd04/gen",

@@ -15,7 +15,7 @@ Pick a scene and a world, then **Paint** where the world shows, **Select** an ob
 ## How it works
 
 1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
-2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: winter, night, Van Gogh.
+2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: Van Gogh, cyberpunk, an ukiyo-e print, toy bricks. Each world changes every surface's texture, not only its colour, so even one selected object shows which world it is in.
 3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
 4. **The crossing.** You paint where each world shows, or click an object: the empty scene is split once into named objects (Mask2Former), so one click gives the sky or a building a world. Each person takes the world under their feet, so they change world as a whole when they step into it; click a person to give them a world of their own.
 5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
@@ -64,7 +64,7 @@ bash portal/fetch_vendor.sh               # the in-browser segmenter and the vid
 python -m crossover.prepare data/sample/vtest.avi --name vtest          # empty scene + depth -> out/clips/vtest/
 python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest   # its objects, for Select
 python -m crossover.generate --clean out/clips/vtest/clean_bg.png --depth out/clips/vtest/depth_disparity.npy \
-    --styles winter,night --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
+    --styles ukiyoe,lego --strengths 0.5,0.7 --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
 # the same three steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
 python scripts/build_portal_artifact.py site --harness && python -m http.server -d site 8000   # open /harness.html
 ```

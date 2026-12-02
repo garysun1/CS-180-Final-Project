@@ -99,13 +99,13 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     });
     check(report.sides.real < 8 && report.sides.other > 2 * report.sides.real, `sides ${JSON.stringify(report.sides)}`);
 
-    // Grow, the default seam: video paused, Winter, line at 0.5, band 120 px; then the same frame in Cut
+    // Grow, the default seam: video paused, Ukiyo-e, line at 0.5, band 120 px; then the same frame in Cut
     report.grow = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      const winter = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter');
-      p.setWorld(winter, true); p.setMode(0); p.setLine(0.5); p.setBand(120);
+      const ref = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e');
+      p.setWorld(ref, true); p.setMode(0); p.setLine(0.5); p.setBand(120);
       const bands = [[0.52, 0.56], [0.60, 0.66], [0.75, 0.98]];
       const look = (seam) => {
         p.setSeam(seam); p.renderNow();
@@ -122,7 +122,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         ladders[wj.name] = { n, want: refs.length - 1, diffs: [] };
         for (let k = 0; k <= n; k++) ladders[wj.name].diffs.push(+(await p.rungView(k, refs[k])).toFixed(3));
       }
-      p.setWorld(winter, true);
+      p.setWorld(ref, true);
       // depth ('AI fog') at tau 0.45: rows nearer than tau (by 0.05, all along the row) stay the camera's
       p.setMode(4); p.setTau(0.45); p.renderNow();
       const f = s.far, H = s.video.videoHeight;
@@ -142,7 +142,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(g.grow.real === 0, `grow: the real side is not the camera (${g.grow.real})`);
       check(g.grow.step < 6, `grow: step across the line ${g.grow.step} (cut ${g.cut.step})`);
       // how far the world has formed: each band against the full world over the same columns (Cut),
-      // since columns differ in how much Winter changes them
+      // since columns differ in how much Ukiyo-e changes them
       g.formed = g.grow.bands.map((v, i) => +(v / Math.max(1e-6, g.cut.bands[i])).toFixed(3));
       check(g.formed[0] < g.formed[1] && g.formed[1] < g.formed[2] && g.formed[2] > 0.97, `grow: not rising into the band ${JSON.stringify(g.formed)}`);
       // every world has the rungs scenes.json lists (n = rungs + 1), and some have an SD middle rung
@@ -155,7 +155,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(g.cut.real < 8 && g.cut.other > 2 * g.cut.real && g.cut.step > 30, `cut sides ${JSON.stringify(g.cut)}`);
     }
 
-    // Paint, video paused, Winter, in Grow and in Cut: nothing painted is the camera; a stroke changes only
+    // Paint, video paused, Ukiyo-e, in Grow and in Cut: nothing painted is the camera; a stroke changes only
     // where it is painted (outside it the camera, exactly); erasing it gives the camera back, exactly
     report.paint = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
@@ -164,7 +164,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       // a still of the video: a paused video can still swap in a late frame between drawing and comparing
       // (in this headless browser that gave 1.5-3 levels instead of 0 in some runs)
       p.holdFrame();
-      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter'), true);
+      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e'), true);
       p.setMode(5);
       const path = [[0.08, 0.75], [0.25, 0.8], [0.42, 0.72]], out = {};
       for (const seam of ['grow', 'cut']) {
@@ -183,15 +183,15 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(r.empty === 0 && r.stroke.outside === 0 && r.stroke.inside > 20 && r.stroke.at > 0.99 && r.erased === 0,
             `paint (${seam}) ${JSON.stringify(r)}`);
     }
-    // Several worlds at once, video paused, in Cut and Grow: Winter painted on the left lawn and Night on the
-    // right each look as they do painted alone; outside both the frame is the camera; Night painted over
-    // Winter takes that part over; undo brings Winter back; Clear gives the camera back, and undo the paint
+    // Several worlds at once, video paused, in Cut and Grow: Ukiyo-e painted on the left lawn and Toy bricks on the
+    // right each look as they do painted alone; outside both the frame is the camera; Toy bricks painted over
+    // Ukiyo-e takes that part over; undo brings Ukiyo-e back; Clear gives the camera back, and undo the paint
     report.paintMulti = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
       const idx = (n) => s.worlds.findIndex((w) => w.kind === 0 && w.name === n);
-      const W = idx('Winter'), N = idx('Night');
+      const W = idx('Ukiyo-e'), N = idx('Toy bricks');
       const L = [[0.05, 0.85], [0.3, 0.85]], R = [[0.6, 0.8], [0.9, 0.85]];
       const boxL = [0.1, 0.78, 0.25, 0.9], boxR = [0.65, 0.75, 0.85, 0.88];
       const mean = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
@@ -207,7 +207,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         p.paint([[0.1, 0.85], [0.2, 0.85]], { r: 50, world: N });
         const takenOver = p.paintWorldAt(0.15, 0.85) === N;
         p.undoPaint();
-        const undone = { winter: p.paintWorldAt(0.15, 0.85) === W, left: mean(p.regions(boxL).inside, refL) };
+        const undone = { first: p.paintWorldAt(0.15, 0.85) === W, left: mean(p.regions(boxL).inside, refL) };
         p.clearPaint(); p.renderNow();
         const cleared = p.compare(0, 1);
         p.undoPaint();
@@ -218,7 +218,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     });
     for (const [seam, m] of Object.entries(report.paintMulti)) {
       check(m.both.left < 1.5 && m.both.right < 1.5 && m.both.outside === 0 && m.both.worlds === 2 && m.takenOver &&
-            m.undone.winter && m.undone.left < 1.5 && m.cleared === 0 && m.afterUndoClear === 2,
+            m.undone.first && m.undone.left < 1.5 && m.cleared === 0 && m.afterUndoClear === 2,
             `paint, several worlds (${seam}) ${JSON.stringify(m)}`);
     }
     // the Paint controls: the button, a mouse stroke, a right-drag erases, the wheel sizes the brush, the
@@ -331,14 +331,14 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
           `morph chip ${JSON.stringify(report.seamUi)}`);
     await page.evaluate(() => window.__portal.setBand(120));
 
-    // Hold to flood, held at phases (video paused, Winter, line at 0.5), in Grow and in Cut: a small flood
+    // Hold to flood, held at phases (video paused, Ukiyo-e, line at 0.5), in Grow and in Cut: a small flood
     // changes the ground around the press and leaves the far corner the camera's; a full one covers the
     // frame; let go, it drains back to the line (in Grow, the real side is the camera again, exactly)
     report.flood = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter'), true);
+      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e'), true);
       p.setMode(0); p.setLine(0.5);
       const out = {};
       for (const seam of ['grow', 'cut']) {

@@ -136,7 +136,8 @@ def restyle(pipe, clean_bgr: np.ndarray, depth_img, canny_img, prompt: str, seed
 
 
 # per-style settings found in the sweeps (README, round 3): Van Gogh needs more strength to paint
-STYLE_PARAMS = {"vangogh": dict(strength=0.95, guidance=2.0, steps=10)}
+STYLE_PARAMS = {"vangogh": dict(strength=0.95, guidance=2.0, steps=10),
+                "ukiyoe": dict(strength=0.7, guidance=1.5, steps=8), "lego": dict(strength=0.7, guidance=1.5, steps=8)}
 DEFAULT_PARAMS = dict(strength=0.8, guidance=1.5, steps=8)
 
 

@@ -268,7 +268,7 @@ def test_plaza_chains_use_only_filter_init_rungs_on_the_pick_schedule():
         p = os.path.join(ROOT, d, "meta.json")
         metas[d] = json.load(open(p)) if os.path.exists(p) else {}
     picks = morph.plaza_picks()
-    assert set(picks) == {"winter", "night", "1920s", "underwater", "autumn", "vangogh", "cyberpunk"}
+    assert set(picks) == {"vangogh", "cyberpunk", "ukiyoe", "lego"}
     for style, stem in picks.items():
         pm = metas["out/clips/vtest/gen"][stem]
         for rung in morph.sd_rungs(style, stem):                 # before the eye-check exclusions
@@ -302,11 +302,11 @@ def test_excluded_rungs_are_real_and_explained():
 
 
 @have_plaza
-def test_winter_ladder_moves_steadily_away_from_the_plate():
-    lad = morph.plaza_ladder("winter")
+def test_ukiyoe_ladder_moves_steadily_away_from_the_plate():
+    lad = morph.plaza_ladder("ukiyoe")
     assert lad.labels[0] == "plate" and lad.labels[1] == "filter" and lad.labels[-1] == "world"
     plate = cv2.imread(os.path.join(ROOT, morph.PLAZA_PLATE)).astype(np.float32)
-    world = cv2.imread(os.path.join(ROOT, "out/clips/vtest/gen", morph.plaza_picks()["winter"] + ".png")).astype(np.float32)
+    world = cv2.imread(os.path.join(ROOT, "out/clips/vtest/gen", morph.plaza_picks()["ukiyoe"] + ".png")).astype(np.float32)
     assert np.array_equal(lad.at(0), plate) and np.array_equal(lad.at(lad.n), world)
     d = [float(np.abs(lad.at(r) - plate).mean()) for r in np.arange(0, lad.n + 1e-6, 0.5)]
     assert all(b >= a for a, b in zip(d, d[1:])), d
