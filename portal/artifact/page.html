@@ -195,6 +195,10 @@
     #b-export { padding: 0 8px; }
     #coach { top: 16px; font-size: 12px; }
     .mouse { display: none; } .touch { display: inline; }
+    #toast { bottom: auto; top: calc(16px + var(--ch, 0px)); }   /* (under the picture, where the eye is) */
+  }
+  @media (max-width: 370px) {
+    #b-surprise .lbl { display: none; }             /* (the smallest phones: the star alone) */
   }
 </style>
 
@@ -208,7 +212,7 @@
     <span class="spacer"></span>
     <button type="button" id="b-how" aria-pressed="false" title="Each step of the picture, side by side (H)">How it works</button>
     <button type="button" id="b-compare" aria-pressed="false" title="Filmed and painted side by side (C)">Compare</button>
-    <button type="button" id="b-surprise" title="A new composition of worlds">✦ Surprise me</button>
+    <button type="button" id="b-surprise" title="A new composition of worlds">✦<span class="lbl"> Surprise me</span></button>
     <span id="save-state" role="status"></span>
     <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
@@ -219,7 +223,7 @@
 
   <main id="stage">
     <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
-    <div id="coach" hidden><span class="mouse"><b>Click anything</b> in the picture to turn it into another world · drag to paint</span><span class="touch"><b>Tap anything</b> to turn it into another world</span></div>
+    <div id="coach" hidden><span class="mouse"><b>Click anything</b> to turn it into another world: people change as they walk in · drag to paint</span><span class="touch"><b>Tap anything</b> to make it another world: people change as they walk in</span></div>
     <div id="layer-labels" class="overlay" hidden></div>
     <div id="split" hidden><span class="l">Filmed</span><span class="r">Painted</span><i aria-label="Drag to compare" role="slider"></i></div>
     <div id="toast" role="status" aria-live="polite"></div>

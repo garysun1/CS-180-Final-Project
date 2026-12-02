@@ -116,12 +116,17 @@ export function createEditor(app) {
   }
   // Change the masks as one undoable step; strokes: how many paint strokes fn adds (a Clear)
   function edit(fn, strokes = 0) {
+    made = null;
     const before = snapshot();
     fn();
     syncPainting();
-    hist.push({ kind: 'masks', before, after: snapshot(), strokes }); redos.length = 0;
+    const e = { kind: 'masks', before, after: snapshot(), strokes };
+    hist.push(e); redos.length = 0;
     changed();
+    return e;
   }
+  // a mask made for the stroke about to be painted: that stroke joins its undo step (one Ctrl+Z takes both)
+  let made = null;
   function newRegion(world = defaultWorld()) {
     const n = nextId++;
     const r = { id: `m${n}`, name: 'Brush', world, grow: S.seam !== 'cut', soft: 0.5, hidden: false, fresh: true };
@@ -151,10 +156,11 @@ export function createEditor(app) {
     dropFresh();
     let r;
     // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
-    edit(() => {
+    const e = edit(() => {
       r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true;
       if (shape) { painting.setSoft(r.id, r.soft); painting.shape(r.id, shape); }
     }, shape ? 1 : 0);
+    if (!shape && !obj && !people) made = e;          // (a Select drag's Brush: its stroke comes next)
     app.setWorld(world, true);
     return r;
   }
@@ -304,7 +310,7 @@ export function createEditor(app) {
     saveState = storeKey() ? 'saved' : 'tab';
     const sc = S.scenes[S.scene];
     // the Worlds subtitle already says how to start, so the toast only reports masks that came back
-    if (shared) app.toast('Someone shared these worlds with you', 3500);
+    if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${app.displayName(r.world)}`).join(', ')}. People change as they walk in.`, 7000);
     else if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
@@ -315,7 +321,8 @@ export function createEditor(app) {
   function ensureRegion(name = 'Brush') {
     if (region()) return;
     const before = snapshot(); newRegion().name = name; syncPainting();
-    hist.push({ kind: 'masks', before, after: snapshot(), strokes: 0 });
+    made = { kind: 'masks', before, after: snapshot(), strokes: 0 };
+    hist.push(made);
   }
   // (tests) select the first mask in world i, or start one, without changing the tool
   function maskFor(i) {
@@ -333,7 +340,13 @@ export function createEditor(app) {
       if (r.fresh) { delete r.fresh; r.name = 'People'; }   // a mask made for them alone
     });
   }
-  function stroked() { rev++; coach(false); const r = region(); if (r) delete r.fresh; hist.push({ kind: 'paint' }); redos.length = 0; scheduleSave(); }
+  function stroked() {
+    rev++; coach(false);
+    const r = region(); if (r) delete r.fresh;
+    const top = hist[hist.length - 1];
+    if (made && top === made) { made.strokes = 1; made.after = snapshot(); } else hist.push({ kind: 'paint' });
+    made = null; redos.length = 0; scheduleSave();
+  }
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
   function useWorld(i) { if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
   function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
@@ -747,7 +760,9 @@ export function createEditor(app) {
     const x = $('b-export');
     if (x) {
       x.hidden = !app.canSave();
-      x.textContent = S.exporting ? `Exporting ${Math.round(100 * (S.exportProgress || 0))}% · Stop` : S.unsaved ? 'Save video' : 'Export video';
+      const small = matchMedia('(max-width: 900px), (max-height: 520px)').matches;   // (a phone's header is narrow)
+      x.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
+        : S.unsaved ? (small ? 'Save' : 'Save video') : small ? 'Export' : 'Export video';
       x.setAttribute('aria-pressed', String(!!S.exporting));
     }
     renderStatus();
@@ -791,6 +806,7 @@ export function createEditor(app) {
   let sweep = 0;
   function compare() {
     const on = S.split == null;
+    if (on && S.layers) how(false);
     $('b-compare').setAttribute('aria-pressed', String(on));
     if (!on) { S.split = null; return; }
     const t0 = performance.now(), to = 0.35, id = ++sweep;
@@ -805,6 +821,7 @@ export function createEditor(app) {
   // How it works: the filmed frame, the empty scene, one world, the people and the result, side by side
   function how(on) {
     app.toggleLayers(on);
+    if (S.layers && S.split != null) compare();       // (one view at a time)
     $('b-how').setAttribute('aria-pressed', String(!!S.layers));
   }
   function placeSplit() {
@@ -877,17 +894,17 @@ export function createEditor(app) {
     buildTools();
     app.canvas.style.cursor = 'default';
     app.canvas.addEventListener('pointerleave', () => setHover(null));
-    // scroll over a painted thing: its worlds one by one (down the next, up the one before); over anything
-    // else, the first scroll step is a click. A trackpad's stream of small steps adds up, at most ~6 a second.
+    // scroll over the thing just clicked (the selected mask): its worlds one by one (down the next, up the one
+    // before). A trackpad's stream of small steps adds up, at most ~6 a second.
     let wheel = 0, wheelT = 0;
     app.canvas.addEventListener('wheel', (e) => {
       if (tool !== 'select' || S.exporting || S.layers) return;
+      const [x, y] = app.toFrame(e), top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
+      if (!r || r.hidden || r.id !== S.region) return;   // (only what was clicked: a stray scroll changes nothing)
       e.preventDefault();
       wheel += e.deltaY;
       if (Math.abs(wheel) < 60 || performance.now() - wheelT < 160) return;
       const d = Math.sign(wheel); wheel = 0; wheelT = performance.now();
-      const [x, y] = app.toFrame(e), top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
-      if (!r || r.hidden) { pick(x, y); return; }
       const o = app.visualOrder(), w = o[(o.indexOf(r.world) + d + o.length) % o.length];
       setMaskWorld(r.id, w); app.toast(`${r.name} → ${app.displayName(w)}`, 1200);
     }, { passive: false });
@@ -900,6 +917,7 @@ export function createEditor(app) {
     if (mod && k === 'y') { redo(); e.preventDefault(); return; }
     if (mod) return;
     if (k === 'escape' && S.layers) { how(false); return; }
+    if (k === 'escape' && S.split != null) { compare(); return; }
     if (k === 'escape') { if (!closeMenus()) { toolSet('select'); if (S.region) deselect(); } return; }
     const t = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (t) { toolSet(t.id); return; }

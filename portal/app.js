@@ -180,6 +180,7 @@ function fitCanvas() {
   if (!(s > 0)) return;
   canvas.style.width = `${Math.floor(canvas.width * s)}px`;
   canvas.style.height = `${Math.floor(canvas.height * s)}px`;
+  el.style.setProperty('--ch', canvas.style.height);   // (the phone layout puts toasts under the picture)
 }
 new ResizeObserver(fitCanvas).observe($('stage'));
 
@@ -987,7 +988,7 @@ function magicAt(x, y, { quiet = false } = {}) {
     r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people, shape: people ? null : { kind: 'object', id: hit.id } });
     if (!people && !S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
   }
-  if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 1500);
+  if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 2500);
   S.pwStale = true; renderControls();
   return { ...hit, world: w };
 }
@@ -1097,7 +1098,8 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   exportJob = new AbortController();
   v.pause();
   S.exporting = true; S.exportProgress = 0;
-  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT };
+  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT, split: S.split };
+  if (stack) S.split = null;                       // (before & after: the after half is all painted)
   resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null; S.ripple = null;
   renderControls();
   let res = null, err = null;
@@ -1124,7 +1126,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   if (S.ripple) S.ripple.t0 += shift;
   for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
-  heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null;
+  heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null; S.split = keep.split;
   // the video resumes where it was, so do the tracks and picks
   S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
   for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
@@ -1648,7 +1650,8 @@ function placeHover() {
   const at = S.brush.at || [0.5, 0.5];
   if (editor && editor.tool === 'select') {        // the magic click: what a click would make it
     const w = nextWorldFor(h);
-    hoverTag.textContent = `${cap(h.name)} → ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
+    const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));   // (what it is now, and what a click gives)
+    hoverTag.textContent = `${cap(h.name)}${r ? `: ${displayName(S.worlds[r.world])}` : ''} · click for ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
   } else {
     const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
     hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
@@ -1676,6 +1679,7 @@ function tileAt(e) {                             // tiles are laid out on screen
 let press = null;                                // {id, sx, sy (client px), x, y (frame), t, f, kind, at}
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());     // a long press floods; no menu
 canvas.addEventListener('pointerdown', (e) => {
+  if (S.exporting) { toast('Exporting: Stop it first to change the picture', 2000); return; }
   if (S.layers) {                                // tap a tile to see it full size; tap again to go back
     if (narrowStage()) S.layer = (S.layer + 1) % layersHere().length;
     else if (S.layer >= 0) S.layer = -1;

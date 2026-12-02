@@ -621,7 +621,11 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     {
       const vb = await page.locator('#view').boundingBox();
       await page.keyboard.press('v');                // (Select: the wheel flips worlds)
-      const before = await page.evaluate(() => window.__portal.paintWorldAt(0.8, 0.8));
+      const before = await page.evaluate(() => {         // (the wheel flips only the selected thing)
+        const p = window.__portal, w = p.paintWorldAt(0.8, 0.8), r = p.state.regions.find((q) => q.world === w);
+        if (r) p.editor.selectMask(r.id);
+        return w;
+      });
       await page.mouse.move(vb.x + vb.width * 0.8, vb.y + vb.height * 0.8); await page.mouse.wheel(0, 120); await sleep(400);
       report.extras.scroll = { before, after: await page.evaluate(() => window.__portal.paintWorldAt(0.8, 0.8)) };
     }
