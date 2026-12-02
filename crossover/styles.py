@@ -14,7 +14,8 @@ import numpy as np
 
 from .video_io import to_float, to_uint8
 
-STYLES = ("night", "century", "painting", "winter", "underwater", "neon", "autumn", "overgrown", "comic")
+STYLES = ("night", "century", "painting", "winter", "underwater", "neon", "autumn", "overgrown", "comic",
+          "sketch", "woodblock", "glass", "pixel", "bricks")
 
 
 @lru_cache(maxsize=8)
@@ -264,8 +265,115 @@ def comic(img: np.ndarray, **_) -> np.ndarray:
 
 
 
+# ---- styles that read from one object: line, flat colour, cells, pixels -------------------------
+# A colour grade (night, sepia) only darkens or tints an object, so a car alone does not say which
+# world it is in. These change every surface's texture, so any single object shows its world.
+def _scale(img: np.ndarray) -> float:
+    return max(1.0, img.shape[1] / 768)
+
+
+def _lines(img: np.ndarray, lo: int = 50, hi: int = 130, width: int = 2) -> np.ndarray:
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 1.4 * _scale(img))
+    return cv2.dilate(cv2.Canny(g, lo, hi), np.ones((width, width), np.uint8)) > 0
+
+
+def sketch(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Pencil on paper: graphite outlines (the grey divided by its blur, a colour dodge) and
+    diagonal hatching that thickens into cross-hatching in the dark parts."""
+    h, w = img.shape[:2]
+    s = _scale(img)
+    g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255
+    lines = np.clip(g / np.maximum(cv2.GaussianBlur(g, (0, 0), 6 * s), 1e-3), 0, 1) ** 6
+    dark = 1 - cv2.GaussianBlur(g, (0, 0), 2 * s)
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    rng = np.random.default_rng(seed)
+    wob = cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), 3 * s) * 2
+    p = 5.0 * s
+    h1 = np.abs(((xs + ys + wob) / p) % 1 - 0.5) < 0.16
+    h2 = np.abs(((xs - ys + wob) / p) % 1 - 0.5) < 0.16
+    tone = 1 - 0.4 * (h1 & (dark > 0.5)) - 0.4 * (h2 & (dark > 0.7))
+    paper = np.array([0.90, 0.95, 0.97], np.float32) * (1 + 0.03 * rng.normal(0, 1, (h, w, 1)).astype(np.float32))
+    graphite = np.clip(lines * tone, 0, 1)[..., None]
+    return to_uint8(paper * (0.12 + 0.88 * graphite))
+
+
+# woodblock print inks (BGR): Prussian blue, pale blue, washi, vermilion, ochre, sage, pine, rose brown
+_WOODBLOCK = np.array([[102, 61, 34], [160, 136, 96], [190, 220, 232], [44, 70, 200], [80, 160, 205],
+                       [95, 140, 110], [70, 90, 60], [95, 120, 170]], np.float32)
+
+
+def woodblock(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Ukiyo-e: flat areas in a few woodblock inks, black outlines, washi paper fibres."""
+    h, w = img.shape[:2]
+    d = max(5, int(round(9 * _scale(img))))
+    flat = _quantize(cv2.bilateralFilter(cv2.bilateralFilter(img, d, 50, 9), d, 50, 9), 9, seed)
+    lab = cv2.cvtColor(_saturate(flat, 1.5), cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+    inks = cv2.cvtColor(_WOODBLOCK[None].astype(np.uint8), cv2.COLOR_BGR2LAB)[0].astype(np.float32)
+    out = _WOODBLOCK[((lab[:, None, :] - inks[None]) ** 2).sum(-1).argmin(1)].reshape(h, w, 3)
+    rng = np.random.default_rng(seed)
+    fibre = cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), sigmaX=6 * _scale(img), sigmaY=0.8)
+    out = out * (1 + 0.05 * fibre / (fibre.std() + 1e-6))[..., None]
+    out[_lines(img, 40, 110)] = (38, 40, 45)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def glass(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Stained glass: cells of one saturated colour, lit from behind, held by dark lead lines along the
+    cell borders and the scene's own edges."""
+    h, w = img.shape[:2]
+    s = _scale(img)
+    cell = 13 * s
+    rng = np.random.default_rng(seed)
+    gy, gx = np.mgrid[cell / 2:h:cell, cell / 2:w:cell]
+    pts = np.stack([gy.ravel(), gx.ravel()], 1) + rng.uniform(-0.4, 0.4, (gy.size, 2)) * cell
+    pts = np.clip(pts, 0, [h - 1, w - 1]).astype(int)
+    seeds = np.full((h, w), 255, np.uint8)
+    seeds[pts[:, 0], pts[:, 1]] = 0
+    dist, lab = cv2.distanceTransformWithLabels(seeds, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    n = lab.max() + 1
+    cnt = np.maximum(np.bincount(lab.ravel(), minlength=n), 1)
+    mean = np.stack([np.bincount(lab.ravel(), img[..., c].ravel().astype(np.float64), n) / cnt for c in range(3)], 1)
+    hsv = cv2.cvtColor(mean.astype(np.uint8)[None], cv2.COLOR_BGR2HSV)[0].astype(np.float32)
+    hsv[:, 1] = np.clip(hsv[:, 1] * 2.2 + 40, 0, 255)
+    hsv[:, 2] = np.clip(hsv[:, 2] * 0.85 + 50, 0, 255)
+    cols = cv2.cvtColor(hsv.astype(np.uint8)[None], cv2.COLOR_HSV2BGR)[0].astype(np.float32)
+    out = cols[lab] * (1.12 - 0.35 * np.clip(dist / cell, 0, 1))[..., None]
+    lead = (lab != np.roll(lab, 1, 0)) | (lab != np.roll(lab, 1, 1))
+    lead = cv2.dilate(lead.astype(np.uint8), np.ones((2, 2), np.uint8)) > 0
+    out[lead | _lines(img, 60, 150)] = (28, 26, 30)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def pixel(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Retro game: big square pixels (about 128 across) in 16 colours."""
+    h, w = img.shape[:2]
+    cell = max(4, int(round(w / 128)))
+    small = cv2.resize(img, (max(1, w // cell), max(1, h // cell)), interpolation=cv2.INTER_AREA)
+    small = _saturate(_quantize(small, 16, seed), 1.3)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+
+
+def bricks(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Toy bricks: one flat plastic colour per stud, seams between them, each stud lit on its top-left rim."""
+    h, w = img.shape[:2]
+    cell = max(6, int(round(12 * _scale(img))))
+    small = cv2.resize(img, (-(-w // cell), -(-h // cell)), interpolation=cv2.INTER_AREA)
+    small = _saturate(_quantize(small, 12, seed), 1.7)
+    out = np.repeat(np.repeat(small, cell, 0), cell, 1)[:h, :w].astype(np.float32)
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    fx, fy = (xs % cell) / cell - 0.5, (ys % cell) / cell - 0.5
+    r = np.sqrt(fx * fx + fy * fy)
+    rim = (r < 0.32) & (r > 0.22)
+    shade = np.ones((h, w), np.float32)
+    shade[(np.abs(fx) > 0.44) | (np.abs(fy) > 0.44)] = 0.6                # seams
+    shade[rim & (fx + fy < 0)] = 1.35                                      # lit rim
+    shade[rim & (fx + fy >= 0)] = 0.7                                      # shadowed rim
+    return np.clip(out * shade[..., None], 0, 255).astype(np.uint8)
+
+
 _FUNCS = {"night": night, "century": century, "painting": painting, "winter": winter, "underwater": underwater,
-          "neon": neon, "autumn": autumn, "overgrown": overgrown, "comic": comic}
+          "neon": neon, "autumn": autumn, "overgrown": overgrown, "comic": comic,
+          "sketch": sketch, "woodblock": woodblock, "glass": glass, "pixel": pixel, "bricks": bricks}
 
 
 def apply_style(img: np.ndarray, name: str, seed: int = 0) -> np.ndarray:

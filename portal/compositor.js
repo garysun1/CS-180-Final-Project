@@ -85,31 +85,47 @@ vec3 inferno(float t) {
   return clamp(c0 + t * (c1 + t * (c2 + t * (c3 + t * (c4 + t * (c5 + t * c6))))), 0.0, 1.0);
 }
 
-// ---- filter worlds (GLSL ports of crossover/styles.py; RGB order) ----
-vec3 nightF(vec3 c, vec2 uv) {
-  vec3 f = pow(max(c, 0.0), vec3(1.7)) * 0.55;
-  f = 0.55 * f + 0.45 * luma(f);
-  return f * vec3(0.70, 0.95, 1.35) * vignette(uv, 0.55);
+// ---- filter worlds (RGB order). Each changes the texture of every surface, not just its colour, so
+// one object alone shows which world it is in: Sketch (graphite on paper), Pixel (big pixels, a small
+// palette), Glass (stained-glass cells and lead lines), Comic, Thermal, Neon.
+float vnoise(vec2 px, float cell, uint seed);            // (defined with the morph, below)
+float hatch(vec2 px, float dark) {
+  float p = 5.0 * uS, wob = 0.5 * vnoise(px, 14.0 * uS, 7u);
+  float h1 = step(abs(fract((px.x + px.y) / p + wob) - 0.5), 0.16);
+  float h2 = step(abs(fract((px.x - px.y) / p + wob) - 0.5), 0.16);
+  return 1.0 - 0.4 * h1 * step(0.5, dark) - 0.4 * h2 * step(0.7, dark);
 }
-float grain(vec2 px) { return (hash(px) + hash(px + 17.1) + hash(px + 31.7) - 1.5) * 2.0; }
-vec3 centuryF(vec3 c, vec2 uv) {
-  float y = clamp((luma(c) - 0.5) * 1.15 + 0.5, 0.0, 1.0);
-  y = clamp(y + 0.035 * grain(floor(uv * uRes)), 0.0, 1.0);
-  return (0.06 + 0.88 * y * vec3(1.0, 0.84, 0.62)) * vignette(uv, 0.6);
+vec3 sketchF(vec3 c, float edge, vec2 px) {
+  float g = (1.0 - smoothstep(0.12, 0.42, edge)) * hatch(px, 1.0 - luma(c));
+  return vec3(0.97, 0.95, 0.90) * (0.97 + 0.06 * hash(floor(px))) * (0.12 + 0.88 * g);
 }
-vec3 winterGrade(vec3 c) {
-  vec3 f = 0.45 * c + 0.55 * luma(c);
-  f = pow(max(f, 0.0), vec3(0.9)) * vec3(0.93, 1.02, 1.10);
-  return 0.05 + 0.92 * f;
-}
-vec3 winterPlate(vec3 c, vec2 uv) {
+vec2 pixelUV(vec2 uv) { float cell = 6.0 * uS; return (floor(uv * uRes / cell) + 0.5) * cell / uRes; }
+vec3 pixelF(vec3 c) {
   vec3 h = rgb2hsv(c);
-  float hue = h.x * 360.0;
-  float grass = (hue > 56.0 && hue < 190.0 && h.y > 0.176) ? 1.0 : 0.0;
-  float ground = (h.y < 0.176 && h.z > 0.27 && h.z < 0.84) ? 1.0 : 0.0;
-  float cover = clamp(grass * 0.95 + ground * 0.22, 0.0, 1.0);
-  vec3 base = winterGrade(c) * (1.0 - 0.25 * ground);
-  return mix(base, vec3(0.96, 0.985, 1.0) * 0.95, cover) * vignette(uv, 0.25);
+  h.x = floor(h.x * 12.0 + 0.5) / 12.0;
+  h.y = floor(clamp(h.y * 1.4, 0.0, 1.0) * 3.0 + 0.5) / 3.0;
+  h.z = floor(h.z * 6.0 + 0.5) / 6.0;
+  return hsv2rgb(h);
+}
+// a stained-glass cell (Voronoi on a jittered grid): its seed (px), distance to its border (px) and
+// to its seed (in cells)
+vec4 glassCell(vec2 px) {
+  float cell = 13.0 * uS, d1 = 1e9, d2 = 1e9;
+  vec2 g = floor(px / cell), best = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 q = g + vec2(float(i), float(j));
+    vec2 s = (q + 0.5 + 0.8 * (vec2(hash(q), hash(q + 17.3)) - 0.5)) * cell;
+    float d = length(px - s);
+    if (d < d1) { d2 = d1; d1 = d; best = s; } else if (d < d2) { d2 = d; }
+  }
+  return vec4(best, 0.5 * (d2 - d1), d1 / cell);
+}
+vec3 glassF(vec3 c, vec4 g, float edge) {
+  if (g.z < 1.1 * uS || edge > 0.5) return vec3(0.11, 0.10, 0.12);       // lead
+  vec3 h = rgb2hsv(c);
+  h.y = clamp(h.y * 2.2 + 0.16, 0.0, 1.0);
+  h.z = clamp(h.z * 0.85 + 0.2, 0.0, 1.0);
+  return hsv2rgb(h) * (1.12 - 0.35 * clamp(g.w, 0.0, 1.0));             // lit from behind
 }
 float halftone(vec2 px) {
   float cell = 5.0 * max(1.0, uRes.x / 768.0);
@@ -134,19 +150,21 @@ vec3 neonGrade(vec3 c) {
   return clamp(pow(y, 1.5) * 0.55 * (vec3(0.15, 0.75, 0.95) * (1.0 - y) + vec3(0.95, 0.25, 0.95) * y) * 1.4 + 0.02, 0.0, 1.0);
 }
 vec3 plateAt(vec2 uv) { return textureLod(uPlate, uv, 0.0).rgb; }
-vec2 sobel(vec2 uv, float s) {
+vec2 sobelOf(sampler2D tex, vec2 uv, float s) {
   vec2 t = s / uRes;
-  float a = luma(plateAt(uv + t * vec2(-1.0, -1.0))), b = luma(plateAt(uv + t * vec2(0.0, -1.0)));
-  float c = luma(plateAt(uv + t * vec2(1.0, -1.0))), d = luma(plateAt(uv + t * vec2(-1.0, 0.0)));
-  float f = luma(plateAt(uv + t * vec2(1.0, 0.0))), g = luma(plateAt(uv + t * vec2(-1.0, 1.0)));
-  float h = luma(plateAt(uv + t * vec2(0.0, 1.0))), i = luma(plateAt(uv + t * vec2(1.0, 1.0)));
+  float a = luma(textureLod(tex, uv + t * vec2(-1.0, -1.0), 0.0).rgb), b = luma(textureLod(tex, uv + t * vec2(0.0, -1.0), 0.0).rgb);
+  float c = luma(textureLod(tex, uv + t * vec2(1.0, -1.0), 0.0).rgb), d = luma(textureLod(tex, uv + t * vec2(-1.0, 0.0), 0.0).rgb);
+  float f = luma(textureLod(tex, uv + t * vec2(1.0, 0.0), 0.0).rgb), g = luma(textureLod(tex, uv + t * vec2(-1.0, 1.0), 0.0).rgb);
+  float h = luma(textureLod(tex, uv + t * vec2(0.0, 1.0), 0.0).rgb), i = luma(textureLod(tex, uv + t * vec2(1.0, 1.0), 0.0).rgb);
   return vec2((c + 2.0 * f + i) - (a + 2.0 * d + g), (g + 2.0 * h + i) - (a + 2.0 * b + c));
 }
+vec2 sobel(vec2 uv, float s) { return sobelOf(uPlate, uv, s); }
 vec3 filterPlate(int k, vec2 uv) {
   vec3 B = plateAt(uv);
-  if (k == 1) return nightF(B, uv);
-  if (k == 2) return centuryF(B, uv);
-  if (k == 3) return winterPlate(B, uv);
+  vec2 px = uv * uRes;
+  if (k == 1) return sketchF(B, length(sobel(uv, uS)), px);
+  if (k == 2) return pixelF(plateAt(pixelUV(uv)));
+  if (k == 3) { vec4 g = glassCell(px); return glassF(plateAt(g.xy / uRes), g, length(sobel(uv, 1.4 * uS))); }
   if (k == 4) return length(sobel(uv, 1.4 * uS)) > 0.38 ? vec3(0.08, 0.07, 0.08) : comicGrade(B, uv);
   if (k == 5) return thermalPlate(B);
   vec3 base = neonGrade(B);
@@ -244,9 +262,9 @@ vec3 matched(vec3 F, vec3 P, vec2 uv) {
 vec3 person(int k, vec3 c, vec2 uv, vec4 A0, vec4 A1, vec4 A2) {
   if (k < 0) return c;
   if (k == 0) { vec4 x = vec4(c, 1.0); return clamp(vec3(dot(A0, x), dot(A1, x), dot(A2, x)), 0.0, 1.0); }
-  if (k == 1) return nightF(c, uv);
-  if (k == 2) return centuryF(c, uv);
-  if (k == 3) return winterGrade(c);
+  if (k == 1) return sketchF(c, length(sobelOf(uCam, uv, uS)), uv * uRes);
+  if (k == 2) return pixelF(c);
+  if (k == 3) return glassF(c, glassCell(uv * uRes), length(sobelOf(uCam, uv, 1.4 * uS)));
   if (k == 4) return comicGrade(c, uv);
   if (k == 5) return thermalPerson(c);
   return neonGrade(c);
@@ -433,7 +451,9 @@ vec3 compose(vec2 uv) {
     R = mix(Ro, R, smoothstep(0.0, 1.0, (f - uWave) / 0.05 + 0.5));
     R = 1.0 - (1.0 - R) * (1.0 - exp(-t * t) * 0.9 * vec3(1.0, 0.95, 0.85));
   }
-  vec3 P = person(per, F, uv, A0, A1, A2), Q = person(per, B, uv, A0, A1, A2);
+  vec2 pu = per == 2 ? pixelUV(uv) : uv;                 // Pixel: people come in the same big pixels
+  vec3 P = person(per, per == 2 ? texture(uCam, pu).rgb : F, uv, A0, A1, A2);
+  vec3 Q = person(per, per == 2 ? plateAt(pu) * uGain : B, uv, A0, A1, A2);
   if (uMatch > 0.5 && per == 0 && !box) P = matched(F, P, uv);   // picked with Select: they wear the world
   float w;
   if (grow) {

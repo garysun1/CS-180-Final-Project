@@ -50,6 +50,16 @@ PROMPTS = {
              "clean lines, bright summer day",
     "comic": "the same campus plaza as a comic book panel, bold black ink outlines, halftone dots, Ben-Day dots, "
              "flat vivid colors, pop art, graphic novel",
+    "ukiyoe": "the same scene as a Japanese ukiyo-e woodblock print, Hokusai style, flat areas of color, bold black "
+              "outlines, stylised clouds, washi paper texture",
+    "sketch": "the same scene as a pencil sketch, graphite drawing on white paper, hatching and cross-hatching, "
+              "black and white, hand-drawn lines",
+    "stainedglass": "the same scene as a stained glass window, every surface made of colorful glass pieces, thick "
+                    "black lead lines between the pieces, glowing colors",
+    "pixel": "the same scene as 16-bit pixel art, retro video game, large visible square pixels, limited color "
+             "palette, dithering",
+    "lego": "the same scene built entirely from toy plastic bricks with studs, a brick-built model, bright primary "
+            "colors, toy photography",
 }
 NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, text, watermark, frame"
 # --init filter: start img2img from our colour-filter version instead of the raw plate. The filter
@@ -57,7 +67,8 @@ NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, tex
 # sepia); diffusion then adds the real content (snow texture, lit windows, period details).
 INIT_FILTER = {"winter": "winter", "night": "night", "1920s": "century", "underwater": "underwater",
                "painting": "painting", "autumn": "autumn", "cyberpunk": "neon", "vangogh": "painting",
-               "anime": "painting", "overgrown": "overgrown", "comic": "comic"}
+               "anime": "painting", "overgrown": "overgrown", "comic": "comic",
+               "ukiyoe": "woodblock", "sketch": "sketch", "stainedglass": "glass", "pixel": "pixel", "lego": "bricks"}
 
 
 def control_images(clean_bgr: np.ndarray, disparity: np.ndarray):

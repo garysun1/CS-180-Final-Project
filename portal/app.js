@@ -21,7 +21,7 @@ const MODES = ['line', 'portal', 'lens', 'whole frame', 'depth', 'paint'];
 const UI_MODES = [0, 5, 1, 2, 4, 3];
 const FEET = new Set([1, 4, 5]);
 const SHADER_WORLDS = [
-  { name: 'Night', kind: 1 }, { name: '1920s', kind: 2 }, { name: 'Winter', kind: 3 },
+  { name: 'Sketch', kind: 1 }, { name: 'Pixel', kind: 2 }, { name: 'Glass', kind: 3 },
   { name: 'Comic', kind: 4 }, { name: 'Thermal', kind: 5 }, { name: 'Neon', kind: 6 },
 ];
 // The Layers view: the pipeline, one layer per tile (shader views; 0 is the result).

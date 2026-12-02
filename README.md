@@ -10,14 +10,14 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ![The interface: three worlds painted on the filmed plaza: a neon building, a Van Gogh path and a snowy lawn](docs/media/interface.jpg)
 
-Pick a scene and a world, then **Paint** where the world shows, or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
+Pick a scene and a world, then **Paint** where the world shows, **Select** an object with one click (the sky, a building, a parked car, a passer-by), or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole; a selected passer-by wears the world wherever they walk. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
 
 ## How it works
 
 1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
 2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: winter, night, Van Gogh.
 3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
-4. **The crossing.** You paint where each world shows. Each person takes the world under their feet, so they change world as a whole when they step into it.
+4. **The crossing.** You paint where each world shows, or click an object: the empty scene is split once into named objects (Mask2Former), so one click gives the sky or a building a world. Each person takes the world under their feet, so they change world as a whole when they step into it; click a person to give them a world of their own.
 5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
 
 Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).
@@ -39,7 +39,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 
 ## Status
 
-- **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the interface (Paint, Select, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon; and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).
@@ -62,9 +62,10 @@ python -m crossover.portal_server          # open http://localhost:8000
 bash scripts/fetch_sample.sh && bash scripts/fetch_clips.sh && bash scripts/fetch_depth_model.sh
 bash portal/fetch_vendor.sh               # the in-browser segmenter and the video encoder for Export
 python -m crossover.prepare data/sample/vtest.avi --name vtest          # empty scene + depth -> out/clips/vtest/
+python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest   # its objects, for Select
 python -m crossover.generate --clean out/clips/vtest/clean_bg.png --depth out/clips/vtest/depth_disparity.npy \
     --styles winter,night --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
-# the same two steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
+# the same three steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
 python scripts/build_portal_artifact.py site --harness && python -m http.server -d site 8000   # open /harness.html
 ```
 
