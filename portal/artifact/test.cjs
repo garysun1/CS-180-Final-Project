@@ -54,8 +54,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     report.secondsToScene = (Date.now() - t0) / 1000;
-    // the opening: the editor on the plaza, Select on, already composed (the starter: the two biggest grounds
-    // and the biggest thing above them, each its own mask in its own world), so the picture is not the camera's
+    // the opening: the editor on the plaza, Select on, one line across the scene with a world beyond it (the
+    // starter), so the picture is part camera, part world
     report.videoTimeAtReady = await page.evaluate(() => window.__portal.state.video.currentTime);
     check(report.videoTimeAtReady > 15, `opening at clip time ${report.videoTimeAtReady}`);
     await sleep(1500);
@@ -69,7 +69,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       return out;
     });
     { const o = report.editorOpening;
-      check(o.editor && o.tool === 'select' && o.masks >= 2 && o.worlds === o.masks && o.camera > 8 && !o.saved && o.scene === 'Plaza',
+      check(o.editor && o.tool === 'select' && o.masks === 1 && o.camera > 8 && o.camera < 120 && !o.saved && o.scene === 'Plaza',
             `editor opening ${JSON.stringify(o)}`); }
     await page.screenshot({ path: path.join(out, 'd1_opening.png') });
     report.opening = await page.evaluate(() => { const s = window.__portal.state;

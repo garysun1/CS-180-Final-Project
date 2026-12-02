@@ -974,16 +974,17 @@ function magicAt(x, y, { quiet = false } = {}) {
   S.pwStale = true; renderControls();
   return { ...hit, world: w };
 }
-// A composition: the two biggest things people walk on, in two worlds (so they cross between them), and the
-// biggest thing above them in a third. pick(order) chooses a world from each object's ranking (the starter:
-// the strongest; Surprise me: one of the strongest few, at random).
+// A composition (Surprise me): one of the two biggest things people walk on in a world, the other left
+// filmed (so people cross from the real into the painted), and the biggest thing above them in another
+// world. pick(order) chooses a world from each object's ranking (one of the strongest few, at random).
 const GROUND = /grass|road|sidewalk|floor|sand|path|earth|ground|field|dirt|pavement|runway/;
 function compose(pick) {
   const o = S.objects; if (!o) return 0;
   const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
   for (let i = 0; i < o.ids.length; i += 3) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
   const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
-  const ground = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
+  const grounds = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
+  const ground = grounds.length > 1 ? [grounds[Math.floor(Math.random() * 2)]] : grounds;   // the other one stays filmed
   const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper/.test(o.names[k])).slice(0, 1);
   let n = 0;
   for (const k of [...ground, ...above]) {
@@ -998,7 +999,17 @@ function compose(pick) {
   S.pwStale = true; renderControls();
   return n;
 }
-function starter() { return compose((order) => order[0]); }
+// The opening: one line across the scene (the scene's own, where a walker soon crosses), the filmed side
+// and beyond it the scene's world, so the first thing you see is a real person stepping into a painting
+function starter() {
+  const l = S.line, d = [-Math.sin(l.angle), Math.cos(l.angle)];
+  const r = editor.makeMask({ world: S.world, name: 'Beyond the line' });
+  painting.shape(r.id, { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' });
+  editor.stroked();
+  if (!S.exporting) splashes.set(r.id, { x: l.x + 0.25 * Math.cos(l.angle), y: l.y, t0: performance.now() + 600 });
+  S.pwStale = true; renderControls();
+  return 1;
+}
 function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
   editor.clearMasks();
