@@ -1639,8 +1639,10 @@ function placeBrush() {
   brushEl.style.borderStyle = S.brush.erase || (press && press.erase) ? 'dashed' : 'solid';
 }
 
-// Select's highlight: the object under the pointer, tinted and outlined, with its name
-let hoverEl = null, hoverTag = null, hoverKey = '';
+// Select's highlight: the object under the pointer, tinted and outlined, with its name. With a mouse, resting
+// on an object peeks instead: it shows in the world a click gives it, with the people cut out on top of it.
+let hoverEl = null, hoverTag = null, hoverKey = '', hoverWhat = '', hoverSince = 0, hoverBlobs = null, peekCut = null;
+const MOUSE = matchMedia('(hover: hover)');            // (phones have no hover, so no peek)
 const outlines = new Map();                  // object id -> its tinted, outlined canvas
 function outlineOf(id) {
   if (outlines.has(id)) return outlines.get(id);
@@ -1665,15 +1667,34 @@ function placeHover() {
     $('stage').append(hoverEl, hoverTag);
   }
   hoverEl.hidden = hoverTag.hidden = !h;
-  if (!h) { hoverKey = ''; return; }
+  if (!h) { hoverKey = hoverWhat = ''; return; }
   const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
   Object.assign(hoverEl.style, { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px`,
                                  transform: S.mirror ? 'scaleX(-1)' : '' });
-  const key = h.kind === 'object' ? `o${h.id}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
-  if (key !== hoverKey) {
-    hoverKey = key;
+  // the peek: Select, a mouse resting 300 ms on one object (and its next world), not while exporting or comparing
+  const sel = editor && editor.tool === 'select', w = sel ? nextWorldFor(h) : -1;
+  const what = h.kind === 'object' ? `o${h.id}:${w}` : 'p';
+  if (what !== hoverWhat) { hoverWhat = what; hoverSince = performance.now(); }
+  const peek = h.kind === 'object' && sel && MOUSE.matches && !S.exporting && S.split == null && S.worlds[w] && S.worlds[w].img
+    && performance.now() - hoverSince > 300;
+  const key = h.kind === 'object' ? `o${h.id}${peek ? `:${w}` : ''}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
+  if (key !== hoverKey || (peek && hoverBlobs !== lastBlobs)) {      // (the peek redraws once per analysed frame)
+    if (peek && key !== hoverKey && !REDUCED) hoverEl.animate([{ opacity: 0 }, { opacity: 1 }], 150);
+    hoverKey = key; hoverBlobs = lastBlobs;
     const x = hoverEl.getContext('2d');
-    if (h.kind === 'object') {
+    if (peek) {
+      const W = canvas.width, H = canvas.height, m = S.mask; hoverEl.width = W; hoverEl.height = H;
+      x.drawImage(S.worlds[w].img, 0, 0, W, H);
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(objectRegion(h.id).white, 0, 0, W, H);
+      x.globalCompositeOperation = 'source-over'; x.drawImage(outlineOf(h.id), 0, 0, W, H);
+      if (m) {                                        // the people stay real: the person mask cuts them out
+        if (!peekCut || peekCut.width !== m.w || peekCut.height !== m.h) { peekCut = document.createElement('canvas'); peekCut.width = m.w; peekCut.height = m.h; }
+        const cx = peekCut.getContext('2d'), img = cx.createImageData(m.w, m.h);
+        for (let i = 0; i < m.u8.length; i++) img.data[4 * i + 3] = Math.min(255, 2 * m.u8[i]);   // (a soft edge: cut generously)
+        cx.putImageData(img, 0, 0);
+        x.globalCompositeOperation = 'destination-out'; x.drawImage(peekCut, 0, 0, W, H);
+      }
+    } else if (h.kind === 'object') {
       const c = outlineOf(h.id); hoverEl.width = c.width; hoverEl.height = c.height; x.drawImage(c, 0, 0);
     } else {
       hoverEl.width = canvas.width; hoverEl.height = canvas.height; x.clearRect(0, 0, hoverEl.width, hoverEl.height);
@@ -1683,8 +1704,7 @@ function placeHover() {
     }
   }
   const at = S.brush.at || [0.5, 0.5];
-  if (editor && editor.tool === 'select') {        // the magic click: what a click would make it
-    const w = nextWorldFor(h);
+  if (sel) {                                       // the magic click: what a click would make it
     const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));   // (what it is now, and what a click gives)
     hoverTag.textContent = `${cap(h.name)}${r ? `: ${displayName(S.worlds[r.world])}` : ''} · click for ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
   } else {

@@ -9,7 +9,7 @@
 // with the video paused, the mouse gesture, a held full flood with the clip playing, its sound, a phone
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
-// a crossing onto it); Select (an object of the empty scene, the people); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
+// a crossing onto it); Select (an object of the empty scene, the people, the peek); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
 // rate); phone (a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
@@ -316,6 +316,41 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(r.walker && r.walker.kind === 'people' && r.walker.people >= 0 && r.walker.inside > 3 && r.walker.far === 0 && r.people === null,
             `select walker ${JSON.stringify(r.walker)}`);
     }
+    // Peek: resting on the grass shows the plain highlight at once, then (after 300 ms) the grass in the world a
+    // click gives it with the walkers cut out; nothing redraws while the frame is still; Compare turns it off
+    report.peek = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      s.video.pause(); await wait(400); p.holdFrame(); p.setMode(5, 'select'); p.reanalyse(2); p.renderNow();   // (no hover yet)
+      let q = null;
+      for (let y = 0.85; y > 0.3 && !q; y -= 0.05) for (let x = 0.3; x < 0.8 && !q; x += 0.05) { const h = p.pickAt(x, y); if (h && h.name === 'grass') q = [x, y]; }
+      const look = () => {                           // the overlay over the grass: coloured share, and walkers cut out
+        const el = [...document.querySelectorAll('#stage canvas.overlay')].find((c) => c.nextElementSibling && c.nextElementSibling.matches('div.overlay'));
+        const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data, o = s.objects, m = s.mask;
+        let n = 0, coloured = 0, people = 0, cut = 0;
+        for (let y = 0; y < el.height; y += 3) for (let x = 0; x < el.width; x += 3) {
+          if (o.ids[Math.floor(y * o.h / el.height) * o.w + Math.floor(x * o.w / el.width)] !== s.hover.id) continue;
+          const i = 4 * (y * el.width + x); n++;
+          if (d[i + 3] > 200 && !(d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240)) coloured++;
+          if (m.data[Math.floor(y * m.h / el.height) * m.w + Math.floor(x * m.w / el.width)] > 0.8) { people++; if (d[i + 3] < 40) cut++; }
+        }
+        return { coloured: +(coloured / n).toFixed(2), cut: people ? +(cut / people).toFixed(2) : null };
+      };
+      s.brush.at = q; s.hover = p.pickAt(...q); p.renderNow();
+      const first = look();
+      await wait(400); p.renderNow();
+      const peek = look();
+      const el = [...document.querySelectorAll('#stage canvas.overlay')].find((c) => c.nextElementSibling && c.nextElementSibling.matches('div.overlay'));
+      const x = el.getContext('2d'), draw = x.drawImage; let draws = 0;
+      x.drawImage = function (...a) { draws++; return draw.apply(this, a); };
+      for (let i = 0; i < 3; i++) p.renderNow();
+      delete x.drawImage;
+      s.split = 0.5; p.renderNow(); const compare = look(); s.split = null;
+      s.hover = null; p.renderNow(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play().catch(() => {});
+      return { grass: q, first, peek, stillDraws: draws, compare };
+    });
+    { const r = report.peek;
+      check(r.grass && r.first.coloured === 0 && r.peek.coloured > 0.8 && (r.peek.cut === null || r.peek.cut > 0.8) && r.stillDraws === 0 &&
+            r.compare.coloured === 0, `peek ${JSON.stringify(r)}`); }
 
     report.paintCross = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
