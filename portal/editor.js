@@ -233,7 +233,7 @@ export function createEditor(app) {
   }
   function share() {
     const sc = S.scenes[S.scene]; if (!sc) return;
-    const keep = S.regions.filter((r) => r.obj && !r.hidden), left = S.regions.length - keep.length;
+    const keep = S.regions.filter((r) => r.obj && !r.hidden), left = S.regions.filter((r) => !r.obj && !r.hidden).length;
     if (!keep.length) { app.toast('Click things in the picture first: the link carries what clicks made', 3500); return; }
     const url = `${location.origin}${location.pathname}${location.search}#scene=${encodeURIComponent(sc.id || sc.name)}`
       + `&w=${keep.map((r) => `${r.obj}:${slug(r.world)}`).join(',')}`;

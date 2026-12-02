@@ -593,6 +593,51 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(report.exportClock.changed && report.exportClock.waveAgeMs != null && report.exportClock.waveAgeMs >= 0 &&
           report.exportClock.waveAgeMs < 1400, `export clock ${JSON.stringify(report.exportClock)}`);
 
+    // the editor's extras: a walker crossing from one mask straight into another (the clip stepped a tenth of a
+    // second at a time), Compare (C), How it works (H), scrolling over a mask to flip its world, and a shared
+    // link's masks
+    report.extras = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      s.video.pause(); p.holdFrame(false); p.setMode(5); p.clearPaint(); s.tracks = []; s.crossings = 0; s.autoGlitch = false;
+      const gen = s.worlds.map((w, i) => i).filter((i) => s.worlds[i].kind === 0);
+      for (const x of [0.53, 0.64, 0.76, 0.88, 0.97]) p.paint([[x, 0], [x, 1]], { r: 60, world: gen[0] });
+      for (const x of [0.03, 0.14, 0.26, 0.37, 0.47]) p.paint([[x, 0], [x, 1]], { r: 60, world: gen[1] });
+      const gapless = p.paintAt(0.5, 0.8) > 0.5 && p.paintAt(0.5, 0.3) > 0.5;
+      const seek = (t) => new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = t; });
+      for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.1) { await seek(t); p.reanalyse(1); }
+      return { gapless, crossings: s.crossings, log: (s.crossLog || []).length };
+    });
+    await page.keyboard.press('c'); await sleep(300);
+    report.extras.compare = await page.evaluate(() => { const p = window.__portal; p.holdFrame(); p.renderNow();
+      return { split: p.state.split, filmed: p.compare(0.02, 0.45), painted: p.compare(0.55, 0.98) }; });
+    await page.keyboard.press('c');
+    await page.keyboard.press('h'); await sleep(300);
+    report.extras.how = await page.evaluate(() => ({ on: window.__portal.state.layers, tiles: window.__portal.tiles().length }));
+    await page.keyboard.press('Escape');
+    report.extras.howOff = await page.evaluate(() => !window.__portal.state.layers && window.__portal.state.split == null);
+    {
+      const vb = await page.locator('#view').boundingBox();
+      await page.keyboard.press('v');                // (Select: the wheel flips worlds)
+      const before = await page.evaluate(() => window.__portal.paintWorldAt(0.8, 0.8));
+      await page.mouse.move(vb.x + vb.width * 0.8, vb.y + vb.height * 0.8); await page.mouse.wheel(0, 120); await sleep(400);
+      report.extras.scroll = { before, after: await page.evaluate(() => window.__portal.paintWorldAt(0.8, 0.8)) };
+    }
+    report.extras.shared = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      const grass = Object.entries(p.objects().names).find(([, n]) => n === 'grass')[0];
+      location.hash = `#scene=${s.scenes[s.scene].id}&w=o${grass}:pixel,line:van-gogh`;
+      await p.loadScene(s.scene);
+      return { masks: s.regions.map((r) => `${r.name}:${p.displayName(r.world)}`), hash: location.hash };
+    });
+    {
+      const x = report.extras;
+      check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
+      check(x.compare.split === 0.5 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
+      check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
+      check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
+      check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
+    }
+
     // the other scenes
     for (const [i, name] of [[1, 'crowd'], [2, 'street']]) {
       const ts = Date.now();
