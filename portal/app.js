@@ -1228,7 +1228,7 @@ async function fetchBlob(src) {
   return r.blob();
 }
 async function loadScene(i) {
-  S.spotlit = false; S.crossLog = [];
+  S.spotlit = false; S.crossLog = []; maskWaves.clear(); maskWorlds.clear();   // (mask ids start again at m1)
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
   const g = ++sceneGen;
   toast(`Loading ${sc.name}…`, 20000);
@@ -1266,7 +1266,7 @@ async function loadScene(i) {
   renderControls();
 }
 async function useVideoFile(file) {
-  S.spotlit = false; S.crossLog = [];
+  S.spotlit = false; S.crossLog = []; maskWaves.clear(); maskWorlds.clear();
   if (exportBusy()) return;
   sceneGen++;
   removeImageWorlds();
