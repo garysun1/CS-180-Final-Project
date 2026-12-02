@@ -142,17 +142,28 @@ async function startCamera() {
   await v.play();
   return v;
 }
+// A newer start (another scene, your own video, the camera) cancels an older one's waits: otherwise the older one would
+// wake on the new clip's events (its first seek, even minutes later) and play it, and Export would think a
+// source is still starting until then.
+let clipStart = null;
 async function startClip(src, startTime = 0) {
   const v = $('clip');
+  if (clipStart) clipStart.abort();
+  const { signal } = clipStart = new AbortController();
+  const until = (type) => new Promise((resolve) => {   // the clip's next `type` event: true; a newer start first: false
+    const done = (ok) => () => { v.removeEventListener(type, yes); signal.removeEventListener('abort', no); resolve(ok); };
+    const yes = done(true), no = done(false);
+    v.addEventListener(type, yes); signal.addEventListener('abort', no);
+  });
   if (src) {
     if (v.src.startsWith('blob:') && v.src !== src) URL.revokeObjectURL(v.src);
     v.src = src;
   } else if (!v.src) v.src = params.get('clip') || './clips/fallback.mp4';
   if (startTime) {                                 // seek before play(): the first analysed frame is the start
-    if (v.readyState < 1) await new Promise((r) => v.addEventListener('loadedmetadata', r, { once: true }));
-    const seeked = new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+    if (v.readyState < 1 && !(await until('loadedmetadata'))) return null;
+    const seeked = until('seeked');
     v.currentTime = startTime;
-    await seeked;
+    if (!(await seeked)) return null;
   }
   // a pause while the clip starts (the user, or Export) is not a failure to start it
   await v.play().catch((e) => { if (e.name !== 'AbortError') throw e; });
@@ -164,6 +175,7 @@ let switching = 0, sourceGen = 0;                   // sources still starting (n
 async function useSource(name, opts = {}) {
   switching++;
   const g = ++sourceGen;
+  if (name === 'camera' && clipStart) clipStart.abort();   // (a clip still starting must not play on, hidden)
   try {
     const v = name === 'camera' ? await startCamera() : await startClip(opts.src, opts.startTime);
     if (g !== sourceGen) return;                    // a later source took over while this one started
