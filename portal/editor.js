@@ -137,7 +137,7 @@ export function createEditor(app) {
   function newRegion(world = defaultWorld()) {
     const n = nextId++;
     const r = { id: `m${n}`, name: 'Brush', world, grow: S.seam !== 'cut', soft: 0.5, hidden: false, fresh: true };
-    S.regions.push(r); S.region = r.id;
+    S.regions.push(r); S.region = r.id; S.object = null;
     return r;
   }
   // the style for a new mask: the next one no other mask uses, starting from the scene's own
@@ -171,7 +171,7 @@ export function createEditor(app) {
     app.setWorld(world, true);
     return r;
   }
-  const busy = () => { if (S.exporting) app.toast('Exporting: Stop it first to change the picture', 2000); return !!S.exporting; };
+  const busy = () => { const b = !!(S.exporting || S.exportWait); if (b) app.toast('Exporting: Stop it first to change the picture', 2000); return b; };
   // The Sweep (W): the opening line glides across the frame toward the filmed side in ~3 s, so everyone it
   // passes steps into its world in turn (app.js sees the mask grow under their feet: a crossing). W again,
   // or Undo, takes it back in one step.
@@ -211,7 +211,7 @@ export function createEditor(app) {
     };
     requestAnimationFrame(step);
   }
-  function setMaskWorld(id, w) { if (busy()) return; const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; edit(() => { r.world = w; }); app.setWorld(w, true); }
+  function setMaskWorld(id, w) { if (busy()) return; const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; S.object = null; edit(() => { r.world = w; }); app.setWorld(w, true); }
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; S.object = null; changed(false); }
   function deleteMask(id) {
@@ -418,7 +418,10 @@ export function createEditor(app) {
     made = null; redos.length = 0; scheduleSave();
   }
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
-  function useWorld(i) { if (busy()) return; if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
+  function useWorld(i) {
+    if (busy()) return;
+    if (!region() && S.object != null && objOf(S.object)) { setObj(S.object, { mode: 'world', world: i }); return; }   // (an object: its own world)
+    if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
   function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
 
   // ---------------------------------------------------------------- tools
@@ -435,9 +438,9 @@ export function createEditor(app) {
   // the selected one
   function pick(x, y) {
     coach(false);
-    const o = objectAt(x, y);
+    const o = phone.matches ? null : objectAt(x, y);   // (a phone has no panel for an object: a tap gives it a world)
     if (o) { if (o.id !== S.object) selectObject(o.id); return; }
-    app.magicAt(x, y);
+    if (!app.magicAt(x, y, { quiet: S.object != null }) && S.object != null) deselect();   // (a click on nothing: no object selected)
   }
   // the one line of help, over the picture until the first click or stroke (once per browser)
   function coach(show) {
@@ -603,10 +606,15 @@ export function createEditor(app) {
     box.replaceChildren(...kids);
   }
   // ---------------------------------------------------------------- the world gallery
-  const thumbs = new Map(), worldThumbs = new WeakMap();   // filters by scene and name; image worlds by the world (gone with it)
+  const thumbs = new WeakMap(), worldThumbs = new WeakMap();   // filters by the empty scene they show; image worlds by the world
   function styleThumb(i) {
-    const w = S.worlds[i], key = w.img ? w : `${S.scene}:${w.name}`;   // (a filter's picture is of this scene)
-    const cache = w.img ? worldThumbs : thumbs;
+    const w = S.worlds[i];
+    let cache = worldThumbs, key = w;
+    if (!w.img) {                                   // (a filter's picture is of this empty scene: a new video makes new tiles)
+      if (!S.plateData) return null;
+      if (!thumbs.has(S.plateData)) thumbs.set(S.plateData, new Map());
+      cache = thumbs.get(S.plateData); key = w.name;
+    }
     if (!cache.has(key)) {
       let c = null;
       if (w.img) { c = el('canvas', { width: 96, height: 72 }); try { c.getContext('2d').drawImage(w.img, 0, 0, 96, 72); } catch { /* not yet */ } }
@@ -654,9 +662,9 @@ export function createEditor(app) {
   // and below them the things in the scene, the selected one opened up with its settings
   function renderWorlds() {
     const box = $('world-grid'); if (!box) return;
-    const r = region();
-    $('worlds-for').textContent = r ? `for ${r.name}` : 'pick one, then paint';
-    box.replaceChildren(...gallery(r ? r.world : -1, (i) => useWorld(i)));
+    const r = region(), o = !r && S.object != null ? objOf(S.object) : null, os = o ? (S.objSet.get(o.id) || {}) : null;
+    $('worlds-for').textContent = r ? `for ${r.name}` : o ? `for ${objName(o)}` : 'pick one, then paint';
+    box.replaceChildren(...gallery(r ? r.world : os && os.mode === 'world' ? os.world : -1, (i) => useWorld(i)));
   }
   // a phone has no panel: a strip of small tiles under the picture gives the selected thing a world (with
   // nothing selected the tiles wait for a tap on the picture). Drawn only when what it shows changes.
@@ -1019,7 +1027,7 @@ export function createEditor(app) {
   // Export: the video, or before/after stacked for phones; while one runs (or waits to be saved), the button
   // stops (or saves) it as before
   function exportMenu() {
-    if (S.exporting || S.unsaved) { app.exportClip(); return; }
+    if (S.exporting || S.unsaved || S.exportWait) { app.exportClip(); return; }   // (Stop, Save, or stop waiting for the objects)
     if (document.querySelector('.menu')) { closeMenus(); return; }
     const m = el('div', { className: 'menu', role: 'menu' });
     // the crossing clip: 2 s before the first crossing seen to 4 s after, before & after (the moment to share)
@@ -1285,5 +1293,5 @@ export function createEditor(app) {
   return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
     objectsReady, objectsChanged, depthChanged, selectObject, setObj,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
-           selectMask, deselect, pick, sweep: sweepLine, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
+           selectMask, deselect, pick, sweep: sweepLine, present, phone: () => phone.matches, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

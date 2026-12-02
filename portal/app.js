@@ -581,7 +581,8 @@ function analysePeople() {
                                                  // (Paint's one flood, the Reveal, only gates what is drawn)
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
     t.cnt = b.cnt; t.frac = b.cnt / (GW * GH); t.box = b.box; t.hw = b.hw; t.fx = b.fx; t.fy = b.fy;
-    if (S.mode === 5 && t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world) {
+    if (S.mode === 5 && t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world
+        && !isOwnKey(world) && !isOwnKey(t.world)) {   // (an object's own world: a setting, not a crossing)
       // Paint: from one mask straight into another is a crossing too, once the new one holds for two looks
       // (the edge between two masks jitters). (Elsewhere `world` is simply the current world.)
       t.pendN = t.pend === world ? t.pendN + 1 : 1; t.pend = world;
@@ -1062,7 +1063,7 @@ function setEraser(on) { S.brush.erase = on; renderControls(); }
 // Saves what you see as a video: the clip from its start, every frame drawn once and the people analysed
 // frame by frame, as in playback. Playback pauses meanwhile and resumes where it was. Pressing Export
 // again stops it. If the viewer turns the save down, the file is kept and the button offers it again.
-let exportJob = null, exportWait = false;
+let exportJob = null;
 // The before/after picture: the filmed frame on top, the result below, each labelled; two 16:9 or 4:3
 // pictures stacked come close to a phone's portrait screen
 function stackFrame(out, frame) {
@@ -1100,14 +1101,15 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   }
   if (save && !canSave()) { toast('Saving isn’t available here', 4000); return null; }
   if (prepJob && !S.objs && S.objTracked) {       // the export reads the objects the preview shows
-    if (exportWait) return null;
-    exportWait = true;
-    toast('Finding objects first…', 60000);
-    const g = sceneGen;
-    try { await S.objTracked; } finally { exportWait = false; }
-    toast('', 0);
+    if (S.exportWait) { S.exportWait = null; toast('Export stopped'); renderControls(); return null; }   // (Export again: stop waiting)
+    const wait = S.exportWait = {}, g = sceneGen;
+    toast('Finding objects first…', 60000); renderControls();
+    await S.objTracked;                             // (always settles: prepareObjects' finally)
+    if (S.exportWait !== wait) return null;         // (stopped meanwhile)
+    S.exportWait = null; toast('', 0);
     // (another clip, or the same one again, may have been opened meanwhile: that one is not ready)
-    if (exportJob || S.exporting || g !== sceneGen || S.video !== v || switching || !S.plate) return null;
+    if (exportJob || S.exporting || g !== sceneGen || S.video !== v || switching || !S.plate) { renderControls(); return null; }
+    if (editor) editor.present(false);              // (P meanwhile: the export's progress and Stop must show)
   }
   const stop = Math.min(end == null ? v.duration : end, v.duration);
   const was = { playing: !v.paused };
@@ -1648,11 +1650,12 @@ function drawPainted(p, bs, grow) {
       }
     }
     if (k === pk) {                                 // the people, alone, wearing this key's world
-      uploadPW(lastBlobs, (b) => gate(b));
+      // (only those its rule gives the people's world: not objects kept Real or carrying their own)
+      uploadPW(lastBlobs, (b) => (objectRule(b, null).world === k ? gate(b) : 0));
       pass(k, { paintTex: null, match: true });
     }
     if (isOwnKey(k)) {                              // an object carrying this world wherever it goes: it alone
-      uploadPW(lastBlobs, (b) => (b.world === k ? gate(b) : 0));
+      uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) * gate(b) : 0));
       pass(k, { paintTex: null });
     }
   }
@@ -1923,7 +1926,8 @@ canvas.addEventListener('pointermove', (e) => {
   }
   if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.objecting() : S.tool === 'select')) {
     const [x, y] = toFrame(e);                     // (over a prepared object, the editor outlines it instead)
-    S.hover = editor && S.objs && S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) ? null : pickAt(x, y);
+    S.hover = editor && editor.tool === 'select' && S.objs && !S.objPrep && S.video && !editor.phone()
+      && S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) ? null : pickAt(x, y);
     if (editor && editor.tool === 'select' && !p) editor.hover(x, y);
     return;
   }
