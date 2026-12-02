@@ -624,9 +624,14 @@ export function createEditor(app) {
     if (S.exporting || S.unsaved) { app.exportClip(); return; }
     if (document.querySelector('.menu')) { closeMenus(); return; }
     const m = el('div', { className: 'menu', role: 'menu' });
-    for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }]]) {
+    // the crossing clip: 2 s before the first crossing seen to 4 s after, before & after (the moment to share)
+    const c = (S.crossLog || []).slice().sort((x, y) => x.t - y.t)[0], d = S.video && S.video.duration;
+    const clip = c && isFinite(d) ? { stack: true, start: Math.max(0, c.t - 2), end: Math.min(d, c.t + 4) } : null;
+    for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }],
+                                 [clip ? `Crossing clip: ${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after` : 'Crossing clip (play until someone crosses)', clip]]) {
       const b = el('button', { type: 'button', role: 'menuitem', textContent: label });
-      b.addEventListener('click', () => { closeMenus(); app.exportClip(opts); });
+      if (!opts) b.disabled = true;
+      b.addEventListener('click', () => { closeMenus(); if (opts) app.exportClip(opts); });
       m.append(b);
     }
     document.body.append(m);
