@@ -170,6 +170,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     report.paint = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
+      // (always the same frame: how much the stroke's box changes depends on who walks through it)
+      await new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = 8; });
       await new Promise((r) => setTimeout(r, 400));
       // a still of the video: a paused video can still swap in a late frame between drawing and comparing
       // (in this headless browser that gave 1.5-3 levels instead of 0 in some runs)
@@ -489,11 +491,11 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.screenshot({ path: path.join(out, 'd2_burst.png') });
     await sleep(3000);
 
-    // Layers (the engine's view; the kiosk shows it): six tiles; tap one to see it full size
+    // Layers (How it works in the editor: five tiles, the kiosk has six); tap one to see it full size
     await page.evaluate(() => window.__portal.setLayers(true)); await sleep(1200);
     await page.screenshot({ path: path.join(out, 'd3_layers.png') });
     report.layers = await page.evaluate(() => ({ tiles: window.__portal.tiles() }));
-    check(report.layers.tiles.length === 6, `layer tiles ${report.layers.tiles.length}`);
+    check(report.layers.tiles.length === 5, `layer tiles ${report.layers.tiles.length}`);   // (the editor: no single rule tile)
     const t = report.layers.tiles[2], cw = await page.evaluate(() => document.getElementById('view').width);
     const sc = box.width / cw;
     await page.mouse.click(box.x + (t.x + t.w / 2) * sc, box.y + (t.y + t.h / 2) * sc); await sleep(800);
