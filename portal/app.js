@@ -1019,14 +1019,24 @@ function compose(pick) {
 }
 // The opening: one line across the scene (the scene's own, where a walker soon crosses), the filmed side
 // and beyond it the scene's world, so the first thing you see is a real person stepping into a painting
-function starter() {
+function starter(world = S.world) {
   const l = S.line, d = [-Math.sin(l.angle), Math.cos(l.angle)];
-  const r = editor.makeMask({ world: S.world, name: 'Beyond the line' });
+  const r = editor.makeMask({ world, name: 'Beyond the line', obj: 'line' });
   painting.shape(r.id, { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' });
   editor.stroked();
   if (!S.exporting) splashes.set(r.id, { x: l.x + 0.25 * Math.cos(l.angle), y: l.y, t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
   return 1;
+}
+// A shared link's mask (editor.js share): an object of the empty scene, the people, or the opening line
+function sharedMask(key, w) {
+  if (key === 'line') return starter(w);
+  if (key === 'people') return editor.makeMask({ world: w, name: 'People', obj: 'people', people: true });
+  const id = +key.slice(1), o = S.objects;
+  if (!o || !o.names[id] || !/^o\d+$/.test(key)) return null;
+  const r = editor.makeMask({ world: w, name: cap(o.names[id]), obj: key });
+  painting.shape(r.id, { kind: 'object', id }); editor.stroked();
+  return r;
 }
 function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
@@ -1973,7 +1983,10 @@ async function start() {
   } else S.scenes = CFG.scenes || [];
   if (editor) S.mode = 5;
   requestAnimationFrame(frame);
-  if (S.scenes.length) await loadScene(Math.min(CFG.startScene, S.scenes.length - 1));
+  // a shared link names its scene (editor.js share)
+  const want = new URLSearchParams(location.hash.slice(1)).get('scene');
+  const asked = want ? S.scenes.findIndex((sc) => (sc.id || sc.name) === want) : -1;
+  if (S.scenes.length) await loadScene(asked >= 0 ? asked : Math.min(CFG.startScene, S.scenes.length - 1));
   else await useSource(S.source);
   renderControls();
 }
@@ -1991,7 +2004,7 @@ const editor = CFG.editor ? createEditor({
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
-  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
 }) : null;

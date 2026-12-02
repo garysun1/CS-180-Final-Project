@@ -220,15 +220,47 @@ export function createEditor(app) {
     return true;
   }
 
+  // ---------------------------------------------------------------- sharing: a link that opens these worlds
+  // The link names the scene and, for each mask made by a click (an object, the people, the opening line),
+  // its world: #scene=plaza&w=o3:van-gogh,people:pixel. Masks painted by hand are not in it.
+  const slug = (i) => S.worlds[i].name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  function sharedHere() {
+    const q = new URLSearchParams(location.hash.slice(1)), sc = S.scenes[S.scene];
+    if (!sc || q.get('scene') !== (sc.id || sc.name) || !q.get('w')) return null;
+    const items = q.get('w').split(',').map((it) => it.split(':'))
+      .map(([k, n]) => [k, S.worlds.findIndex((w, i) => slug(i) === n)]).filter(([k, w]) => k && w >= 0);
+    return items.length ? items : null;
+  }
+  function share() {
+    const sc = S.scenes[S.scene]; if (!sc) return;
+    const keep = S.regions.filter((r) => r.obj && !r.hidden), left = S.regions.length - keep.length;
+    if (!keep.length) { app.toast('Click things in the picture first: the link carries what clicks made', 3500); return; }
+    const url = `${location.origin}${location.pathname}${location.search}#scene=${encodeURIComponent(sc.id || sc.name)}`
+      + `&w=${keep.map((r) => `${r.obj}:${slug(r.world)}`).join(',')}`;
+    const note = left ? ` (not the ${left === 1 ? 'mask' : `${left} masks`} painted by hand)` : '';
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ title: 'Cross the Line', text: 'Walk into another world', url }).catch(() => {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => app.toast(`Link copied: it opens these worlds${note}`, 3500),
+        () => window.prompt('Copy this link:', url));
+    } else window.prompt('Copy this link:', url);
+  }
+
   // ---------------------------------------------------------------- the hooks app.js calls
   function sceneLoaded() {
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
     S.regions = []; S.region = null;
-    const restored = restore();
+    const shared = sharedHere();
+    const restored = !shared && restore();
     syncPainting();
     toolSet('select');
-    if (!restored) {                                 // nothing of yours: open on a composition, people already crossing
+    if (shared) {                                   // a shared link: its worlds (saved over yours only once you edit)
+      starting = true;
+      try { for (const [k, w] of shared) app.sharedMask(k, w); } finally { starting = false; }
+      hist.length = 0; redos.length = 0; S.region = null;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
+    } else if (!restored) {                                 // nothing of yours: open on a composition, people already crossing
       starting = true;
       try { app.starter(); } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;
@@ -236,7 +268,8 @@ export function createEditor(app) {
     saveState = storeKey() ? 'saved' : 'tab';
     const sc = S.scenes[S.scene];
     // the Worlds subtitle already says how to start, so the toast only reports masks that came back
-    if (restored) app.toast('Masks restored', 3000);
+    if (shared) app.toast('Someone shared these worlds with you', 3500);
+    else if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
     coach(true);
@@ -765,6 +798,7 @@ export function createEditor(app) {
     on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', exportMenu);
     on('b-compare', 'click', compare);
+    on('b-share', 'click', share);
     on('b-how', 'click', () => how());
     const knob = $('split') && $('split').querySelector('i');
     if (knob) {
