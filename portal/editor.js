@@ -72,7 +72,8 @@ export function createEditor(app) {
 
   let tool = 'select', nextId = 1, renaming = null, plateThumb = null;
   let shape = 'brush', lineSide = 'far', draft = null;   // Paint's shape, the side a line fills, a shape being drawn
-  const hist = [], redos = [];                       // {kind: 'paint'} | {kind: 'masks', before, after, strokes}
+  const hist = [], redos = [];
+  let rev = 0;                                       // (bumps on every change: the outline's cache key)                       // {kind: 'paint'} | {kind: 'masks', before, after, strokes}
 
   // ---------------------------------------------------------------- masks
   const region = () => app.regionOf(S.region);
@@ -145,11 +146,15 @@ export function createEditor(app) {
       if (r.id === `m${nextId - 1}`) nextId--;                 // its number is free again
     }
   }
-  function makeMask({ world, name, obj = null, people = false }) {
+  // a mask a click made: its world, and its shape (an object, the opening line) painted in the same undo step
+  function makeMask({ world, name, obj = null, people = false, shape = null }) {
     dropFresh();
     let r;
     // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
-    edit(() => { r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true; });
+    edit(() => {
+      r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true;
+      if (shape) { painting.setSoft(r.id, r.soft); painting.shape(r.id, shape); }
+    }, shape ? 1 : 0);
     app.setWorld(world, true);
     return r;
   }
@@ -192,7 +197,12 @@ export function createEditor(app) {
     if (!storeKey()) { saveState = 'tab'; return; }
     saveState = 'saving';
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
+    saveTimer = setTimeout(writeSave, 400);
+  }
+  function writeSave() {
+    clearTimeout(saveTimer); saveTimer = null;
+    if (!storeKey()) return;
+    {
       try {
         localStorage.setItem(storeKey(), JSON.stringify({
           v: 1, next: nextId, sel: S.region, strokes: painting.save(),
@@ -201,8 +211,10 @@ export function createEditor(app) {
         saveState = 'saved';
       } catch (e) { app.log(`save: ${e.message || e}`); saveState = 'failed'; }
       renderStatus();
-    }, 400);
+    }
   }
+  // the scene is about to change (app.js): a save still pending goes under this scene's name now
+  function flushSave() { if (saveTimer) writeSave(); }
   function restore() {
     const k = storeKey(); if (!k) return false;
     let d = null;
@@ -233,11 +245,19 @@ export function createEditor(app) {
   }
   function share() {
     const sc = S.scenes[S.scene]; if (!sc) return;
-    const keep = S.regions.filter((r) => r.obj && !r.hidden), left = S.regions.filter((r) => !r.obj && !r.hidden).length;
-    if (!keep.length) { app.toast('Click things in the picture first: the link carries what clicks made', 3500); return; }
+    // a clicked mask is in the link as it was clicked: one stroke (the object, the line), none for the people.
+    // Anything painted, erased or cleared on it since, and masks painted by hand, are not.
+    const n = new Map();
+    for (const st of painting.save()) { const k = st.clear != null ? st.clear : st.world; n.set(k, (n.get(k) || 0) + 1); }
+    const shown = S.regions.filter((r) => !r.hidden);
+    const clicked = (r) => r.obj && r.obj !== 'people' && (n.get(r.id) || 0) === 1;
+    const items = [...shown.filter(clicked).map((r) => `${r.obj}:${slug(r.world)}`),
+                   ...shown.filter((r) => r.people).slice(0, 1).map((r) => `people:${slug(r.world)}`)];
+    const left = shown.filter((r) => !clicked(r) && !(r.people && (n.get(r.id) || 0) === 0)).length;
+    if (!items.length) { app.toast('Click things in the picture first: the link carries what clicks made', 3500); return; }
     const url = `${location.origin}${location.pathname}${location.search}#scene=${encodeURIComponent(sc.id || sc.name)}`
-      + `&w=${keep.map((r) => `${r.obj}:${slug(r.world)}`).join(',')}`;
-    const note = left ? ` (not the ${left === 1 ? 'mask' : `${left} masks`} painted by hand)` : '';
+      + `&w=${items.join(',')}`;
+    const note = left ? ` (not what was painted by hand, in ${left === 1 ? '1 mask' : `${left} masks`})` : '';
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       navigator.share({ title: 'Cross the Line', text: 'Walk into another world', url }).catch(() => {});
     } else if (navigator.clipboard) {
@@ -248,6 +268,7 @@ export function createEditor(app) {
 
   // ---------------------------------------------------------------- the hooks app.js calls
   function sceneLoaded() {
+    clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
     S.regions = []; S.region = null;
@@ -297,10 +318,10 @@ export function createEditor(app) {
       if (r.fresh) { delete r.fresh; r.name = 'People'; }   // a mask made for them alone
     });
   }
-  function stroked() { coach(false); const r = region(); if (r) delete r.fresh; hist.push({ kind: 'paint' }); redos.length = 0; scheduleSave(); }
+  function stroked() { rev++; coach(false); const r = region(); if (r) delete r.fresh; hist.push({ kind: 'paint' }); redos.length = 0; scheduleSave(); }
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
   function useWorld(i) { if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
-  function changed(save = true) { if (save) scheduleSave(); app.changed(); }
+  function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
 
   // ---------------------------------------------------------------- tools
   function toolSet(id) {
@@ -340,7 +361,7 @@ export function createEditor(app) {
     if (!edge) { edge = el('canvas', { className: 'overlay' }); edge.style.zIndex = 1; stage.append(edge); }
     edge.hidden = !show;
     if (!show) return;
-    const key = `${k}:${hist.length}:${redos.length}:${m.w}x${m.h}`;
+    const key = `${k}:${rev}:${m.w}x${m.h}`;
     if (key !== edgeFor) {
       edgeFor = key;
       const W = m.w, H = m.h, d = m.ctx.getImageData(0, 0, W, H).data, inside = (x, y) => d[4 * (y * W + x)] > 96;
@@ -550,7 +571,7 @@ export function createEditor(app) {
         if (!before) before = snapshot();
         const grow = v >= 0.05;
         if (grow) { r.soft = EDGE.min + (EDGE.max - EDGE.min) * (v - 0.05) / 0.95; painting.setSoft(r.id, r.soft); }
-        if (r.grow !== grow) { r.grow = grow; app.changed(); }
+        r.grow = grow;                                 // (the engine reads it every frame; no re-render mid-drag)
         out.textContent = word(grow ? v : 0); S.pwStale = true;
       },
       onchange: () => {
@@ -826,7 +847,7 @@ export function createEditor(app) {
     // else, the first scroll step is a click. A trackpad's stream of small steps adds up, at most ~6 a second.
     let wheel = 0, wheelT = 0;
     app.canvas.addEventListener('wheel', (e) => {
-      if (tool !== 'select' || S.exporting) return;
+      if (tool !== 'select' || S.exporting || S.layers) return;
       e.preventDefault();
       wheel += e.deltaY;
       if (Math.abs(wheel) < 60 || performance.now() - wheelT < 160) return;
@@ -861,6 +882,6 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks,
+    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

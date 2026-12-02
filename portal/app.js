@@ -580,9 +580,9 @@ function analysePeople() {
     const kw = fl ? 0.7 : 0.35;                  // a flood's front moves fast and one way: follow it closely
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
     t.cnt = b.cnt; t.frac = b.cnt / (GW * GH); t.box = b.box; t.hw = b.hw; t.fx = b.fx; t.fy = b.fy;
-    if (t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world) {
-      // from one world straight into another: a crossing too, once the new one holds for two looks (the
-      // edge between two masks jitters)
+    if (S.mode === 5 && t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world) {
+      // Paint: from one mask straight into another is a crossing too, once the new one holds for two looks
+      // (the edge between two masks jitters). (Elsewhere `world` is simply the current world.)
       t.pendN = t.pend === world ? t.pendN + 1 : 1; t.pend = world;
       if (t.pendN >= 2) { t.world = world; t.pend = null; if (best) onCrossing(t); }
     } else {
@@ -633,7 +633,8 @@ function onCrossing(t) {
   // a ring ripples out on the floor of the world they stepped into, from their feet
   if (!S.layers && !REDUCED) S.ripple = { x: t.fx, y: t.fy, key: S.mode === 5 && t.world != null && t.world !== -1 ? t.world : null, t0: now };
   if (editor && S.source === 'clip') {            // where in the clip people cross (the editor's timeline marks them)
-    const at = frameTime(), log = (S.crossLog ||= []), into = t.world != null && t.world !== -1 ? keyWorld(t.world) : S.world;
+    const at = frameTime(), log = (S.crossLog ||= []), rk = t.world != null && t.world !== -1 ? regionOf(t.world) : null;
+    const into = rk ? rk.world : t.world != null && t.world !== -1 ? keyWorld(t.world) : S.world;   // (not a world tried on)
     if (!log.some((c) => Math.abs(c.t - at) < 0.6)) { log.push({ t: at, world: into }); if (editor) editor.renderCrossings(); }
   }
   if (now - (S.lastCrossT || 0) >= 600) {
@@ -982,11 +983,9 @@ function magicAt(x, y, { quiet = false } = {}) {
   let r = S.regions.find((q) => q.obj === key);
   if (r) editor.setMaskWorld(r.id, w);
   else {
-    r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people: hit.kind === 'people' });
-    if (hit.kind !== 'people') {
-      painting.shape(r.id, { kind: 'object', id: hit.id }); editor.stroked();
-      if (!S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
-    }
+    const people = hit.kind === 'people';
+    r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people, shape: people ? null : { kind: 'object', id: hit.id } });
+    if (!people && !S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
   }
   if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 1500);
   S.pwStale = true; renderControls();
@@ -1009,8 +1008,7 @@ function compose(pick) {
     const hit = { kind: 'object', id: k, name: o.names[k] };
     const used = new Set(S.regions.map((q) => q.world)), order = worldsFor(hit).filter((w) => !used.has(w));
     if (!order.length) continue;
-    const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}` });
-    painting.shape(r.id, { kind: 'object', id: k }); editor.stroked();
+    const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
     if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 500 + 450 * n });   // one after another
     n++;
   }
@@ -1021,9 +1019,8 @@ function compose(pick) {
 // and beyond it the scene's world, so the first thing you see is a real person stepping into a painting
 function starter(world = S.world) {
   const l = S.line, d = [-Math.sin(l.angle), Math.cos(l.angle)];
-  const r = editor.makeMask({ world, name: 'Beyond the line', obj: 'line' });
-  painting.shape(r.id, { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' });
-  editor.stroked();
+  const r = editor.makeMask({ world, name: 'Beyond the line', obj: 'line',
+    shape: { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' } });
   if (!S.exporting) splashes.set(r.id, { x: l.x + 0.25 * Math.cos(l.angle), y: l.y, t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
   return 1;
@@ -1034,9 +1031,7 @@ function sharedMask(key, w) {
   if (key === 'people') return editor.makeMask({ world: w, name: 'People', obj: 'people', people: true });
   const id = +key.slice(1), o = S.objects;
   if (!o || !o.names[id] || !/^o\d+$/.test(key)) return null;
-  const r = editor.makeMask({ world: w, name: cap(o.names[id]), obj: key });
-  painting.shape(r.id, { kind: 'object', id }); editor.stroked();
-  return r;
+  return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id } });
 }
 function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
@@ -1100,7 +1095,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   v.pause();
   S.exporting = true; S.exportProgress = 0;
   const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT };
-  resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null;
+  resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null; S.ripple = null;
   renderControls();
   let res = null, err = null;
   try {
@@ -1123,6 +1118,8 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   S.lastFpsT += shift; S.lastCycle += shift;
   if (S.glitchUntil) S.glitchUntil += shift;
   if (S.wave) S.wave.t0 += shift;
+  if (S.ripple) S.ripple.t0 += shift;
+  for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
   heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null;
   // the video resumes where it was, so do the tracks and picks
@@ -1227,8 +1224,10 @@ async function fetchBlob(src) {
   if (!r.ok) throw new Error(`could not load ${src} (${r.status})`);
   return r.blob();
 }
+// (after a scene's last await, the old clip having played on meanwhile: this scene's first crossing, its own
+// timeline, and mask ids that start again at m1)
+function freshScene() { S.spotlit = false; S.crossLog = []; S.ripple = null; maskWaves.clear(); maskWorlds.clear(); }
 async function loadScene(i) {
-  S.spotlit = false; S.crossLog = []; maskWaves.clear(); maskWorlds.clear();   // (mask ids start again at m1)
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
   const g = ++sceneGen;
   toast(`Loading ${sc.name}…`, 20000);
@@ -1240,6 +1239,7 @@ async function loadScene(i) {
       sc.objects ? fetchBlob(sc.objects.src).then((b) => loadObjects(b, sc.objects.names)) : null,
       ...sc.worlds.map((w) => Promise.all([bitmap(w.src), ...(w.ladder || []).map((r) => bitmap(r.src))]))]);
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
+    if (editor) editor.flushSave();                 // (a save still pending goes under the old scene's name)
     removeImageWorlds();
     S.scene = i;
     S.unsaved = null;
@@ -1258,6 +1258,7 @@ async function loadScene(i) {
     }
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
+    freshScene();
     if (editor) editor.sceneLoaded(); else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
@@ -1266,8 +1267,8 @@ async function loadScene(i) {
   renderControls();
 }
 async function useVideoFile(file) {
-  S.spotlit = false; S.crossLog = []; maskWaves.clear(); maskWorlds.clear();
   if (exportBusy()) return;
+  if (editor) editor.flushSave();
   sceneGen++;
   removeImageWorlds();
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
@@ -1279,6 +1280,7 @@ async function useVideoFile(file) {
   try {
     await useSource('clip', { src: URL.createObjectURL(file), file });
     setFar(null);
+    freshScene();
     if (editor) editor.sceneLoaded();
     toast('Capturing the empty scene…', 4000);
   } catch (e) {
@@ -1464,7 +1466,7 @@ function maskWave(k) {
 }
 const RIPPLE_MS = 900;
 function rippleAt(now, W, H) {
-  const rp = S.ripple, e = rp ? (now - rp.t0) / RIPPLE_MS : 1;
+  const rp = S.ripple, e = rp ? Math.max(0, (now - rp.t0) / RIPPLE_MS) : 1;   // (a crossing seen this frame: t0 can be after `now`)
   if (e >= 1) { S.ripple = null; return null; }
   return [rp.x * W, rp.y * H, 0.3 * W * Math.sqrt(e), Math.pow(1 - e, 1.5)];
 }
