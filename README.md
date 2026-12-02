@@ -8,7 +8,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 [Try it in the browser](https://claude.ai/artifact/X5CC9ZXuQ7xwdemQcU9apw) (no install) · demo video (coming)
 
-![The interface with Select on the filmed plaza: the building in Cyberpunk, the road in Van Gogh, the near lawn in Ukiyo-e, a passer-by in stained glass; the cursor outlines the next pick (Grass · Toy bricks)](docs/media/interface.jpg)
+![The interface with Select on the filmed plaza: the buildings in Cyberpunk, the road in Van Gogh, all the grass in Pointillism, the people in stained glass; the cursor outlines the next pick (Street lamp · Ukiyo-e)](docs/media/interface.jpg)
 
 Pick a scene and a world, then **Paint** where the world shows, **Select** an object with one click (the sky, a building, a parked car, the people), or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole; select the people and everyone walking wears the world. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
 
