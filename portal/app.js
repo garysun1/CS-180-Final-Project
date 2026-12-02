@@ -1030,7 +1030,20 @@ function stackFrame(out, frame) {
   label('Filmed', 12 * s);
   label('Cross the Line', H + 12 * s);
 }
-async function exportClip({ start = 0, end = null, save = true, stack = false } = {}) {
+// The video's first second: a glowing line sweeps across the filmed scene and leaves the worlds behind it
+// (the page's name, acted out before anyone crosses)
+const WIPE_S = 1.2;
+function wipeFrame(out, frame, t) {
+  const x = out.getContext('2d'), W = canvas.width, H = canvas.height;
+  x.drawImage(canvas, 0, 0, W, H);
+  if (t >= WIPE_S) return;
+  const f = t / WIPE_S, e = f * f * (3 - 2 * f), cx = e * (W + 80) - 40;
+  x.save(); x.beginPath(); x.rect(cx, 0, W - cx + 1, H); x.clip(); x.drawImage(frame, 0, 0, W, H); x.restore();
+  const g = x.createLinearGradient(cx - 24, 0, cx + 24, 0);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(cx - 24, 0, 48, H);
+}
+async function exportClip({ start = 0, end = null, save = true, stack = false, wipe = !!editor } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
   if (save && S.unsaved) return saveExport(true);
   const v = S.video;
@@ -1051,12 +1064,13 @@ async function exportClip({ start = 0, end = null, save = true, stack = false } 
   try {
     const file = S.clipFile || await fetchBlob(v.currentSrc);   // (the kiosk's clip has no file yet)
     const base = performance.now();
-    const out = stack ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: 2 * canvas.height }) : canvas;
+    const out = stack || wipe ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: (stack ? 2 : 1) * canvas.height }) : canvas;
     res = await exportVideo({
       canvas, out, file, start, end: stop, signal: exportJob.signal,
       step: (frame, t) => {
         heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt);
         if (stack) stackFrame(out, frame);           // (right after drawing: the WebGL picture is still there)
+        else if (wipe) wipeFrame(out, frame, t);
       },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
