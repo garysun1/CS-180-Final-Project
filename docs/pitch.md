@@ -12,17 +12,18 @@ README; the evidence is in [state of the art](state-of-the-art.md).
 5. **How it works.** Median → Stable Diffusion with ControlNet, once per world → people cut out by difference → the mask under their feet → one blend per pixel.
 6. **Credit and limits.** Built on Stable Diffusion 1.5, ControlNet and LCM; on Teams and FXjutsu, which put real people over a restyled scene; and on Photomontage and LociArt for painting styles onto regions. The camera must not move.
 
-## The demo video (60–90 s, a screen recording of the interface)
+## The demo video (a 60-second trailer of the interface)
+
+Every shot is the interface on the recorded scenes, cut to a 120 BPM beat.
 
 | Time | What you see |
 |---|---|
-| 0:00 | The plaza plays, untouched. |
-| 0:05 | Pick Winter and drag the line in. Walkers cross into the snow. |
-| 0:20 | Switch to Portal: a ring of Van Gogh on the ground that people step into. |
-| 0:35 | Paint: snow on the lawn, night on the building, a Van Gogh path down the road. People change world as they step from one to the next. |
-| 0:50 | Layers: the filmed frame, the empty scene, the world, the people, the mask, the result. |
-| 1:05 | "Your video": drop a clip, the empty scene appears, pick a world. |
-| 1:20 | Export, and play the saved file. |
+| 0:00 | The plaza; the walkers fade into the empty scene; the worlds flip on the beat. |
+| 0:08 | "What if one line…": the line is dragged in, and a walker crosses into winter. A walker steps into a Van Gogh ring. |
+| 0:22 | "Or paint your own": three worlds painted by hand on the plaza. |
+| 0:32 | In slow motion, a woman walks into the painted snow: "The world changes. You don't." |
+| 0:36 | Layers; the other scenes and worlds; Export. |
+| 0:46 | Van Gogh floods out from one walker's feet; the title; a QR code to the live demo. |
 
 ## Why use it
 

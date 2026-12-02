@@ -40,9 +40,9 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 ## Status
 
 - **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
-- **Next:** consolidating the work with teammates, polishing the repository, the demo video.
+- **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
-- **Plan, with dates:** [docs/roadmap.md](docs/roadmap.md).
+- **Plan:** [docs/roadmap.md](docs/roadmap.md).
 
 ## Run it
 
@@ -84,5 +84,5 @@ portal/        the interface (browser, WebGL)
 crossover/     Python: empty scene, depth, worlds, colour fields, the kiosk's server
 scripts/       fetch clips and models; build the hosted page
 tests/         unit tests
-docs/          how it works, the pitch, state of the art, roadmap, proposal, lab notes
+docs/          how it works, the pitch, state of the art, roadmap, the course proposal
 ```
