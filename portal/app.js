@@ -1848,25 +1848,30 @@ window.__portal = {
   renderNow() { return render(clock()); },
   // Paint: a stroke through points [[x, y], ...] (frame fractions) with brush radius r (px at 768 wide);
   // clear; the painted value at a point
+  // (the editor paints into a mask: the first in that world, or a new one, as picking the world would)
   paint(points, { r = 36, erase = false, world = S.world } = {}) {
     const keep = S.world; S.world = world;
+    if (editor && !erase) editor.maskFor(world);
     points.forEach(([x, y], i) => (i ? strokeTo(x, y) : beginStroke(x, y, erase, r)));
     endStroke(); S.world = keep;
   },
-  clearPaint: () => clearPaint(true),
-  // Select: what is at (x, y), and giving it the current world (as a click would)
-  pickAt, selectAt,
+  clearPaint: () => { clearPaint(true); for (const r of S.regions) delete r.people; },
+  // Select: what is at (x, y), and giving it the current world (as a click would: the editor's Object)
+  pickAt,
+  selectAt: (x, y) => { if (!editor) return selectAt(x, y); editor.maskFor(S.world); return selectObject(x, y); },
+  people: () => { const k = peopleKey(); return k == null ? null : keyWorld(k); },   // the people's world, if any
+  setLayers: (on) => { S.layers = on; S.layer = -1; renderControls(); },
   objects: () => (S.objects ? { w: S.objects.w, h: S.objects.h, names: S.objects.names } : null),
   undoPaint,
   resetPaint,
   paintAt: (x, y) => painting.top(x, y).v,                 // how much paint, of any world
-  paintWorldAt: (x, y) => painting.top(x, y).world,        // which world (-1: none)
-  paintedWorlds: () => painting.worlds(),
+  paintWorldAt: (x, y) => { const k = painting.top(x, y).world; return k === -1 ? -1 : keyWorld(k); },   // which world (-1: none)
+  paintedWorlds: () => painting.worlds().map(keyWorld),
   // Export frames [start, end) seconds without saving; probeExport reads the file back (frames, duration, size)
   exportClip: (opts = {}) => exportClip({ save: false, ...opts }),
   probeExport: () => (S.lastExport ? probeVideo(S.lastExport.blob) : null),
   // the seam: 'grow' or 'cut'; the line's morph band in px (at 768 wide)
-  setSeam: (s) => setSeam(s, true),
+  setSeam: (s) => { setSeam(s, true); for (const r of S.regions) r.grow = s === 'grow'; },   // (the editor: every mask)
   setBand: (px) => { S.band = px; },
   // the current world's background at ladder rung k (0 the plate .. N the world), exposure gain 1; with a
   // reference image, mean |page - reference| (0-255), else N

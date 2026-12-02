@@ -230,6 +230,13 @@ export function createEditor(app) {
     const before = snapshot(); newRegion(); syncPainting();
     hist.push({ kind: 'masks', before, after: snapshot(), strokes: 0 });
   }
+  // (tests) select the first mask in world i, or start one, without changing the tool
+  function maskFor(i) {
+    const r = S.regions.find((x) => x.world === i);
+    if (r) { if (S.region !== r.id) selectMask(r.id); return r.id; }
+    dropFresh(); edit(() => newRegion(i)); app.setWorld(i, true);
+    return S.region;
+  }
   // the people (everyone walking) go with one mask: its world and transition, wherever they walk
   function setPeople(id, on) {
     edit(() => {
@@ -710,6 +717,6 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople,
+    shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
