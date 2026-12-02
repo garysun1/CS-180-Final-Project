@@ -61,7 +61,7 @@
     padding: 6px 12px; background: rgba(20, 20, 20, .9); border: 1px solid var(--edge); border-radius: 3px;
     font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; }
   #toast.on { opacity: 1; }
-  #coach { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); max-width: calc(100% - 40px); padding: 7px 14px;
+  #coach { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 40px); text-align: center; padding: 7px 14px;
     background: rgba(20, 20, 20, .88); border: 1px solid var(--accent); border-radius: 18px; font-size: 13px; pointer-events: none;
     box-shadow: 0 4px 18px rgba(0, 0, 0, .4); animation: coach 2.4s ease-in-out infinite; }
   #coach[hidden] { display: none; }
@@ -165,13 +165,17 @@
   .menu button[aria-checked=true]::after { content: "✓"; float: right; }
   .menu hr { width: 100%; border: 0; border-top: 1px solid var(--edge); margin: 4px 0; }
 
-  /* too small for the workspace */
-  #small { display: none; }
+  /* a phone: only the picture, Scene, Surprise me and Export; a tap turns what it touches into another world */
+  .touch { display: none; }
   @media (max-width: 900px), (max-height: 520px) {
-    .app { display: none; }
-    #small { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }
-    #small p { max-width: 36ch; color: var(--ink-2); font-size: 14px; }
-    #small b { color: var(--ink); display: block; font-size: 16px; margin-bottom: 6px; }
+    .app { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); }
+    header { grid-column: 1; }
+    #stage { padding: 8px; }
+    aside, #timeline, #tools, .vsep, #save-state, #b-undo, #b-redo { display: none; }
+    #b-surprise { margin-right: 4px; padding: 0 10px; }
+    #b-export { padding: 0 10px; }
+    #coach { top: 16px; font-size: 12px; }
+    .mouse { display: none; } .touch { display: inline; }
   }
 </style>
 
@@ -193,7 +197,7 @@
 
   <main id="stage">
     <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
-    <div id="coach" hidden><b>Click anything</b> in the picture to turn it into another world · drag to paint</div>
+    <div id="coach" hidden><span class="mouse"><b>Click anything</b> in the picture to turn it into another world · drag to paint</span><span class="touch"><b>Tap anything</b> to turn it into another world</span></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
   </main>
@@ -228,7 +232,6 @@
   </section>
 </div>
 
-<div id="small"><p><b>Cross the Line needs a bigger screen.</b>The editor is laid out for a laptop or desktop browser, 900 px wide or more.</p></div>
 
 <input type="file" id="video-file" accept="video/*" hidden>
 <input type="file" id="image-file" accept="image/*" hidden>

@@ -171,8 +171,10 @@ async function useSource(name, opts = {}) {
   else capturePlate(name === 'camera' ? 3 : 0);
 }
 function fitCanvas() {
-  const st = $('stage').getBoundingClientRect();
-  const s = Math.min(st.width / canvas.width, st.height / canvas.height);
+  const el = $('stage'), cs = getComputedStyle(el);       // (inside the stage's padding)
+  const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const s = Math.min(w / canvas.width, h / canvas.height);
   if (!(s > 0)) return;
   canvas.style.width = `${Math.floor(canvas.width * s)}px`;
   canvas.style.height = `${Math.floor(canvas.height * s)}px`;

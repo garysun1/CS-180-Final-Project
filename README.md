@@ -17,7 +17,7 @@ The hosted page is an editor. It opens on a filmed plaza with one world beyond a
 - **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
 - **Export** saves the video (MP4, or WebM where the browser lacks H.264), a phone-shaped before/after, or the six seconds around the first crossing.
 
-The live-camera kiosk keeps its own line, ring, lens and flood.
+On a phone the page is just the picture: tap anything to change its world, or Surprise me. The live-camera kiosk keeps its own line, ring, lens and flood.
 
 ## How it works
 

@@ -48,7 +48,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1,
       recordVideo: { dir: out, size: { width: 1280, height: 800 } } });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); page.setDefaultTimeout(120000);   // (software WebGL is slow)
     const errors = []; watch(page, errors);
     const t0 = Date.now();
     await page.goto(url, { waitUntil: 'load' });
@@ -622,18 +622,29 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(errors.length === 0, 'desktop errors');
     await ctx.close();
   }
-  // ---------------- phone: the editor is laid out for a laptop; a phone gets a note instead, without errors
+  // ---------------- phone: only the picture and three buttons; a tap turns what it touches into another world
   {
     const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); page.setDefaultTimeout(120000);
     const errors = []; watch(page, errors);
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     await sleep(2000);
     await page.screenshot({ path: path.join(out, 'p1_phone.png') });
-    report.phone = await page.evaluate(() => ({ note: getComputedStyle(document.getElementById('small')).display !== 'none',
-      scrollW: document.documentElement.scrollWidth, innerW: innerWidth }));
-    check(report.phone.note && report.phone.scrollW <= report.phone.innerW, `phone ${JSON.stringify(report.phone)}`);
+    const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
+    report.phone = await page.evaluate((vis) => {
+      const v = eval(vis), c = document.getElementById('view').getBoundingClientRect();
+      return { canvasW: Math.round(c.width), panel: v('worlds-view'), timeline: v('timeline'), surprise: v('b-surprise'), export: v('b-export'),
+               masks: window.__portal.state.regions.length, scrollW: document.documentElement.scrollWidth, innerW: innerWidth };
+    }, vis.toString());
+    // a tap on the grass in the filmed half (the opening's world is beyond the line, on the right)
+    const box = await page.locator('#view').boundingBox();
+    await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.85);
+    await page.waitForFunction((n) => window.__portal.state.regions.length > n, report.phone.masks, { timeout: 60000 }).catch(() => {});
+    report.phone.afterTap = await page.evaluate(() => window.__portal.state.regions.map((r) => r.name));
+    const ph = report.phone;
+    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.export && ph.scrollW <= ph.innerW
+          && ph.afterTap.length === ph.masks + 1, `phone ${JSON.stringify(ph)}`);
     report.phoneErrors = errors;
     check(errors.length === 0, 'phone errors');
     await ctx.close();
