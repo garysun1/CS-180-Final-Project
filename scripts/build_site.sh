@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Assembles the hosted editor as a static site in dist/ (what Vercel serves, see vercel.json):
+#   index.html            portal/artifact/page.html in a minimal HTML skeleton
+#   *.js                  the portal's page scripts (portal/*.js)
+#   scenes.json, media/   the recorded scenes, committed in portal/hosted/
+#   vendor/               the video encoder Export loads (Mediabunny, fetched from npm)
+#
+# The scene assets come from the offline pipeline (1-2 h on a CPU), so they are committed, not rebuilt
+# here. After regenerating worlds, refresh them with:
+#   python scripts/build_portal_artifact.py site && bash scripts/build_site.sh --refresh-assets site
+#
+#   bash scripts/build_site.sh [--refresh-assets BUILT_DIR] [OUT_DIR]
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+HOSTED="$ROOT/portal/hosted"
+MB_VER=1.65.2
+
+if [ "${1:-}" = "--refresh-assets" ]; then
+  src="${2:?usage: build_site.sh --refresh-assets BUILT_DIR}"
+  rm -rf "$HOSTED/media"
+  mkdir -p "$HOSTED/media"
+  cp "$src/scenes.json" "$HOSTED/"
+  find "$src/media" -maxdepth 1 -type f ! -name '*_lacref.png' -exec cp {} "$HOSTED/media/" \;
+  du -sh "$HOSTED"
+  exit 0
+fi
+
+OUT="${1:-$ROOT/dist}"
+rm -rf "$OUT"
+mkdir -p "$OUT/vendor"
+
+# The page, wrapped the way the hosted artifact is (charset, viewport, base styles).
+{
+  printf '%s' '<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
+  printf '%s\n' '<style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body>'
+  cat "$ROOT/portal/artifact/page.html"
+  printf '%s\n' '</body></html>'
+} > "$OUT/index.html"
+
+for f in "$ROOT"/portal/*.js; do cp "$f" "$OUT/"; done
+cp "$HOSTED/scenes.json" "$OUT/"
+cp -r "$HOSTED/media" "$OUT/media"
+
+if [ -s "$ROOT/portal/vendor/mediabunny.min.mjs" ]; then
+  cp "$ROOT/portal/vendor/mediabunny.min.mjs" "$OUT/vendor/"
+else
+  tmp="$(mktemp -d)"
+  curl -fsSL --retry 4 -o "$tmp/pkg.tgz" "https://registry.npmjs.org/mediabunny/-/mediabunny-$MB_VER.tgz"
+  tar -xzf "$tmp/pkg.tgz" -C "$tmp"
+  cp "$tmp/package/dist/bundles/mediabunny.min.mjs" "$OUT/vendor/"
+  rm -rf "$tmp"
+fi
+
+echo "built $(find "$OUT" -type f | wc -l) files, $(du -sh "$OUT" | cut -f1), in $OUT"

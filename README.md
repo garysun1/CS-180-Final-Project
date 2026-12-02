@@ -6,11 +6,11 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ## Demo
 
-[Try it in the browser](https://claude.ai/artifact/X5CC9ZXuQ7xwdemQcU9apw) (no install) · demo video (coming)
+[Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · demo video (coming)
 
 ![The interface with Select on the filmed plaza: the buildings in Cyberpunk, the road in Van Gogh, all the grass in Pointillism, the people in stained glass; the cursor outlines the next pick (Street lamp · Ukiyo-e)](docs/media/interface.jpg)
 
-Pick a scene and a world, then **Paint** where the world shows, **Select** an object with one click (the sky, a building, a parked car, the people), or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole; select the people and everyone walking wears the world. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
+The hosted page is an editor: pick a scene, paint **masks** on the clip with the brush, an **object** (one click selects all the grass, the sky, the buildings, or the people) or a shape (a line, a ring on the ground, a lens, a depth, the whole frame), and give each mask a **world** and a transition (Cut or Morph). Whoever walks into a mask changes into its world as a whole; a mask holding the people dresses everyone walking in its world. **Export video** saves the result (MP4, or WebM where the browser lacks H.264). The live-camera kiosk keeps its own line, ring, lens and flood.
 
 ## How it works
 
@@ -39,14 +39,14 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 
 ## Status
 
-- **Built:** the interface (Paint, Select, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the editor (masks with a world and a transition each, painted with the brush, an object or a shape; undo, a timeline, Export), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).
 
 ## Run it
 
-**In the browser:** [the hosted demo](https://claude.ai/artifact/X5CC9ZXuQ7xwdemQcU9apw) needs no install.
+**In the browser:** [the hosted editor](https://cs-180-final-project.vercel.app) needs no install. It is `portal/artifact/page.html` with the scenes in `portal/hosted/`, assembled by `scripts/build_site.sh` and served by Vercel.
 
 **Locally, the kiosk with a live camera.** It generates worlds for whatever the camera sees:
 
