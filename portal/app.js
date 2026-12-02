@@ -1703,6 +1703,7 @@ let press = null;                                // {id, sx, sy (client px), x, 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());     // a long press floods; no menu
 canvas.addEventListener('pointerdown', (e) => {
   if (S.exporting) { toast('Exporting: Stop it first to change the picture', 2000); return; }
+  if (editor && document.querySelector('.menu')) return;   // (this click only closes the open menu)
   if (S.layers) {                                // tap a tile to see it full size; tap again to go back
     if (narrowStage()) S.layer = (S.layer + 1) % layersHere().length;
     else if (S.layer >= 0) S.layer = -1;
