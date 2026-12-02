@@ -8,7 +8,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 [Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · demo video (coming)
 
-![The interface with Select on the filmed plaza: the buildings in Cyberpunk, the road in Van Gogh, all the grass in Pointillism, the people in stained glass; the cursor outlines the next pick (Street lamp · Ukiyo-e)](docs/media/interface.jpg)
+![The editor on the filmed plaza: four masks, each made with one click of the Object shape: the grass in Pointillism, the road in Van Gogh, the buildings in Cyberpunk, and the people in stained glass](docs/media/interface.jpg)(docs/media/interface.jpg)
 
 The hosted page is an editor: pick a scene, paint **masks** on the clip with the brush, an **object** (one click selects all the grass, the sky, the buildings, or the people) or a shape (a line, a ring on the ground, a lens, a depth, the whole frame), and give each mask a **world** and a transition (Cut or Morph). Whoever walks into a mask changes into its world as a whole; a mask holding the people dresses everyone walking in its world. **Export video** saves the result (MP4, or WebM where the browser lacks H.264). The live-camera kiosk keeps its own line, ring, lens and flood.
 
