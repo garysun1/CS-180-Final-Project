@@ -26,7 +26,9 @@ MIN_AREA = 0.002            # fragments smaller than this share of the frame joi
 
 
 def clean_name(label: str) -> str:
-    """COCO panoptic names without their suffixes: 'sky-other-merged' -> 'sky', 'tree-merged' -> 'tree'."""
+    """Class names without their dataset suffixes and synonyms: 'sky-other-merged' -> 'sky' (COCO),
+    'windowpane, window' -> 'windowpane' (ADE20K)."""
+    label = label.split(",")[0].strip()
     for suffix in ("-other-merged", "-merged", "-other", "-stuff"):
         label = label.replace(suffix, "")
     return label.replace("-", " ")
@@ -69,15 +71,20 @@ def segment(img_bgr: np.ndarray, model_name: str = MODEL) -> tuple[np.ndarray, d
     """(ids H x W uint8, {id: name}) for an empty scene."""
     import torch
     from PIL import Image
-    from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
+    from transformers import AutoModelForUniversalSegmentation, AutoProcessor
 
-    proc = AutoImageProcessor.from_pretrained(model_name)
-    model = Mask2FormerForUniversalSegmentation.from_pretrained(model_name).eval()
+    proc = AutoProcessor.from_pretrained(model_name)
+    model = AutoModelForUniversalSegmentation.from_pretrained(model_name).eval()
     h, w = img_bgr.shape[:2]
-    inputs = proc(images=Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)), return_tensors="pt")
+    extra = {"task_inputs": ["panoptic"]} if "oneformer" in model_name.lower() else {}
+    inputs = proc(images=Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)), return_tensors="pt", **extra)
     with torch.no_grad():
         out = model(**inputs)
-    res = proc.post_process_panoptic_segmentation(out, target_sizes=[(h, w)], threshold=0.5, label_ids_to_fuse=set())[0]
+    post = proc
+    if extra:                       # OneFormer's own post-processing needs torchvision; its outputs are Mask2Former's
+        from transformers import Mask2FormerImageProcessor
+        post = Mask2FormerImageProcessor()
+    res = post.post_process_panoptic_segmentation(out, target_sizes=[(h, w)], threshold=0.5, label_ids_to_fuse=set())[0]
     raw = res["segmentation"].numpy().astype(np.int32) + 1          # -1 (nothing) -> 0
     label_of = {s["id"] + 1: clean_name(model.config.id2label[s["label_id"]]) for s in res["segments_info"]}
     ids = tidy(raw)

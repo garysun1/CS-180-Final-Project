@@ -23,6 +23,7 @@ const FEET = new Set([1, 4, 5]);
 const SHADER_WORLDS = [
   { name: 'Sketch', kind: 1 }, { name: 'Pixel', kind: 2 }, { name: 'Glass', kind: 3 },
   { name: 'Comic', kind: 4 }, { name: 'Thermal', kind: 5 }, { name: 'Neon', kind: 6 },
+  { name: 'Blueprint', kind: 7 }, { name: 'ASCII', kind: 8 },
 ];
 // The Layers view: the pipeline, one layer per tile (shader views; 0 is the result).
 const LAYERS = [
@@ -599,7 +600,7 @@ function startBurst(t, ms, seed, fixed = false) {
   for (let k = 0; k < ms;) { sched.push(k); k += big ? 334 : k < ms * 0.5 ? 133 : k < ms * 0.83 ? 67 : 33; }
   const into = S.mode === 5 && t.world >= 0 ? t.world : S.world;     // Paint: the world they stepped into
   const here = S.worlds[into].kind;
-  const kinds = [...new Set([here, 1, 2, 3, 4, 5, 6])];
+  const kinds = [...new Set([here, 1, 2, 3, 4, 5, 6, 7, 8])];
   let rs = (seed >>> 0) || 1;
   const rnd = () => (rs = (rs * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const styles = [];
@@ -1044,7 +1045,7 @@ function render(now, over = {}) {
   let glitch = 0;
   if (now < S.glitchUntil) {             // the manual glitch: the person flashes through worlds, the frame tears
     glitch = 1;
-    const kinds = [w.kind, 1, 2, 3, 4, 5, 6];
+    const kinds = [w.kind, 1, 2, 3, 4, 5, 6, 7, 8];
     per = kinds[(Math.random() * kinds.length) | 0];
     if (Math.random() < 0.15) {
       const kb = S.worlds[(Math.random() * S.worlds.length) | 0];

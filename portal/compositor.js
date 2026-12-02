@@ -87,7 +87,7 @@ vec3 inferno(float t) {
 
 // ---- filter worlds (RGB order). Each changes the texture of every surface, not just its colour, so
 // one object alone shows which world it is in: Sketch (graphite on paper), Pixel (big pixels, a small
-// palette), Glass (stained-glass cells and lead lines), Comic, Thermal, Neon.
+// palette), Glass (stained-glass cells and lead lines), Comic, Thermal, Neon, Blueprint, ASCII.
 float vnoise(vec2 px, float cell, uint seed);            // (defined with the morph, below)
 float hatch(vec2 px, float dark) {
   float p = 5.0 * uS, wob = 0.5 * vnoise(px, 14.0 * uS, 7u);
@@ -159,6 +159,28 @@ vec2 sobelOf(sampler2D tex, vec2 uv, float s) {
   return vec2((c + 2.0 * f + i) - (a + 2.0 * d + g), (g + 2.0 * h + i) - (a + 2.0 * b + c));
 }
 vec2 sobel(vec2 uv, float s) { return sobelOf(uPlate, uv, s); }
+// Blueprint: the scene's edges as white lines on blue drafting paper with a grid
+vec3 blueprintF(vec3 c, float edge, vec2 px) {
+  vec2 g = abs(fract(px / (24.0 * uS)) - 0.5);
+  vec3 paper = vec3(0.07, 0.22, 0.46) * (0.85 + 0.3 * luma(c)) + 0.12 * step(0.47, max(g.x, g.y));
+  return mix(paper, vec3(0.92, 0.96, 1.0), smoothstep(0.15, 0.45, edge));
+}
+// ASCII: one character per cell, darker to denser (" .:-=+*#%@" as 5x5 bitmaps), in the cell's colour
+const int GLYPH[10] = int[10](0, 4, 131200, 14336, 459200, 4357252, 22511061, 11512810, 27070835, 15261391);
+vec2 asciiCell() { return vec2(6.0, 9.0) * uS; }
+vec2 asciiUV(vec2 uv) { vec2 cell = asciiCell(); return (floor(uv * uRes / cell) + 0.5) * cell / uRes; }
+vec3 asciiF(vec3 c, vec2 px) {
+  vec2 g = (fract(px / asciiCell()) - vec2(0.1, 0.18)) / vec2(0.8, 0.64);
+  float ink = 0.0;
+  if (all(greaterThanEqual(g, vec2(0.0))) && all(lessThan(g, vec2(1.0)))) {
+    int bit = (4 - int(g.y * 5.0)) * 5 + (4 - int(g.x * 5.0));
+    float y = clamp((luma(c) - 0.06) / 0.55, 0.0, 1.0);             // stretched, so dark cells still have ink
+    ink = float((GLYPH[clamp(int(mix(0.22, 1.0, y) * 9.99), 2, 9)] >> bit) & 1);
+  }
+  vec3 h = rgb2hsv(c);
+  h.y = clamp(h.y * 1.5, 0.0, 1.0); h.z = clamp(h.z * 0.5 + 0.55, 0.0, 1.0);
+  return mix(vec3(0.02, 0.03, 0.025), hsv2rgb(h), ink);
+}
 vec3 filterPlate(int k, vec2 uv) {
   vec3 B = plateAt(uv);
   vec2 px = uv * uRes;
@@ -167,6 +189,8 @@ vec3 filterPlate(int k, vec2 uv) {
   if (k == 3) { vec4 g = glassCell(px); return glassF(plateAt(g.xy / uRes), g, length(sobel(uv, 1.4 * uS))); }
   if (k == 4) return length(sobel(uv, 1.4 * uS)) > 0.38 ? vec3(0.08, 0.07, 0.08) : comicGrade(B, uv);
   if (k == 5) return thermalPlate(B);
+  if (k == 7) return blueprintF(B, length(sobel(uv, uS)), px);
+  if (k == 8) return asciiF(plateAt(asciiUV(uv)), px);
   vec3 base = neonGrade(B);
   vec2 g1 = sobel(uv, 1.0 * uS), g2 = sobel(uv, 3.0 * uS);
   float glow = clamp(smoothstep(0.2, 0.5, length(g1)) * 1.4 + smoothstep(0.15, 0.6, length(g2)) * 0.6, 0.0, 1.0);
@@ -267,6 +291,8 @@ vec3 person(int k, vec3 c, vec2 uv, vec4 A0, vec4 A1, vec4 A2) {
   if (k == 3) return glassF(c, glassCell(uv * uRes), length(sobelOf(uCam, uv, 1.4 * uS)));
   if (k == 4) return comicGrade(c, uv);
   if (k == 5) return thermalPerson(c);
+  if (k == 7) return blueprintF(c, length(sobelOf(uCam, uv, uS)), uv * uRes);
+  if (k == 8) return asciiF(clamp(c * 1.6 + 0.12, 0.0, 1.0), uv * uRes);   // lifted: dark clothes still get ink
   return neonGrade(c);
 }
 
@@ -451,9 +477,10 @@ vec3 compose(vec2 uv) {
     R = mix(Ro, R, smoothstep(0.0, 1.0, (f - uWave) / 0.05 + 0.5));
     R = 1.0 - (1.0 - R) * (1.0 - exp(-t * t) * 0.9 * vec3(1.0, 0.95, 0.85));
   }
-  vec2 pu = per == 2 ? pixelUV(uv) : uv;                 // Pixel: people come in the same big pixels
-  vec3 P = person(per, per == 2 ? texture(uCam, pu).rgb : F, uv, A0, A1, A2);
-  vec3 Q = person(per, per == 2 ? plateAt(pu) * uGain : B, uv, A0, A1, A2);
+  bool cells = per == 2 || per == 8;                      // Pixel, ASCII: people come in the same cells
+  vec2 pu = per == 2 ? pixelUV(uv) : per == 8 ? asciiUV(uv) : uv;
+  vec3 P = person(per, cells ? texture(uCam, pu).rgb : F, uv, A0, A1, A2);
+  vec3 Q = person(per, cells ? plateAt(pu) * uGain : B, uv, A0, A1, A2);
   if (uMatch > 0.5 && per == 0 && !box) P = matched(F, P, uv);   // picked with Select: they wear the world
   float w;
   if (grow) {

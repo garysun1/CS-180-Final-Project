@@ -60,6 +60,18 @@ PROMPTS = {
              "palette, dithering",
     "lego": "the same scene built entirely from toy plastic bricks with studs, a brick-built model, bright primary "
             "colors, toy photography",
+    "pointillism": "the same scene as a pointillist painting by Georges Seurat, made of countless small dots of pure "
+                   "color, neo-impressionism, dotted canvas",
+    "lowpoly": "the same scene as a low poly 3D render, flat shaded triangles, faceted polygon geometry, clean "
+               "minimal colors",
+    "watercolor": "the same scene as a loose watercolor painting, transparent color washes, wet edges, white paper "
+                  "showing through, soft bleeding pigments",
+    "papercut": "the same scene as layered paper cut-out art, stacked colored paper layers with soft shadows between "
+                "them, papercraft diorama",
+    "knitted": "the same scene knitted from wool yarn, knitted stitches, cozy knit texture, every surface made of "
+               "yarn",
+    "chalkboard": "the same scene as a chalk drawing on a blackboard, colored chalk lines on a dark green chalkboard, "
+                  "chalk dust, hand-drawn",
 }
 NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, text, watermark, frame"
 # --init filter: start img2img from our colour-filter version instead of the raw plate. The filter
@@ -68,7 +80,9 @@ NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, tex
 INIT_FILTER = {"winter": "winter", "night": "night", "1920s": "century", "underwater": "underwater",
                "painting": "painting", "autumn": "autumn", "cyberpunk": "neon", "vangogh": "painting",
                "anime": "painting", "overgrown": "overgrown", "comic": "comic",
-               "ukiyoe": "woodblock", "sketch": "sketch", "stainedglass": "glass", "pixel": "pixel", "lego": "bricks"}
+               "ukiyoe": "woodblock", "sketch": "sketch", "stainedglass": "glass", "pixel": "pixel", "lego": "bricks",
+               "pointillism": "dots", "lowpoly": "lowpoly", "watercolor": "watercolor", "papercut": "papercut",
+               "knitted": "knit", "chalkboard": "chalk"}
 
 
 def control_images(clean_bgr: np.ndarray, disparity: np.ndarray):
