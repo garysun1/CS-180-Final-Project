@@ -16,7 +16,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world. Click again for the next one.', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world (click again for the next). Drag to paint; Alt-drag to erase.', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -623,7 +623,8 @@ export function createEditor(app) {
   }
   function renderStatus() {
     const s = $('save-state'); if (!s) return;
-    s.textContent = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved', tab: 'Kept in this tab' }[saveState];
+    // only what needs saying: a failure (saving is quiet; the clip always loops)
+    s.textContent = saveState === 'failed' ? 'Not saved' : '';
     s.title = saveState === 'tab' ? 'Your own video is not stored, so its masks last until you close the tab.'
       : saveState === 'failed' ? 'This browser would not store the masks.' : 'Your masks are kept in this browser.';
   }
@@ -699,7 +700,6 @@ export function createEditor(app) {
     on('b-export', 'click', () => app.exportClip());
     on('scene-btn', 'click', sceneMenu);
     on('b-play', 'click', togglePlay);
-    on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     on('video-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
     on('image-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
     let scrubbing = false;

@@ -507,6 +507,7 @@ function releaseFlood(keepIfFull, at = clock()) {
 // the binary rule (w), so they fire at the line in Grow too; Grow's per-person colour is u at the feet.
 // While a flood is open, it decides for everyone by their feet, so crossings and bursts follow its front.
 const GW = 160;
+const SPLASH_MS = 700, splashes = new Map(), splashCanvas = document.createElement('canvas');   // mask key -> {x, y, t0}
 let lostTracks = [], lastFrameT = null;        // people not seen for a moment; the clip time last analysed
 // Forget who is who (a new source, another rule, a jump in the clip)
 function resetTracks() { S.tracks = []; lostTracks = []; S.burst = null; lastFrameT = null; }
@@ -622,6 +623,14 @@ function onCrossing(t) {
   if (!S.autoGlitch || S.layers) return;
   // a person, not a car or a merged crowd: upright, and between 0.5% and 8% of the frame
   if (t.hw < 1.3 || t.frac < 0.005 || t.frac > 0.08) return;
+  if (editor && !S.spotlit && !S.exporting && S.video && S.source === 'clip') {
+    // the first crossing after a scene opens is the one that explains the page: slow it down
+    S.spotlit = true;
+    S.video.playbackRate = 0.35;
+    setTimeout(() => { if (S.video) S.video.playbackRate = 1; }, 1800);
+    startBurst(t, 1600, t.id * 7919 + S.crossings);
+    return;
+  }
   if (now - (t.lastBurst || 0) < 2000 || now - (S.lastBurstT || 0) < 900) return;
   startBurst(t, 900, t.id * 7919 + S.crossings);
 }
@@ -953,7 +962,10 @@ function magicAt(x, y, { quiet = false } = {}) {
   if (r) editor.setMaskWorld(r.id, w);
   else {
     r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people: hit.kind === 'people' });
-    if (hit.kind !== 'people') { painting.shape(r.id, { kind: 'object', id: hit.id }); editor.stroked(); }
+    if (hit.kind !== 'people') {
+      painting.shape(r.id, { kind: 'object', id: hit.id }); editor.stroked();
+      if (!S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
+    }
   }
   if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 1500);
   S.pwStale = true; renderControls();
@@ -965,8 +977,8 @@ function magicAt(x, y, { quiet = false } = {}) {
 const GROUND = /grass|road|sidewalk|floor|sand|path|earth|ground|field|dirt|pavement|runway/;
 function compose(pick) {
   const o = S.objects; if (!o) return 0;
-  const area = new Float64Array(256);
-  for (let i = 0; i < o.ids.length; i += 3) area[o.ids[i]]++;
+  const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
+  for (let i = 0; i < o.ids.length; i += 3) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
   const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
   const ground = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
   const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper/.test(o.names[k])).slice(0, 1);
@@ -976,7 +988,9 @@ function compose(pick) {
     const used = new Set(S.regions.map((q) => q.world)), order = worldsFor(hit).filter((w) => !used.has(w));
     if (!order.length) continue;
     const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}` });
-    painting.shape(r.id, { kind: 'object', id: k }); editor.stroked(); n++;
+    painting.shape(r.id, { kind: 'object', id: k }); editor.stroked();
+    if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 500 + 450 * n });   // one after another
+    n++;
   }
   S.pwStale = true; renderControls();
   return n;
@@ -1138,6 +1152,7 @@ async function fetchBlob(src) {
   return r.blob();
 }
 async function loadScene(i) {
+  S.spotlit = false;
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
   const g = ++sceneGen;
   toast(`Loading ${sc.name}…`, 20000);
@@ -1175,6 +1190,7 @@ async function loadScene(i) {
   renderControls();
 }
 async function useVideoFile(file) {
+  S.spotlit = false;
   if (exportBusy()) return;
   sceneGen++;
   removeImageWorlds();
@@ -1286,7 +1302,25 @@ function render(now, over = {}) {
   if (fl) uploadPW(lastBlobs, (b) => { const r = personRule(b, fl); return grow ? r.u : r.w; });
   floodSound(fl);
   ensurePainting();
-  for (const [k, m] of painting.masks) if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas); m.dirty = false; }
+  for (const [k, m] of painting.masks) {
+    const sp = splashes.get(k);
+    if (sp) {                                      // a new world splashes out from where it was clicked
+      const f = Math.min(1, Math.max(0, (performance.now() - sp.t0) / SPLASH_MS)), e = 1 - (1 - f) ** 3;
+      if (f >= 1) { splashes.delete(k); m.dirty = true; }
+      else {
+        const c = splashCanvas, x = c.getContext('2d');
+        if (c.width !== m.w || c.height !== m.h) { c.width = m.w; c.height = m.h; }
+        x.globalCompositeOperation = 'copy'; x.drawImage(m.canvas, 0, 0);
+        const cx = sp.x * m.w, cy = sp.y * m.h, R = e * Math.hypot(m.w, m.h), g = x.createRadialGradient(cx, cy, Math.max(0, R - 40), cx, cy, R + 1);
+        g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, m.w, m.h);
+        x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#000'; x.fillRect(0, 0, m.w, m.h);
+        comp.uploadPaint(texOf(k), c); m.dirty = false;
+        continue;
+      }
+    }
+    if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas); m.dirty = false; }
+  }
   if (S.pwStale) { S.pwStale = false; refreshPW(); }
   const p = {
     bg, per, worldTex, field, mode: S.mode,
@@ -1538,7 +1572,13 @@ canvas.addEventListener('pointerdown', (e) => {
     else S.layer = tileAt(e);
     return;
   }
-  if (S.mode === 5 && editor && editor.tool === 'select') { editor.pick(...toFrame(e)); return; }   // the editor's Select
+  if (S.mode === 5 && editor && editor.tool === 'select') {   // the editor's Select: a click is the magic click, a drag paints
+    if (press && press.id !== e.pointerId && canvas.hasPointerCapture(press.id)) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
+    const [x, y] = toFrame(e);
+    press = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x, y, kind: 'editor-tap', erase: e.button === 2 || e.altKey || e.button === 5 };
+    return;
+  }
   if (S.mode === 5 && editor && e.button === 2) return;   // the editor's tools are left-button only (the Eraser erases)
   if (S.mode === 5 && editor && editor.shaping()) {          // Paint with a shape: the editor draws it out
     try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
@@ -1583,7 +1623,16 @@ canvas.addEventListener('pointermove', (e) => {
   const p = press;
   if (S.mode === 5) S.brush.at = toFrame(e);
   if (p && p.kind === 'shape' && e.pointerId === p.id) { editor.shapeMove(...toFrame(e)); return; }
-  if (S.mode === 5 && (editor ? editor.objecting() : S.tool === 'select')) { S.hover = pickAt(...toFrame(e)); return; }
+  if (p && p.kind === 'editor-tap' && e.pointerId === p.id && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) {
+    if (!p.erase && !regionOf(S.region)) {
+      const used = new Set(S.regions.map((q) => q.world)), w = visualOrder().find((i) => !used.has(i)) ?? S.world;
+      editor.makeMask({ world: w, name: 'Painted' });
+    }
+    p.kind = 'paint';
+    beginStroke(p.x, p.y, p.erase);
+    S.brush.at = [p.x, p.y];
+  }
+  if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.objecting() : S.tool === 'select')) { S.hover = pickAt(...toFrame(e)); return; }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
     // every sample the browser saw since the last event, so a fast stroke follows the hand
     for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat([e])) strokeTo(...toFrame(c));
@@ -1606,6 +1655,7 @@ function endPress(e, cancelled) {
   press = null;
   if (p.kind === 'paint') { endStroke(); return; }
   if (p.kind === 'shape') { editor.shapeEnd(cancelled); return; }
+  if (p.kind === 'editor-tap') { if (!cancelled && !p.erase) editor.pick(p.x, p.y); return; }
   if (p.kind === 'select') return;
   if (p.kind === 'flood' && e.timeStamp < p.at && !cancelled) {   // a tap after all: it places, unless it
     if (unhold(p, e.timeStamp)) place(p.x, p.y);             // let a flood it picked up go
