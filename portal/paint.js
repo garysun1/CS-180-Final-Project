@@ -11,6 +11,8 @@ export class PaintMask {
     this.ctx = this.canvas.getContext('2d', { alpha: false, willReadFrequently: true });
     this.w = 0; this.h = 0;
     this.dirty = true;                 // changed since the last upload to the GPU
+    this.box = null;                   // ... in this rectangle [x0, y0, x1, y1] px (null, while dirty: everywhere)
+    this.ext = null;                   // where anything was painted since the last clear (a rectangle; may be generous)
     this.empty = true;                 // nothing painted since the last clear
   }
 
@@ -25,7 +27,12 @@ export class PaintMask {
   clear() {
     this.ctx.fillStyle = '#000';
     this.ctx.fillRect(0, 0, this.w, this.h);
-    this.dirty = true; this.empty = true;
+    this.dirty = true; this.box = null; this.ext = null; this.empty = true;
+  }
+  _changed(b) {                        // (b: the rectangle that changed; null: all of it)
+    this.box = !b || (this.dirty && !this.box) ? null : this.dirty ? [Math.min(this.box[0], b[0]), Math.min(this.box[1], b[1]),
+      Math.max(this.box[2], b[2]), Math.max(this.box[3], b[3])] : b;
+    this.dirty = true;
   }
 
   // One dab at (x, y) in frame fractions, radius r in px.
@@ -33,11 +40,14 @@ export class PaintMask {
   dab(x, y, r, erase = false, soft = 0.5) {
     if (!this.w) return;
     const c = this.ctx, px = x * this.w, py = y * this.h, rgb = erase ? '0,0,0' : '255,255,255';
+    const b = [Math.floor(px - r) - 2, Math.floor(py - r) - 2, Math.ceil(px + r) + 2, Math.ceil(py + r) + 2], e = this.ext;
+    if (erase && (!e || b[2] < e[0] || b[0] > e[2] || b[3] < e[1] || b[1] > e[3])) return;   // black on black: no change
+    if (!erase) this.ext = e ? [Math.min(e[0], b[0]), Math.min(e[1], b[1]), Math.max(e[2], b[2]), Math.max(e[3], b[3])] : b;
     const g = c.createRadialGradient(px, py, 0, px, py, r);
     g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1 - soft, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`);
     c.fillStyle = g;
     c.beginPath(); c.arc(px, py, r, 0, 2 * Math.PI); c.fill();
-    this.dirty = true;
+    this._changed(b);
     if (!erase) this.empty = false;
   }
 
@@ -56,8 +66,8 @@ export class PaintMask {
     c.save(); c.imageSmoothingEnabled = false;
     c.drawImage(region[how === 'paint' ? 'white' : how === 'under' ? 'under' : 'black'], 0, 0, this.w, this.h);
     c.restore();
-    this.dirty = true;
-    if (how === 'paint') this.empty = false;
+    this._changed(null);
+    if (how === 'paint') { this.empty = false; this.ext = [-Infinity, -Infinity, Infinity, Infinity]; }
   }
 
   // The painted value (0 .. 1) at (x, y) in frame fractions: how far a person standing there is in.
@@ -79,8 +89,8 @@ export class PaintMask {
     if (sh.kind === 'depth') c.drawImage(depthCanvas(sh.tau, W, H, far, erase ? 0 : 255), 0, 0);
     else { c.beginPath(); shapePath(c, sh, W, H); c.fill(); }
     c.restore();
-    this.dirty = true;
-    if (!erase) this.empty = false;
+    this._changed(null);
+    if (!erase) { this.empty = false; this.ext = [-Infinity, -Infinity, Infinity, Infinity]; }
   }
 
   // Nothing painted (after an eraser stroke, say).
@@ -233,11 +243,18 @@ export class Painting {
     for (const m of this.masks.values()) m.clear();
     const dropAt = new Map();                       // a key's last drop: its strokes before it are skipped
     this.strokes.forEach((s, i) => { if (s.drop != null) dropAt.set(s.drop, i); });
+    const from = this.strokes.findLastIndex((s) => s.clear === true);   // the last Clear all: nothing before it shows
     this.strokes.forEach((s, i) => {
       if (s.drop != null) return;
       const k = s.clear != null && s.clear !== true ? s.clear : s.world;
       const own = !s.erase && !(s.shape && s.shape.erase);   // (erasing acts on every key: it stays, whoever made it)
-      if (!(own && dropAt.get(k) > i)) this._apply(s);
+      if (own && dropAt.get(k) > i) return;
+      if (i >= from) { this._apply(s); return; }
+      // before that Clear: only make the mask it would have made, so the masks keep their first-painted order
+      if (s.clear != null) return;
+      const makes = s.shape ? (s.shape.kind !== 'object' || (!s.shape.erase && this.objects && this.objects(s.shape.id)))
+        : (!s.erase && s.pts && s.pts.length > 0);
+      if (makes) this.mask(s.world);
     });
     for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();
   }

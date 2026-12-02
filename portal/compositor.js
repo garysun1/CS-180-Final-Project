@@ -441,6 +441,14 @@ vec3 compose(vec2 uv) {
   vec3 F = texture(uCam, uv).rgb;
   bool grow = uSeam == 1;
   if (uHasPlate < 0.5) return 1.0 - (1.0 - F) * (1.0 - seamGlow(px, 0.0, uv, false));
+  // Paint, Cut, the base pass: no paint here or at the outline's taps, and nobody's feet, so w = 0, no glow,
+  // no ripple: the camera's pixel (as Grow's filmed side below), without the work
+  if (uSeam == 0 && uMode == 5 && uLayer < 0.5 && uFloodOn < 0.5 && uDebug < 0.5 && !inGlitchBox(uv)
+      && texture(uPW, uv).r <= 0.0 && texture(uPaint, uv).r <= 0.0) {
+    vec2 t = 1.0 / vec2(textureSize(uPaint, 0));
+    if (texture(uPaint, uv + vec2(t.x, 0.0)).r <= 0.0 && texture(uPaint, uv - vec2(t.x, 0.0)).r <= 0.0 &&
+        texture(uPaint, uv + vec2(0.0, t.y)).r <= 0.0 && texture(uPaint, uv - vec2(0.0, t.y)).r <= 0.0) return F;
+  }
   bool flood = uFloodOn > 0.5;
   bool box = inGlitchBox(uv), feet = uMode == 1 || uMode == 4 || uMode == 5 || flood;   // feet: people change by where they stand
   float u = 1.0, up = 1.0;
@@ -734,12 +742,27 @@ export class Compositor {
   }
 
   // a paint mask (paint.js): its canvas's red channel, one byte per frame pixel
-  uploadPaint(t, canvas) {
-    const gl = this.gl;
+  // box: [x0, y0, x1, y1] px, the part that changed (a brush dab); the rest of the texture is as it was
+  uploadPaint(t, canvas, box = null) {
+    const gl = this.gl, W = canvas.width, H = canvas.height;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (box && t._w === W && t._h === H) {
+      const x0 = Math.max(0, box[0]), y0 = Math.max(0, box[1]), x1 = Math.min(W, box[2]), y1 = Math.min(H, box[3]);
+      const w = x1 - x0, h = y1 - y0;
+      if (w <= 0 || h <= 0) return;
+      if (w * h < W * H / 2) {
+        const d = canvas.getContext('2d').getImageData(x0, y0, w, h).data;
+        if (!this._pu8 || this._pu8.length < w * h) this._pu8 = new Uint8Array(W * H);
+        const u = this._pu8;
+        for (let i = 0; i < w * h; i++) u[i] = d[4 * i];
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RED, gl.UNSIGNED_BYTE, u);
+        return;
+      }
+    }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
+    t._w = W; t._h = H;
   }
 
   // two bytes per texel (the per-person weights: value, and 255 where a person is)

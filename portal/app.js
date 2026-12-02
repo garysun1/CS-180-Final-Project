@@ -291,17 +291,27 @@ function shrink(img, w, h) {
   x.drawImage(c, 0, 0, w, h);
   return x.getImageData(0, 0, w, h);
 }
-function morph(src, w, h, r, op) {                 // separable square min/max filter on 0/1 bytes
-  const tmp = new Uint8Array(w * h), out = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let v = op ? 0 : 1;
-    for (let k = -r; k <= r; k++) { const xx = Math.min(w - 1, Math.max(0, x + k)); v = op ? Math.max(v, src[y * w + xx]) : Math.min(v, src[y * w + xx]); }
-    tmp[y * w + x] = v;
+// A square min (op 0) or max (op 1) filter on 0/1 bytes, separable, by running counts over the window (cut at
+// the edges, which is what repeating the edge pixel gives): 1 if any (max) or all (min) of the window is 1.
+let mTmp = null, mA = null, mB = null, mBin = null, mCnt = null;
+function morph(src, w, h, r, op, tmp, out) {
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let c = 0;
+    for (let k = 0; k <= r && k < w; k++) c += src[o + k];
+    for (let x = 0; x < w; x++) {
+      const taps = Math.min(w - 1, x + r) - Math.max(0, x - r) + 1;
+      tmp[o + x] = op ? (c > 0 ? 1 : 0) : (c === taps ? 1 : 0);
+      if (x + r + 1 < w) c += src[o + x + r + 1];
+      if (x - r >= 0) c -= src[o + x - r];
+    }
   }
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let v = op ? 0 : 1;
-    for (let k = -r; k <= r; k++) { const yy = Math.min(h - 1, Math.max(0, y + k)); v = op ? Math.max(v, tmp[yy * w + x]) : Math.min(v, tmp[yy * w + x]); }
-    out[y * w + x] = v;
+  const cnt = mCnt; cnt.fill(0);
+  for (let k = 0; k <= r && k < h; k++) for (let x = 0; x < w; x++) cnt[x] += tmp[k * w + x];
+  for (let y = 0; y < h; y++) {
+    const taps = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1, o = y * w;
+    for (let x = 0; x < w; x++) { const c = cnt[x]; out[o + x] = op ? (c > 0 ? 1 : 0) : (c === taps ? 1 : 0); }
+    if (y + r + 1 < h) { const a = (y + r + 1) * w; for (let x = 0; x < w; x++) cnt[x] += tmp[a + x]; }
+    if (y - r >= 0) { const a = (y - r) * w; for (let x = 0; x < w; x++) cnt[x] -= tmp[a + x]; }
   }
   return out;
 }
@@ -313,17 +323,21 @@ function combineMasks(seg, video) {
     for (let x = 0; x < w; x++) out[y * w + x] = seg.data[row + Math.min(seg.w - 1, Math.floor((x + 0.5) * seg.w / w))];
   }
   if (!S.plate || !S.diff || !S.plateSmall) return { data: out, w, h };
-  small.width = w; small.height = h;
+  if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
   sctx.drawImage(video, 0, 0, w, h);
   const f = sctx.getImageData(0, 0, w, h).data, p = S.plateSmall.data, g = S.gain;
-  let bin = new Uint8Array(n);
+  if (!mBin || mBin.length !== n || mCnt.length !== w) {   // (buffers kept between frames)
+    mBin = new Uint8Array(n); mTmp = new Uint8Array(n); mA = new Uint8Array(n); mB = new Uint8Array(n); mCnt = new Int32Array(w);
+  }
+  let bin = mBin;
   for (let i = 0; i < n; i++) {
     const r = f[4 * i] - g * p[4 * i], gg = f[4 * i + 1] - g * p[4 * i + 1], b = f[4 * i + 2] - g * p[4 * i + 2];
     const dy = 0.299 * r + 0.587 * gg + 0.114 * b, dcb = -0.169 * r - 0.331 * gg + 0.5 * b, dcr = 0.5 * r - 0.419 * gg - 0.081 * b;
-    bin[i] = Math.hypot(0.5 * dy, 1.6 * dcb, 1.6 * dcr) > 16 ? 1 : 0;   // brightness down-weighted: shadows stay out
+    const a = 0.5 * dy, b2 = 1.6 * dcb, c2 = 1.6 * dcr;
+    bin[i] = a * a + b2 * b2 + c2 * c2 > 256 ? 1 : 0;   // brightness down-weighted: shadows stay out
   }
-  bin = morph(morph(bin, w, h, 1, 0), w, h, 1, 1);                 // open: drop speckle
-  bin = morph(morph(bin, w, h, 3, 1), w, h, 3, 0);                 // close: fill bodies
+  bin = morph(morph(bin, w, h, 1, 0, mTmp, mA), w, h, 1, 1, mTmp, mB);   // open: drop speckle
+  bin = morph(morph(bin, w, h, 3, 1, mTmp, mA), w, h, 3, 0, mTmp, mB);   // close: fill bodies
   for (let i = 0; i < n; i++) if (bin[i]) out[i] = Math.max(out[i], 1);
   return { data: out, w, h };
 }
@@ -616,16 +630,20 @@ function uploadPW(blobs, value) {
   if (!pwU8 || pwU8.length !== 2 * GW * GH) pwU8 = new Uint8Array(2 * GW * GH);
   pwU8.fill(0);
   for (const b of blobs) {
-    const v = Math.round(value(b) * 255);
-    for (const j of b.cells) {
-      const x = j % GW, y = (j / GW) | 0;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= GW || yy >= GH) continue;
-        const i = 2 * (yy * GW + xx);
-        pwU8[i] = Math.max(pwU8[i], v); pwU8[i + 1] = 255;
+    if (!b.grown || b.grownH !== GH) {             // each person's cells grown by 2, worked out once per blob
+      const seen = new Uint8Array(GW * GH), g = [];
+      for (const j of b.cells) {
+        const x = j % GW, y = (j / GW) | 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= GW || yy >= GH) continue;
+          const i = yy * GW + xx; if (!seen[i]) { seen[i] = 1; g.push(i); }
+        }
       }
+      b.grown = Int32Array.from(g); b.grownH = GH;
     }
+    const v = Math.round(value(b) * 255);
+    for (const i of b.grown) { const q = 2 * i; pwU8[q] = Math.max(pwU8[q], v); pwU8[q + 1] = 255; }
   }
   comp.uploadRG8(comp.tex.pw, pwU8, GW, GH);
 }
@@ -1387,10 +1405,14 @@ function render(now, over = {}) {
   floodSound(fl);
   ensurePainting();
   for (const [k, m] of painting.masks) {
+    if (m.empty) {                                 // nothing painted (cleared, deleted): no texture (it comes back when painted)
+      const t = paintTex.get(k); if (t) { comp.gl.deleteTexture(t); paintTex.delete(k); }
+      continue;
+    }
     const sp = splashes.get(k);
     if (sp) {                                      // a new world splashes out from where it was clicked
       const f = Math.min(1, Math.max(0, (performance.now() - sp.t0) / SPLASH_MS)), e = 1 - (1 - f) ** 3;
-      if (f >= 1) { splashes.delete(k); m.dirty = true; }
+      if (f >= 1) { splashes.delete(k); m.dirty = true; m.box = null; }
       else {
         const c = splashCanvas, x = c.getContext('2d');
         if (c.width !== m.w || c.height !== m.h) { c.width = m.w; c.height = m.h; }
@@ -1403,7 +1425,7 @@ function render(now, over = {}) {
         continue;
       }
     }
-    if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas); m.dirty = false; }
+    if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas, m.box); m.dirty = false; m.box = null; }
   }
   if (S.pwStale) { S.pwStale = false; refreshPW(); }
   const p = {
@@ -1422,7 +1444,8 @@ function render(now, over = {}) {
     paintTex: paintTex.get(S.world) || null, ripple: rippleAt(now, W, H), split: S.split,
   };
   // Paint: the people standing in the current world (drawPainted uploads each painted world's own)
-  if (S.mode === 5 && !fl) uploadPW(lastBlobs, (b) => (b.world === S.world ? (grow ? b.u : b.w) : 0));
+  // (plain Paint's drawPainted uploads each pass's own; this one is for the Layers view and the test views)
+  if (S.mode === 5 && !fl && (S.layers || over.view != null || over.rung != null)) uploadPW(lastBlobs, (b) => (b.world === S.world ? (grow ? b.u : b.w) : 0));
   if (over.rung != null) {               // the background alone at a ladder rung (exposure gain 1)
     comp.draw({ ...p, view: 0, flash: 0, glitch: 0, seam: true, waveOn: false, forceRung: over.rung, gain: 1 });
   } else if (over.view != null) {
@@ -1484,7 +1507,7 @@ function drawPainted(p, bs, grow) {
     const w = S.worlds[keyWorld(k)], burst = !!bs && !!S.burst && S.burst.key === k, g = keyGrow(k);
     if (!w) return;
     comp.draw({ ...p, seam: g, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
-                field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
+                field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: 'paintTex' in extra ? extra.paintTex : texOf(k), layer: n > 0,
                 flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
                 burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp,
                 ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...maskWave(k), ...extra });
@@ -1804,11 +1827,11 @@ canvas.addEventListener('wheel', (e) => {
   if (S.mode === 1) S.portal.r = Math.min(0.6, Math.max(0.05, S.portal.r * k));
   if (S.mode === 2) S.lens.r = Math.min(0.8, Math.max(0.05, S.lens.r * k));
   if (S.mode === 4) S.tau = Math.min(0.98, Math.max(0.02, S.tau + (e.deltaY > 0 ? -0.02 : 0.02)));
-  if (S.mode === 5) setBrush(S.brush.r * k);
+  if (S.mode === 5 && !(editor && editor.tool === 'select')) setBrush(S.brush.r * k);   // (Select: the wheel flips worlds, editor.js)
 }, { passive: false });
 function setBrush(r) {                           // 6 .. 200 px at 768 wide
   S.brush.r = Math.min(200, Math.max(6, r));
-  if (editor) renderControls(); else toast(`Brush ${Math.round(S.brush.r)} px`, 1000);
+  if (editor) editor.renderTool(); else toast(`Brush ${Math.round(S.brush.r)} px`, 1000);   // (the size row only)
 }
 
 function glitchBurst() { S.glitchUntil = clock() + (REDUCED ? 500 : 1500); }

@@ -79,7 +79,7 @@ export function createEditor(app) {
   const region = () => app.regionOf(S.region);
   const snapshot = () => S.regions.map((r) => ({ ...r }));
   // a world's colour for swatches: the mean of its image (a filter: a fixed one)
-  const colours = new Map();
+  const colours = new WeakMap();                     // (by world object: a scene's old worlds go with it)
   function colourOf(i) {
     const w = S.worlds[i]; if (!w) return '#777';
     if (colours.has(w)) return colours.get(w);
@@ -523,17 +523,18 @@ export function createEditor(app) {
     box.replaceChildren(...kids);
   }
   // ---------------------------------------------------------------- the world gallery
-  const thumbs = new Map();
+  const thumbs = new Map(), worldThumbs = new WeakMap();   // filters by scene and name; image worlds by the world (gone with it)
   function styleThumb(i) {
     const w = S.worlds[i], key = w.img ? w : `${S.scene}:${w.name}`;   // (a filter's picture is of this scene)
-    if (!thumbs.has(key)) {
+    const cache = w.img ? worldThumbs : thumbs;
+    if (!cache.has(key)) {
       let c = null;
       if (w.img) { c = el('canvas', { width: 96, height: 72 }); try { c.getContext('2d').drawImage(w.img, 0, 0, 96, 72); } catch { /* not yet */ } }
       else c = app.filterThumb(i);
       if (!c) return null;
-      thumbs.set(key, c);
+      cache.set(key, c);
     }
-    const c = el('canvas', { width: 96, height: 72 }); c.getContext('2d').drawImage(thumbs.get(key), 0, 0);
+    const c = el('canvas', { width: 96, height: 72 }); c.getContext('2d').drawImage(cache.get(key), 0, 0);
     return c;
   }
   // sections of tiles, one per group; selected: the tile shown as chosen; pick(i): what a click does
@@ -933,7 +934,7 @@ export function createEditor(app) {
 
   bind();
   render();
-  return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
+  return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
