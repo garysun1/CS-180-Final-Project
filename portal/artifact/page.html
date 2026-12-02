@@ -100,8 +100,8 @@
   .f { display: grid; grid-template-columns: 72px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
   .f label { color: var(--ink-2); }
   .f > :nth-child(2):last-child { grid-column: 2 / 4; }
-  .num { height: 22px; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; padding: 0 6px; border: 1px solid var(--edge);
-    border-radius: 2px; background: var(--field); font-variant-numeric: tabular-nums; }
+  .num { height: 22px; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; padding: 0 2px; color: var(--ink-2);
+    font-variant-numeric: tabular-nums; }   /* (a value, not a control) */
   input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
   .dd { width: 100%; height: 26px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 2px; background: var(--field); }
   .seg { display: flex; border: 1px solid var(--edge); border-radius: 2px; overflow: hidden; }
@@ -187,10 +187,12 @@
     .app { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); }
     header { grid-column: 1; }
     #stage { padding: 8px; place-items: start center; }   /* (the picture at the top, under the thumb's reach of the buttons) */
-    aside, #timeline, #tools, .vsep, #save-state, #b-undo, #b-redo, #b-compare, #b-how { display: none; }
-    #b-surprise { margin-right: 4px; padding: 0 10px; }
-    #b-export { padding: 0 10px; }
-    #b-share { padding: 0 10px; margin-right: 4px; }
+    aside, #timeline, #tools, .vsep, #save-state, #b-redo, #b-compare, #b-how { display: none; }   /* (undo stays: a wrong tap can be taken back) */
+    header { gap: 4px; padding: 0 6px 0 2px; }
+    header button { white-space: nowrap; }
+    #scene-btn { padding: 0 4px; gap: 4px; }
+    #b-surprise, #b-share { margin-right: 0; padding: 0 8px; }
+    #b-export { padding: 0 8px; }
     #coach { top: 16px; font-size: 12px; }
     .mouse { display: none; } .touch { display: inline; }
   }

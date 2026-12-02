@@ -847,6 +847,11 @@ export function createEditor(app) {
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', exportMenu);
+    // a button clicked with the mouse lets go of the focus, so Space plays and pauses again (the keyboard keeps it)
+    addEventListener('pointerup', (e) => {
+      const b = e.pointerType === 'mouse' && e.target.closest && e.target.closest('header button, #timeline button, .cross');
+      if (b) setTimeout(() => b.blur());
+    });
     on('b-compare', 'click', compare);
     on('b-share', 'click', share);
     on('b-how', 'click', () => how());
