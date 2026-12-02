@@ -373,7 +373,8 @@ export function createEditor(app) {
       try { for (const [k, w] of shared) app.sharedMask(k, w); } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;
       try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
-    } else if (!restored) {                                 // nothing of yours: open on a composition, people already crossing
+    } else if (!restored && S.scene >= 0) {                 // a built-in scene not yet yours: open on a composition, people already crossing
+      // (your own video opens as filmed: what to paint is yours to say)
       starting = true;
       try { app.starter(); } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;

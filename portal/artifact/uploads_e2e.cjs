@@ -52,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.setInputFiles('#video-file', CLIP);
   await page.waitForFunction(() => { const S = window.__portal.state; return S.upload && S.farPrep; }, null, { timeout: 240000 * SLOW, polling: 100 });
   await P(() => window.__portal.editor.setTool('brush'));
-  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Depth'); b.click(); });
+  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Far away'); b.click(); });   // (the Depth shape)
   // click where the depth and "higher is farther" disagree most, so the redraw shows
   const AT = await P(() => {
     const R = window.__ref; let best = [0.5, 0.6], bd = -1;
@@ -108,7 +108,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check(cmp.mae < 0.06 && cmp.r > 0.95 && cmp.side > 0.93, `depth matches the offline Plaza map (mean diff ${cmp.mae?.toFixed(3)}, r ${cmp.r?.toFixed(3)}, ${(100 * cmp.side).toFixed(1)}% on the same side of 0.45)`);
   check(await P(() => document.getElementById('scene-name').textContent) === 'plaza.mp4', 'the top bar names the video');
   await page.screenshot({ path: path.join(out, 'upload-depth.png') });
-  await page.waitForFunction(() => document.getElementById('save-state').textContent === 'Saved', null, { timeout: 10000 * SLOW });
+  // (saved: the editor says so only when it fails, so look in the browser's storage)
+  await page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('cross-the-line:masks:upload:')), null, { timeout: 10000 * SLOW });
   const regions = await P(() => window.__portal.state.regions.length);
 
   // ---- 2. reload: Recent videos lists it with a thumbnail; picking it and giving the same file restores
