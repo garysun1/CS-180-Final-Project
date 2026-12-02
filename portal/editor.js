@@ -569,8 +569,10 @@ export function createEditor(app) {
   }
 
   // ---------------------------------------------------------------- objects
-  const BEHAVIOURS = [['cross', 'Crosses', 'Takes the world it’s in'], ['real', 'Real', 'Never changes'],
-                      ['world', 'Own world', 'One world everywhere']];
+  const BEHAVIOURS = [['cross', 'Crosses', 'Takes the world it’s in.'], ['real', 'Real', 'Never changes.'],
+                      ['world', 'Own world', 'Carries one world everywhere.']];
+  const CROSS_AT = [['bottom', 'Bottom', 'For things on the ground.'],
+                    ['center', 'Center', 'For things in the air.']];
   let hoverObj = null, pendingObjs = null, objRenaming = null, renameText = null;   // (the text typed so far)
   const objSig = (P) => `${P.objects.length}:${P.objects.slice(0, 8).map((o) => `${o.id}@${o.first.toFixed(2)}`).join(',')}`;
   const objOf = (id) => (S.objs && S.objs.byId.get(id)) || null;
@@ -620,23 +622,17 @@ export function createEditor(app) {
   }
   function objProps(o) {
     const cur = { mode: 'cross', at: 'bottom', ...(S.objSet.get(o.id) || {}) }, kids = [];
-    const seg = (label, opts, on, set) => {
-      const g = el('div', { className: 'seg', role: 'group' });
-      g.setAttribute('aria-label', label);
-      for (const [v, text, tip] of opts) {
-        const b = el('button', { type: 'button', textContent: text, title: tip });
-        b.setAttribute('aria-pressed', String(on === v));
-        b.addEventListener('click', () => { if (on !== v) set(v); });
-        g.append(b);
-      }
-      const f = field(label, g, null); f.classList.add('wide');
-      return f;
+    // a dropdown, and under it what the chosen option does
+    const pick = (label, opts, on, set) => {
+      const s = el('select', { className: 'dd' });
+      s.setAttribute('aria-label', label);
+      for (const [v, text] of opts) s.append(el('option', { value: v, textContent: text, selected: on === v }));
+      s.addEventListener('change', () => { if (s.value !== on) set(s.value); });
+      const desc = el('p', { className: 'desc', textContent: (opts.find(([v]) => v === on) || opts[0])[2] });
+      return el('div', { className: 'f wide pick' }, [el('label', { textContent: label }), s, desc]);
     };
-    kids.push(seg('Behaviour', BEHAVIOURS, cur.mode, (v) => setObj(o.id, { mode: v })));
-    if (cur.mode === 'cross') {
-      kids.push(seg('Crosses at', [['bottom', 'Bottom', 'Where it touches the ground'], ['center', 'Center', 'For things in the air']],
-        cur.at, (v) => setObj(o.id, { at: v })));
-    }
+    kids.push(pick('Behaviour', BEHAVIOURS, cur.mode, (v) => setObj(o.id, { mode: v })));
+    if (cur.mode === 'cross') kids.push(pick('Crosses at', CROSS_AT, cur.at, (v) => setObj(o.id, { at: v })));
     if (cur.mode === 'world') kids.push(...gallery(cur.world, (i) => setObj(o.id, { world: i })));
     return kids;
   }
