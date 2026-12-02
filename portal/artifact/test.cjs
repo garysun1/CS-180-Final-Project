@@ -320,11 +320,12 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     // click gives it with the walkers cut out; nothing redraws while the frame is still; Compare turns it off
     report.peek = await page.evaluate(async () => {
       const p = window.__portal, s = p.state, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const hoverEl = () => [...document.querySelectorAll('#stage div.overlay')].find((d) => /click for/.test(d.textContent)).previousElementSibling;   // (its tag follows it)
       s.video.pause(); await wait(400); p.holdFrame(); p.setMode(5, 'select'); p.reanalyse(2); p.renderNow();   // (no hover yet)
       let q = null;
       for (let y = 0.85; y > 0.3 && !q; y -= 0.05) for (let x = 0.3; x < 0.8 && !q; x += 0.05) { const h = p.pickAt(x, y); if (h && h.name === 'grass') q = [x, y]; }
       const look = () => {                           // the overlay over the grass: coloured share, and walkers cut out
-        const el = [...document.querySelectorAll('#stage canvas.overlay')].find((c) => c.nextElementSibling && c.nextElementSibling.matches('div.overlay'));
+        const el = hoverEl();
         const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data, o = s.objects, m = s.mask;
         let n = 0, coloured = 0, people = 0, cut = 0;
         for (let y = 0; y < el.height; y += 3) for (let x = 0; x < el.width; x += 3) {
@@ -339,8 +340,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const first = look();
       await wait(400); p.renderNow();
       const peek = look();
-      const el = [...document.querySelectorAll('#stage canvas.overlay')].find((c) => c.nextElementSibling && c.nextElementSibling.matches('div.overlay'));
-      const x = el.getContext('2d'), draw = x.drawImage; let draws = 0;
+      const x = hoverEl().getContext('2d'), draw = x.drawImage; let draws = 0;
       x.drawImage = function (...a) { draws++; return draw.apply(this, a); };
       for (let i = 0; i < 3; i++) p.renderNow();
       delete x.drawImage;
