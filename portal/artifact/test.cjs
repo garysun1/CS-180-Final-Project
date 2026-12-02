@@ -99,12 +99,13 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     });
     check(report.sides.real < 8 && report.sides.other > 2 * report.sides.real, `sides ${JSON.stringify(report.sides)}`);
 
-    // Grow, the default seam: video paused, Ukiyo-e, line at 0.5, band 120 px; then the same frame in Cut
+    // Grow, the default seam: video paused, Van Gogh (its ladder rises steadily; a look-first filter like
+    // Ukiyo-e's is nearly the world already), line at 0.5, band 120 px; then the same frame in Cut
     report.grow = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      const ref = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e');
+      const ref = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Van Gogh');
       p.setWorld(ref, true); p.setMode(0); p.setLine(0.5); p.setBand(120);
       const bands = [[0.52, 0.56], [0.60, 0.66], [0.75, 0.98]];
       const look = (seam) => {
@@ -142,7 +143,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(g.grow.real === 0, `grow: the real side is not the camera (${g.grow.real})`);
       check(g.grow.step < 6, `grow: step across the line ${g.grow.step} (cut ${g.cut.step})`);
       // how far the world has formed: each band against the full world over the same columns (Cut),
-      // since columns differ in how much Ukiyo-e changes them
+      // since columns differ in how much Van Gogh changes them
       g.formed = g.grow.bands.map((v, i) => +(v / Math.max(1e-6, g.cut.bands[i])).toFixed(3));
       check(g.formed[0] < g.formed[1] && g.formed[1] < g.formed[2] && g.formed[2] > 0.97, `grow: not rising into the band ${JSON.stringify(g.formed)}`);
       // every world has the rungs scenes.json lists (n = rungs + 1), and some have an SD middle rung
@@ -261,8 +262,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      p.holdFrame(); p.reanalyse(1);
-      p.clearPaint(); p.setMode(5, 'select');
+      p.holdFrame(); p.clearPaint(); p.setMode(5, 'select');
+      p.reanalyse(2);                                 // (after setMode, which drops the tracks)
       const vg = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Van Gogh');
       p.setWorld(vg, true);
       const names = p.objects() ? Object.values(p.objects().names) : [];
@@ -286,7 +287,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         const far = c[0] < 0.5 ? [0.9, 0.9] : [0.1, 0.9];
         walker = { kind: picked && picked.kind, inside: p.compareBox(t.box[0], t.box[2], t.box[1], t.box[3]), far: box(far) };
       }
-      p.clearPaint(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play(); s.autoGlitch = true;
+      p.clearPaint(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play().catch(() => {}); s.autoGlitch = true;
       return { names, road, grass, hit: hit && hit.name, on, back, walker, picked: s.picked.size };
     });
     {

@@ -47,11 +47,11 @@ export class PaintMask {
   }
 
   // A whole region at once (Select): `region` is a canvas the size of the frame, opaque where the region is;
-  // painted white (or black, erasing) with a 1-px soft edge.
+  // painted white (or black, erasing) with hard edges, so selecting it again takes back exactly what it painted.
   fill(region, erase = false) {
     if (!this.w) return;
     const c = this.ctx;
-    c.save(); c.filter = 'blur(1px)';
+    c.save(); c.imageSmoothingEnabled = false;
     c.drawImage(erase ? region.black : region.white, 0, 0, this.w, this.h);
     c.restore();
     this.dirty = true;
