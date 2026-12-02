@@ -45,6 +45,8 @@ const HOLD_MS = 280, SLOP_PX = 8, FLOOD_GROW = 1400, FLOOD_TAKE = 300, FLOOD_DRA
 // clip (so bursts, the ring's pulse and people's tracks keep their timing however slowly frames are drawn).
 let clockAt = null;
 const clock = () => (clockAt == null ? performance.now() : clockAt);
+let exportT = null;                                 // the clip time of the frame Export is drawing
+const frameTime = () => (exportT != null ? exportT : S.video ? S.video.currentTime : 0);
 
 const S = {
   worlds: SHADER_WORLDS.map((w) => ({ ...w })), world: 0, mode: Math.max(0, MODES.indexOf(params.get('mode') || 'line')),
@@ -67,7 +69,7 @@ const S = {
   // Paint's two tools: 'brush' (paint by hand) or 'select' (click an object to give it the world).
   // objects: the empty scene's objects (crossover.objects) {w, h, ids, names}; picked: a moving person or
   // car's track id -> the world it was given; hover: what Select points at
-  tool: 'brush', objects: null, picked: new Map(), hover: null,
+  tool: 'brush', objects: null, picked: new Map(), pins: [], hover: null,
 };
 const painting = new Painting();
 const paintTex = new Map();                  // world index -> its mask's GPU texture
@@ -142,7 +144,7 @@ async function useSource(name, opts = {}) {
   S.mirror = name === 'camera' ? params.get('mirror') !== '0' : false;
   fitCanvas();
   S.plate = null; S.plateData = null; S.plateSmall = null; S.capture = null; S.gain = 1;
-  S.tracks = []; S.mask = null; S.burst = null; S.flood = null; lastBlobs = [];
+  resetTracks(); S.mask = null; S.flood = null; lastBlobs = [];
   scheduleSegmentation(true);
   if (opts.plate) setPlate(toImageData(opts.plate, w, h));
   else capturePlate(name === 'camera' ? 3 : 0);
@@ -431,7 +433,8 @@ function floodAt(fl, x, y) {
 // In Paint, world is the painted world under their feet (-1: none); otherwise the current world.
 function personRule(b, fl) {
   const fy = Math.min(0.999, b.fy), [x, y] = S.mode === 2 ? [b.cx, b.cy] : [b.fx, fy];
-  if (S.mode === 5 && b.id != null && S.picked.has(b.id)) return { w: 1, u: 1, world: S.picked.get(b.id) };   // Select
+  const pk = S.mode === 5 ? pickOf(b) : undefined;
+  if (pk !== undefined) return { w: 1, u: 1, world: pk };   // Select
   if (S.mode === 5) {
     const t = painting.top(x, y);
     return { w: Math.min(1, Math.max(0, (t.v - 0.5) / 0.06 + 0.5)), u: t.v, world: t.world };
@@ -485,6 +488,15 @@ function releaseFlood(keepIfFull, at = clock()) {
 // the binary rule (w), so they fire at the line in Grow too; Grow's per-person colour is u at the feet.
 // While a flood is open, it decides for everyone by their feet, so crossings and bursts follow its front.
 const GW = 160;
+let lostTracks = [], lastFrameT = null;        // people not seen for a moment; the clip time last analysed
+// the world a blob was picked into: its own track's, or that of a picked person it is overlapping
+const pickOf = (b) => (b.id != null && S.picked.has(b.id) ? S.picked.get(b.id) : b.carry != null ? S.picked.get(b.carry) : undefined);
+// Forget who is who (a new source, another rule, an export from the start): each pick waits for the clip to
+// come back to the moment it was made
+function resetTracks() {
+  S.tracks = []; lostTracks = []; S.burst = null; lastFrameT = null;
+  S.picked.clear(); for (const p of S.pins) p.id = null;
+}
 let pwU8 = null, lastBlobs = [];
 function analysePeople() {
   const m = S.mask; if (!m) return;
@@ -514,18 +526,35 @@ function analysePeople() {
     blobs.push({ cells, cnt, cx: sx / cnt / GW, cy: sy / cnt / GH, fx: (feetXs[feetXs.length >> 1] + 0.5) / GW, fy: (maxy + 1) / GH,
                  box: [minx / GW, miny / GH, (maxx + 1) / GW, (maxy + 1) / GH], hw: (maxy - miny + 1) / (maxx - minx + 1) });
   }
-  // track (nearest centroid; tracks keep their id), smooth each person's weight, detect crossings
-  const prev = S.tracks, next = [], now = clock(), fl = floodState(now);
-  for (const t of prev) t.used = false;
+  // track: each person's position is predicted from their speed and the closest blob-person pairs are
+  // matched first; a person not seen for a moment keeps their track (lostTracks), so a flicker of the mask
+  // or walking past someone does not make them someone new. Smooth each person's weight, detect crossings.
+  const now = clock(), fl = floodState(now), next = [];
+  const T = frameTime(), T0 = lastFrameT;
+  if (T0 != null && (T < T0 || T - T0 > 2)) {   // the clip looped or jumped: everyone is somewhere else now
+    resetTracks(); lastFrameT = T0;
+  }
+  const prev = [...S.tracks, ...lostTracks], pairs = [];
+  const predict = (t) => { const dt = Math.min(1, (now - t.seen) / 1000); return [t.cx + (t.vx || 0) * dt, t.cy + (t.vy || 0) * dt, 0.06 + 0.15 * dt]; };
+  prev.forEach((t, j) => {
+    t.used = false;
+    const [px, py, reach] = predict(t);
+    blobs.forEach((b, i) => { const d = Math.hypot(px - b.cx, py - b.cy); if (d < reach) pairs.push([d, i, j]); });
+  });
+  pairs.sort((p, q) => p[0] - q[0]);
+  const match = blobs.map(() => null);
+  for (const [, i, j] of pairs) if (!match[i] && !prev[j].used) { match[i] = prev[j]; prev[j].used = true; }
+  for (const t of prev) if (!t.used && S.picked.has(t.id)) {   // a picked person overlapping someone: one blob, which keeps the pick
+    const [px, py] = predict(t);
+    const b = blobs.find((b) => px >= b.box[0] && px <= b.box[2] && py >= b.box[1] && py <= b.box[3] && b.carry == null);
+    if (b) { b.carry = t.id; t.seen = now; t.cx = Math.min(b.box[2], Math.max(b.box[0], px)); t.cy = Math.min(b.box[3], Math.max(b.box[1], py)); }
+  }
   let massIn = 0, mass = 0;
-  for (const b of blobs) {
-    // match the nearest track; the reach grows with the time since it was seen (a slow device analyses
-    // fewer frames, and a walker covers about 0.15 of the frame per second)
-    let best = null, bd = Infinity;
-    for (const t of prev) {
-      if (t.used) continue;
-      const d = Math.hypot(t.cx - b.cx, t.cy - b.cy), reach = 0.08 + 0.25 * Math.min(1, (now - t.seen) / 1000);
-      if (d < reach && d < bd) { best = t; bd = d; }
+  blobs.forEach((b, i) => {
+    const best = match[i];
+    if (best) {                                  // its speed, smoothed and capped (frame widths per second)
+      const dt = (now - best.seen) / 1000, cap = (v) => Math.max(-0.4, Math.min(0.4, v));
+      if (dt > 0.01) { best.vx = cap(0.5 * (best.vx || 0) + 0.5 * (b.cx - best.cx) / dt); best.vy = cap(0.5 * (best.vy || 0) + 0.5 * (b.cy - best.cy) / dt); }
     }
     b.id = best ? best.id : null;
     const { w: raw, u: rawU, world } = personRule(b, fl);
@@ -540,8 +569,24 @@ function analysePeople() {
     if (t.w > 0.7) t.inside = true; else if (t.w < 0.3) t.inside = false;
     b.w = t.w; b.u = t.u; b.world = t.world; next.push(t);
     massIn += b.cnt * t.w; mass += b.cnt;
-  }
+  });
   S.tracks = next; lastBlobs = blobs;
+  lostTracks = prev.filter((t) => !t.used && now - t.seen < (S.picked.has(t.id) ? 1500 : 700));
+  for (const id of [...S.picked.keys()]) {        // gone for good: the pick waits for the clip to come back to its moment
+    if (next.some((t) => t.id === id) || lostTracks.some((t) => t.id === id)) continue;
+    S.picked.delete(id); for (const p of S.pins) if (p.id === id) p.id = null;
+  }
+  // a pick is pinned to the moment and the point it was made: whenever the clip comes to that moment (on
+  // the next loop, or in an export), the person there takes the world again
+  lastFrameT = T;
+  if (T0 != null) for (const p of S.pins) {
+    if (p.id != null || Math.abs(T - p.t) > 1) continue;
+    if (!(T >= T0 ? p.t > T0 && p.t <= T : p.t > T0 || p.t <= T)) continue;   // (the clip looped)
+    const area = (b) => (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]);
+    const b = blobs.filter((b) => p.x >= b.box[0] - 0.01 && p.x <= b.box[2] + 0.01 && p.y >= b.box[1] - 0.01 && p.y <= b.box[3] + 0.01)
+      .sort((u, v) => area(u) - area(v))[0];
+    if (b) { p.id = b.id; S.picked.set(b.id, p.world); }
+  }
   if (S.burst && !S.burst.fixed) {               // the burst box follows its person
     const t = next.find((x) => x.id === S.burst.id);
     if (t) { S.burst.box = padBox(t.box); S.burst.seen = now; }
@@ -712,7 +757,8 @@ const MODE_TIPS = {
 };
 function setMode(m, quiet = false, tool = m === 5 ? S.tool : undefined) {
   if (tool) S.tool = tool;
-  S.mode = m; S.tracks = []; S.burst = null; S.pwStale = true; S.hover = null;
+  if (m !== S.mode) resetTracks();
+  S.mode = m; S.burst = null; S.pwStale = true; S.hover = null;
   const tip = m === 5 && S.tool === 'select' ? MODE_TIPS.select : MODE_TIPS[m];
   if (!quiet) toast(tip || `Rule: ${MODES[m]}`, m === 5 ? 4500 : 2600);
   renderControls();
@@ -733,14 +779,14 @@ function beginStroke(x, y, erase, r = S.brush.r) {
 function strokeTo(x, y) { painting.to(x, y); S.pwStale = true; }
 function endStroke() { painting.end(); S.pwStale = true; renderControls(); }
 function clearPaint(quiet = false) {
-  painting.clear(); S.picked.clear(); S.pwStale = true; renderControls();
+  painting.clear(); S.picked.clear(); S.pins = []; S.pwStale = true; renderControls();
   if (!quiet) toast('Paint cleared (undo brings it back)');
 }
 function undoPaint() {
   const ok = painting.undo(); S.pwStale = true; renderControls();
   toast(ok ? 'Undone' : 'Nothing to undo', 1000);
 }
-function resetPaint() { painting.reset(); S.picked.clear(); S.hover = null; regions.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
+function resetPaint() { painting.reset(); S.picked.clear(); S.pins = []; S.hover = null; regions.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
 // ------------------------------------------------------------------ Select: objects (crossover.objects) and moving people
 // An object of the empty scene (the sky, a building, a parked car) is a region of its id map: picking it
 // fills that region in the world's paint, so it works with the brush, undo and Clear. A moving person or
@@ -789,7 +835,12 @@ function selectAt(x, y) {
   let back;
   if (hit.kind === 'track') {
     back = S.picked.get(hit.id) === w;
-    if (back) S.picked.delete(hit.id); else S.picked.set(hit.id, w);
+    S.pins = S.pins.filter((p) => p.id !== hit.id);
+    if (back) S.picked.delete(hit.id);
+    else {
+      S.picked.set(hit.id, w);
+      S.pins.push({ t: frameTime(), x: (hit.box[0] + hit.box[2]) / 2, y: (hit.box[1] + hit.box[3]) / 2, world: w, id: hit.id });
+    }
   } else {
     ensurePainting();
     const top = painting.top(x, y);
@@ -821,7 +872,8 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   exportJob = new AbortController();
   v.pause();
   S.exporting = true; S.exportProgress = 0;
-  S.tracks = []; S.burst = null; S.mask = null; S.flood = null;
+  const keep = { tracks: S.tracks, lost: lostTracks, picked: new Map(S.picked), ids: S.pins.map((p) => p.id), at: lastFrameT };
+  resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null;
   renderControls();
   let res = null, err = null;
   try {
@@ -829,7 +881,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
     const base = performance.now();
     res = await exportVideo({
       canvas, file, start, end: stop, signal: exportJob.signal,
-      step: (frame, t) => { heldFrame = frame; clockAt = base + t * 1000; onVideoFrame(); render(clockAt); },
+      step: (frame, t) => { heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt); },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
   } catch (e) { err = e; }
@@ -840,8 +892,12 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   if (S.glitchUntil) S.glitchUntil += shift;
   if (S.wave) S.wave.t0 += shift;
   if (movedSince) movedSince += shift;
-  heldFrame = null; clockAt = null; S.exporting = false; exportJob = null;
-  S.tracks = []; S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
+  heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null;
+  // the video resumes where it was, so do the tracks and picks
+  S.tracks = keep.tracks; lostTracks = keep.lost; S.picked = keep.picked; lastFrameT = keep.at;
+  if (S.pins.length === keep.ids.length) S.pins.forEach((p, i) => { p.id = keep.ids[i]; });
+  for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
+  S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
   if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
   renderControls();
   if (err) { log(`export: ${err.message || err}`); toast(`Export failed: ${err.message || err}`, 8000); return null; }
@@ -888,6 +944,21 @@ function setField(w, coeffs, gx = 1, gy = 1) {
 }
 // ladder: [{img, n, src}] rung images from the plate's side (see syncRungs); pattern: 'dots' grows its
 // detail in halftone dots (Cyberpunk, Comic)
+// A world's colours from dark to light: its pixels sorted by brightness, in 16 equal groups. A person picked
+// into the world is repainted along it by their own brightness (a gradient map), so they wear its palette.
+function rampOf(data) {
+  const d = data.data, px = [];
+  for (let i = 0; i < d.length; i += 4 * 9) px.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]);
+  const y = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  px.sort((a, b) => y(a) - y(b));
+  const ramp = new Float32Array(48);
+  for (let k = 0; k < 16; k++) {
+    const part = px.slice(Math.floor(k * px.length / 16), Math.max(Math.floor((k + 1) * px.length / 16), Math.floor(k * px.length / 16) + 1));
+    const m = [0, 1, 2].map((c) => part.reduce((t, q) => t + q[c], 0) / part.length), my = y(m);
+    for (let c = 0; c < 3; c++) ramp[3 * k + c] = Math.min(1, Math.max(0, my + 1.3 * (m[c] - my)));   // a little more colourful
+  }
+  return ramp;
+}
 async function addImageWorld(name, src, url, { quiet = false, group = 'generated', colour = null, gen = null,
                                               ladder = null, pattern = null } = {}) {
   const bmp = src instanceof ImageBitmap ? src : await createImageBitmap(src);
@@ -895,6 +966,7 @@ async function addImageWorld(name, src, url, { quiet = false, group = 'generated
               ladder: (ladder || []).map((r) => ({ img: r.img, n: r.n, src: r.src })),
               pattern: pattern || (/cyberpunk|comic/i.test(name) ? 'dots' : 'noise') };
   const data = toImageData(bmp, canvas.width, canvas.height);
+  w.ramp = rampOf(data);
   w.tex = comp.newTexture();
   comp.uploadImage(w.tex, data);
   if (colour) setField(w, colour.a, colour.gx, colour.gy);
@@ -1122,8 +1194,8 @@ function render(now, over = {}) {
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
 function drawPainted(p, bs, grow) {
   const painted = painting.worlds();
-  const isPicked = (b) => b.id != null && S.picked.has(b.id);
-  const pickedWorlds = [...new Set(lastBlobs.filter(isPicked).map((b) => S.picked.get(b.id)))].filter((k) => S.worlds[k]);
+  const isPicked = (b) => pickOf(b) !== undefined;
+  const pickedWorlds = [...new Set(lastBlobs.filter(isPicked).map(pickOf))].filter((k) => S.worlds[k]);
   const ws = [...new Set([...painted, ...pickedWorlds])];
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
   let n = 0;
@@ -1132,7 +1204,7 @@ function drawPainted(p, bs, grow) {
     comp.draw({ ...p, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
                 flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
-                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ...extra });
+                burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp, ...extra });
     n++;
   };
   for (const k of ws) {
@@ -1141,7 +1213,7 @@ function drawPainted(p, bs, grow) {
       pass(k, {});
     }
     if (pickedWorlds.includes(k)) {                 // the people picked into this world, alone, wearing it
-      uploadPW(lastBlobs, (b) => (isPicked(b) && b.world === k ? 1 : 0));
+      uploadPW(lastBlobs, (b) => (pickOf(b) === k ? 1 : 0));
       pass(k, { paintTex: null, match: true });
     }
   }
