@@ -1,33 +1,88 @@
-# Project Proposal
+# Cross the Line
 
-## Abstract
+**Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next. Each world is drawn once, so it cannot flicker.**
 
-We are making a video tour of Berkeley landmarks in which anyone crossing a line in the frame steps from the real campus into another season, at night, a century ago, or as a painting. A tripod camera sees the same background in every frame, so we restyle one clean background image, and the new world cannot flicker. We then paste the real passersby back in. The line doubles as a quality test: if the halves are off by even a few pixels, buildings visibly break where they cross it. The final video closes with a short segment showing how each shot was made.
+UC Berkeley CS180/280A final project, Fall 2026
 
-## 1. Background
+## Demo
 
-Restyling a single photo is now routine. Image-to-image translation (pix2pix; CycleGAN's summer-to-winter Yosemite) and diffusion guided by an image's structure (ControlNet) convincingly turn one still into a painting or a snowy scene. However, video is harder. Restyling each frame independently makes textures flicker and buildings wobble. Today's video restyling models (research systems like VISTA and FreeVIS; tools like Runway Aleph 2.0, Luma Modify Video and Wan VACE) regenerate every pixel of every frame. As a result, building geometry drifts and quality degrades on clips longer than a few seconds. A fixed camera sidesteps this.
+[Try it in the browser](https://claude.ai/artifact/X5CC9ZXuQ7xwdemQcU9apw) (no install) · demo video (coming)
 
-## 2. Approach
+![The interface: three worlds painted on the filmed plaza: a neon building, a Van Gogh path and a snowy lawn](docs/media/interface.jpg)
 
-A fixed camera turns a video problem into an image problem: every frame shows the same background, and only the people change. Our pipeline has five steps:
+Pick a scene and a world, then **Paint** where the world shows, or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
 
-1. **Clean background.** The per-pixel median over the clip erases anyone who keeps moving.
-2. **Restyle once.** We edit that one image from a text prompt with FLUX.2 Klein 9B, Qwen-Image-Edit-2511, or SDXL with ControlNet edge guidance, and keep whichever best preserves the buildings.
-3. **Re-align.** Editors still nudge geometry. We match features across the two images with a learned matcher and fit a homography, adding a local warp near the line if drift remains.
-4. **Cut out people.** SAM 3 tracks every person in the original video from the prompt "person." Shadows the mask misses carry over as the ratio of each frame to the clean background.
-5. **Composite.** People appear as filmed on the real side. On the restyled side, we test two options: keep them as filmed, or match them to the style (black-and-white in the past, darker at night), so a person visibly changes the moment they cross the line.
+## How it works
 
-The restyled background is one still image, so it cannot flicker, at full resolution and for any clip length. It costs a few dozen image generations instead of a video model's compute. This is the simplest case of editing a video through one shared image (Layered Neural Atlases; CoDeF). Those methods must learn how each frame maps onto the shared image; with a tripod, that map is the identity.
+1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
+2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: winter, night, Van Gogh.
+3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
+4. **The crossing.** You paint where each world shows. Each person takes the world under their feet, so they change world as a whole when they step into it.
+5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
 
-## 3. Data
+Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).
 
-Our data is our own tripod footage, and each clip holds two things we separate: the still scene and the people moving through it. We'll shoot 1–3 minute 4K clips of Sather Gate, the Campanile, and one or two more landmarks from fixed spots. Exposure, focus, and white balance stay locked so the camera itself adds no change.
+## What exists, and what's new
 
-## 4. Evaluation
+| What exists | Examples | What it doesn't do |
+|---|---|---|
+| Restyle a whole clip with AI video | Runway Aleph, Luma Modify, Meta Restyle | Keep the people as filmed: the whole frame is redrawn on a GPU, people included |
+| Real people over one AI background | Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal | Put different worlds in different places: one world fills the background |
+| A different style in each masked region | LociArt, EditCtrl, Wan VACE; Xia et al. (real time, 2020) | Switch a person, as filmed, into a region's world when they walk in: a region restyles whoever stands in it |
+| "World jumping" edits | Runway's World Jumping trend, Higgsfield's location swap | Change the world in space, within one shot: they change it at a moment in time |
 
-The seam is our main metric: a misaligned background shows up as building edges that jump where they cross the line. We'll measure that jump by comparing edge maps along the seam before and after alignment, aiming for under 2 pixels. To test the people, we composite them back onto the unedited clean background, where the result should match the original footage exactly.
+**What's new: the crossing.** Paint several worlds onto one tripod shot, and each real person, kept as filmed, changes world as a whole when their feet cross into a new region, as the clip plays. The world changes in space, not in time. We searched papers and repos, and products and social posts through search results, and did not find a tool that does this; by hand, effects artists cut out each person frame by frame.
 
-## 5. Progress and Plan
+**The unexpected connection.** A decades-old trick lets an image model do a video model's job. With a tripod, the median removes the moving people and leaves one still image of the empty scene. Stable Diffusion redraws that one image once per world, and the browser draws it under the real people, the way TV draws the yellow first-down line on the field under the players. So the clip plays in a browser at any length, and the background cannot flicker. Teams and FXjutsu also draw the background once; the regions and the crossing are what we add.
 
-Our first experiment is Sather Gate. We'll shoot one clip, build the clean background, restyle it with all three editors, and measure seam drift. That picks our model and shows whether one homography is enough. As a stretch, we may split the frame by distance instead of a vertical line: everything near the camera stays real, and everything far away is restyled, so a person walking away from the camera gradually takes on the new style. We would like to settle its scope at the first check-in.
+Evidence (the ten closest works, with links, and what we could not check): [docs/state-of-the-art.md](docs/state-of-the-art.md). The pitch and the demo shot list: [docs/pitch.md](docs/pitch.md).
+
+## Status
+
+- **Built:** the interface (Paint, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with colour-filter worlds and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
+- **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
+- **Plan:** [docs/roadmap.md](docs/roadmap.md).
+
+## Run it
+
+**In the browser:** [the hosted demo](https://claude.ai/artifact/X5CC9ZXuQ7xwdemQcU9apw) needs no install.
+
+**Locally, the kiosk with a live camera.** It generates worlds for whatever the camera sees:
+
+```bash
+pip install -r requirements.txt -r requirements-gen.txt
+bash portal/fetch_vendor.sh && bash scripts/fetch_depth_model.sh
+python -m crossover.portal_server          # open http://localhost:8000
+```
+
+**Rebuild the hosted demo from the clips.** This takes 1–2 h on a CPU, almost all of it generating worlds.
+
+```bash
+bash scripts/fetch_sample.sh && bash scripts/fetch_clips.sh && bash scripts/fetch_depth_model.sh
+bash portal/fetch_vendor.sh               # the in-browser segmenter and the video encoder for Export
+python -m crossover.prepare data/sample/vtest.avi --name vtest          # empty scene + depth -> out/clips/vtest/
+python -m crossover.generate --clean out/clips/vtest/clean_bg.png --depth out/clips/vtest/depth_disparity.npy \
+    --styles winter,night --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
+# the same two steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
+python scripts/build_portal_artifact.py site --harness && python -m http.server -d site 8000   # open /harness.html
+```
+
+**Tests.** The browser test runs against the rebuilt demo served as above:
+
+```bash
+python -m pytest tests
+node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fallback.mp4 out/test
+```
+
+## Layout
+
+```
+portal/        the interface (browser, WebGL)
+  artifact/    the hosted page and its browser test
+  index.html   the live-camera kiosk
+crossover/     Python: empty scene, depth, worlds, colour fields, the kiosk's server
+scripts/       fetch clips and models; build the hosted page
+tests/         unit tests
+docs/          how it works, the pitch, state of the art, roadmap, the course proposal
+```
