@@ -302,14 +302,25 @@ def test_excluded_rungs_are_real_and_explained():
 
 
 @have_plaza
-def test_ukiyoe_ladder_moves_steadily_away_from_the_plate():
-    lad = morph.plaza_ladder("ukiyoe")
+def test_vangogh_ladder_moves_steadily_away_from_the_plate():
+    lad = morph.plaza_ladder("vangogh")
     assert lad.labels[0] == "plate" and lad.labels[1] == "filter" and lad.labels[-1] == "world"
     plate = cv2.imread(os.path.join(ROOT, morph.PLAZA_PLATE)).astype(np.float32)
-    world = cv2.imread(os.path.join(ROOT, "out/clips/vtest/gen", morph.plaza_picks()["ukiyoe"] + ".png")).astype(np.float32)
+    world = cv2.imread(os.path.join(ROOT, "out/clips/vtest/gen", morph.plaza_picks()["vangogh"] + ".png")).astype(np.float32)
     assert np.array_equal(lad.at(0), plate) and np.array_equal(lad.at(lad.n), world)
     d = [float(np.abs(lad.at(r) - plate).mean()) for r in np.arange(0, lad.n + 1e-6, 0.5)]
     assert all(b >= a for a, b in zip(d, d[1:])), d
+
+
+@have_plaza
+def test_no_plaza_ladder_falls_back_towards_the_plate():
+    # a filter that already has the world's look (woodblock, bricks, neon) is about as far from the plate
+    # as the world, so past it the ladder levels off; it must not fall back towards the plate
+    plate = cv2.imread(os.path.join(ROOT, morph.PLAZA_PLATE)).astype(np.float32)
+    for style in morph.plaza_picks():
+        lad = morph.plaza_ladder(style)
+        d = [float(np.abs(lad.at(r) - plate).mean()) for r in np.arange(1, lad.n + 1e-6, 0.5)]
+        assert min(d) >= 0.9 * d[0] and d[-1] >= d[0] * 0.9, (style, d)
 
 
 @have_plaza
