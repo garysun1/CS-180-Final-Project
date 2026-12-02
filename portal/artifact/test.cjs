@@ -54,7 +54,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     report.secondsToScene = (Date.now() - t0) / 1000;
-    // the opening: the editor on the plaza, Select on, no masks, so the picture is the camera's
+    // the opening: the editor on the plaza, Select on, already composed (the starter: the two biggest grounds
+    // and the biggest thing above them, each its own mask in its own world), so the picture is not the camera's
     report.videoTimeAtReady = await page.evaluate(() => window.__portal.state.video.currentTime);
     check(report.videoTimeAtReady > 15, `opening at clip time ${report.videoTimeAtReady}`);
     await sleep(1500);
@@ -62,12 +63,14 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const p = window.__portal, s = p.state;
       s.video.pause(); await new Promise((r) => setTimeout(r, 400)); p.holdFrame(); p.renderNow();
       const out = { editor: !!p.editor, tool: p.editor && p.editor.tool, masks: s.regions.length, camera: p.compare(0, 1),
+                    worlds: new Set(s.regions.map((r) => r.world)).size, saved: !!localStorage.getItem('cross-the-line:masks:plaza'),
                     scene: document.getElementById('scene-name').textContent };
       p.holdFrame(false); s.video.play().catch(() => {});
       return out;
     });
     { const o = report.editorOpening;
-      check(o.editor && o.tool === 'select' && o.masks === 0 && o.camera === 0 && o.scene === 'Plaza', `editor opening ${JSON.stringify(o)}`); }
+      check(o.editor && o.tool === 'select' && o.masks >= 2 && o.worlds === o.masks && o.camera > 8 && !o.saved && o.scene === 'Plaza',
+            `editor opening ${JSON.stringify(o)}`); }
     await page.screenshot({ path: path.join(out, 'd1_opening.png') });
     report.opening = await page.evaluate(() => { const s = window.__portal.state;
       return { world: window.__portal.displayName(s.world), worlds: window.__portal.visualOrder().map((i) => window.__portal.displayName(i)),

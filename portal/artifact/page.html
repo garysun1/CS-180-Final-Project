@@ -36,6 +36,8 @@
   #save-state { color: var(--ink-2); margin-right: 4px; }
   .ib { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
   .ib:hover:not(:disabled) { background: var(--sel); }
+  #b-surprise { height: 30px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: var(--ink); margin-right: 8px; }
+  #b-surprise:hover { border-color: var(--accent); }
   #b-export { height: 30px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   #b-export[aria-pressed=true] { background: #ffb347; }
 
@@ -171,6 +173,7 @@
     <span class="vsep" aria-hidden="true"></span>
     <div id="tools" role="toolbar" aria-label="Tools"><span id="tool-buttons" style="display:flex;gap:2px"></span></div>
     <span class="spacer"></span>
+    <button type="button" id="b-surprise" title="A new composition of worlds">✦ Surprise me</button>
     <span id="save-state" role="status"></span>
     <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>

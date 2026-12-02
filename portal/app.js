@@ -840,11 +840,20 @@ function objectRegion(id) {
 // What is under (x, y): a moving person or car (its blob, by its box) or else an object of the empty scene
 function pickAt(x, y) {
   let best = null;
+  const m = S.mask, onPerson = (px, py) => {          // the person mask around (x, y): a click near them, not in their box
+    if (!m) return true;
+    for (const [dx, dy] of [[0, 0], [0.006, 0], [-0.006, 0], [0, 0.008], [0, -0.008]]) {
+      const i = Math.min(m.h - 1, Math.max(0, Math.floor((py + dy) * m.h))) * m.w + Math.min(m.w - 1, Math.max(0, Math.floor((px + dx) * m.w)));
+      if (m.data[i] > 0.5) return true;
+    }
+    return false;
+  };
   for (const b of lastBlobs) {
     const [x0, y0, x1, y1] = b.box;
     if (b.id == null || x < x0 - 0.01 || x > x1 + 0.01 || y < y0 - 0.01 || y > y1 + 0.01) continue;
     if (!best || (x1 - x0) * (y1 - y0) < (best.box[2] - best.box[0]) * (best.box[3] - best.box[1])) best = b;
   }
+  if (best && !onPerson(x, y)) best = null;
   if (best) return { kind: 'people', name: best.hw < 1 ? 'traffic' : 'people' };
   const o = S.objects;
   if (!o) return null;
@@ -891,6 +900,98 @@ function selectObject(x, y) {
   toast(back ? `${cap(hit.name)}: back to the filmed scene` : `${cap(hit.name)} → ${wn}`, 1800);
   S.pwStale = true; renderControls();
   return { ...hit, back };
+}
+// ---------------------------------------------------------------- the magic click (the editor's Select)
+// Click anything: it becomes another world; click it again for the next one. Each object clicked (all the
+// grass, the road, the sky) gets its own mask, so the people walking between them cross from world to
+// world. Worlds go to objects by how much they change them: the mean |world - empty scene| inside the
+// object (at 96 x 72), the strongest first, skipping worlds other masks already show.
+let changeCache = null;
+function worldsFor(hit) {
+  const ai = visualOrder().filter((i) => S.worlds[i].kind === 0), filters = visualOrder().filter((i) => S.worlds[i].kind !== 0);
+  if (hit.kind === 'people') return [...filters.filter((i) => /glass|pixel|ascii|comic|thermal|neon/i.test(S.worlds[i].name)), ...ai];
+  const o = S.objects;
+  if (!o || !S.plateData || !ai.length) return [...ai, ...filters];
+  if (!changeCache || changeCache.o !== o || changeCache.worlds !== S.worlds.length) {
+    const W = 96, H = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d', { willReadFrequently: true });
+    const read = (src) => { x.clearRect(0, 0, W, H); x.drawImage(src, 0, 0, W, H); return x.getImageData(0, 0, W, H).data; };
+    const pc = document.createElement('canvas'); pc.width = S.plateData.width; pc.height = S.plateData.height;
+    pc.getContext('2d').putImageData(S.plateData, 0, 0);
+    const plate = read(pc), ids = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) ids[j * W + i] = o.ids[Math.floor((j + 0.5) * o.h / H) * o.w + Math.floor((i + 0.5) * o.w / W)];
+    const change = new Map();                       // world -> per object id, the mean change
+    for (const wi of ai) {
+      if (!S.worlds[wi].img) continue;
+      const d = read(S.worlds[wi].img), sum = new Float64Array(256), n = new Float64Array(256);
+      for (let p = 0; p < W * H; p++) {
+        const k = ids[p], q = 4 * p;
+        sum[k] += Math.abs(d[q] - plate[q]) + Math.abs(d[q + 1] - plate[q + 1]) + Math.abs(d[q + 2] - plate[q + 2]); n[k]++;
+      }
+      change.set(wi, sum.map((v, k) => (n[k] ? v / n[k] : 0)));
+    }
+    changeCache = { o, worlds: S.worlds.length, change };
+  }
+  const c = changeCache.change, k = hit.id;
+  return [...ai.slice().sort((a, b) => ((c.get(b) || [])[k] || 0) - ((c.get(a) || [])[k] || 0)), ...filters];
+}
+// the world a click on this would give: the next one for a thing that has a mask, else the best unused one
+function nextWorldFor(hit) {
+  const key = hit.kind === 'people' ? 'people' : `o${hit.id}`;
+  const r = S.regions.find((q) => q.obj === key);
+  const used = new Set(S.regions.filter((q) => q !== r).map((q) => q.world));
+  const order = worldsFor(hit), free = order.filter((w) => !used.has(w));
+  if (!r) return free[0] ?? order[0];
+  const after = order.slice(order.indexOf(r.world) + 1).concat(order.slice(0, order.indexOf(r.world)));
+  return after.find((w) => !used.has(w)) ?? after[0];
+}
+function magicAt(x, y, { quiet = false } = {}) {
+  const hit = pickAt(x, y);
+  if (!hit) { if (!quiet) toast(S.objects ? 'Nothing to change here' : 'In this clip only the people can change world', 2500); return null; }
+  const key = hit.kind === 'people' ? 'people' : `o${hit.id}`, w = nextWorldFor(hit);
+  let r = S.regions.find((q) => q.obj === key);
+  if (r) editor.setMaskWorld(r.id, w);
+  else {
+    r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people: hit.kind === 'people' });
+    if (hit.kind !== 'people') { painting.shape(r.id, { kind: 'object', id: hit.id }); editor.stroked(); }
+  }
+  if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 1500);
+  S.pwStale = true; renderControls();
+  return { ...hit, world: w };
+}
+// A composition: the two biggest things people walk on, in two worlds (so they cross between them), and the
+// biggest thing above them in a third. pick(order) chooses a world from each object's ranking (the starter:
+// the strongest; Surprise me: one of the strongest few, at random).
+const GROUND = /grass|road|sidewalk|floor|sand|path|earth|ground|field|dirt|pavement|runway/;
+function compose(pick) {
+  const o = S.objects; if (!o) return 0;
+  const area = new Float64Array(256);
+  for (let i = 0; i < o.ids.length; i += 3) area[o.ids[i]]++;
+  const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
+  const ground = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
+  const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper/.test(o.names[k])).slice(0, 1);
+  let n = 0;
+  for (const k of [...ground, ...above]) {
+    const hit = { kind: 'object', id: k, name: o.names[k] };
+    const used = new Set(S.regions.map((q) => q.world)), order = worldsFor(hit).filter((w) => !used.has(w));
+    if (!order.length) continue;
+    const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}` });
+    painting.shape(r.id, { kind: 'object', id: k }); editor.stroked(); n++;
+  }
+  S.pwStale = true; renderControls();
+  return n;
+}
+function starter() { return compose((order) => order[0]); }
+function surprise() {
+  if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
+  editor.clearMasks();
+  const n = compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);
+  if (Math.random() < 0.5) {                        // sometimes the people too
+    const f = worldsFor({ kind: 'people' }).filter((w) => S.worlds[w].kind !== 0);
+    if (f.length) editor.makeMask({ world: f[Math.floor(Math.random() * f.length)], name: 'People', obj: 'people', people: true });
+  }
+  S.pwStale = true; renderControls();
+  return n;
 }
 function setEraser(on) { S.brush.erase = on; renderControls(); }
 
@@ -1401,8 +1502,13 @@ function placeHover() {
     }
   }
   const at = S.brush.at || [0.5, 0.5];
-  const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
-  hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
+  if (editor && editor.tool === 'select') {        // the magic click: what a click would make it
+    const w = nextWorldFor(h);
+    hoverTag.textContent = `${cap(h.name)} → ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
+  } else {
+    const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
+    hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
+  }
   hoverTag.style.transform = `translate(${r.left - st.left + (S.mirror ? 1 - at[0] : at[0]) * r.width + 14}px, ${r.top - st.top + at[1] * r.height + 14}px)`;
 }
 
@@ -1477,7 +1583,6 @@ canvas.addEventListener('pointermove', (e) => {
   const p = press;
   if (S.mode === 5) S.brush.at = toFrame(e);
   if (p && p.kind === 'shape' && e.pointerId === p.id) { editor.shapeMove(...toFrame(e)); return; }
-  if (S.mode === 5 && editor && editor.tool === 'select' && !p) editor.hover(...toFrame(e));
   if (S.mode === 5 && (editor ? editor.objecting() : S.tool === 'select')) { S.hover = pickAt(...toFrame(e)); return; }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
     // every sample the browser saw since the last event, so a fast stroke follows the hand
@@ -1732,7 +1837,7 @@ const editor = CFG.editor ? createEditor({
   S, CFG, painting, canvas, toast, log, regionOf, keyWorld,
   // (a mask can briefly point past the worlds while a new source replaces them: no name then)
   displayName: (i) => (S.worlds[i] ? displayName(S.worlds[i]) : ''), groupOf: (i) => (S.worlds[i] ? groupOf(S.worlds[i]) : 'filter'), visualOrder,
-  setWorld, setBrush, paintShape, selectObject, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, selectObject, magicAt, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
 }) : null;

@@ -16,7 +16,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click a mask on the picture to select it.', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world. Click again for the next one.', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -145,6 +145,16 @@ export function createEditor(app) {
       if (r.id === `m${nextId - 1}`) nextId--;                 // its number is free again
     }
   }
+  function makeMask({ world, name, obj = null, people = false }) {
+    dropFresh();
+    let r;
+    // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
+    edit(() => { r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true; });
+    app.setWorld(world, true);
+    return r;
+  }
+  function setMaskWorld(id, w) { const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; edit(() => { r.world = w; }); app.setWorld(w, true); }
+  function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; changed(false); }
   function deleteMask(id) {
     const r = app.regionOf(id); if (!r) return;
@@ -176,7 +186,9 @@ export function createEditor(app) {
   const worldId = (i) => S.worlds[i] && `${S.worlds[i].kind}:${S.worlds[i].name}`;
   let saveTimer = null, saveState = 'saved';
   const storeKey = () => { const sc = S.scenes[S.scene]; return sc ? `cross-the-line:masks:${sc.id || sc.name}` : null; };
+  let starting = false;                              // (the starter composition: shown, not saved)
   function scheduleSave() {
+    if (starting) return;
     if (!storeKey()) { saveState = 'tab'; return; }
     saveState = 'saving';
     clearTimeout(saveTimer);
@@ -213,13 +225,18 @@ export function createEditor(app) {
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
     S.regions = []; S.region = null;
-    restore();
+    const restored = restore();
     syncPainting();
     toolSet('select');
+    if (!restored) {                                 // nothing of yours: open on a composition, people already crossing
+      starting = true;
+      try { app.starter(); } finally { starting = false; }
+      hist.length = 0; redos.length = 0; S.region = null;
+    }
     saveState = storeKey() ? 'saved' : 'tab';
     const sc = S.scenes[S.scene];
     // the Worlds subtitle already says how to start, so the toast only reports masks that came back
-    if (painting.worlds().length) app.toast('Masks restored', 3000);
+    if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
     changed(false);
@@ -260,12 +277,8 @@ export function createEditor(app) {
     render(); outline();
   }
   // Select: a click on the picture selects the mask showing there (the strongest one under the pointer)
-  function pick(x, y) {
-    const { world: k } = painting.top(x, y);
-    if (k !== -1 && app.regionOf(k)) { if (k !== S.region) selectMask(k); }
-    else if (S.region) deselect();
-    else if (!painting.worlds().length) app.toast('Nothing painted yet', 2000);
-  }
+  // Select: a click changes the world of what is under it (app.js magicAt); its mask is then the selected one
+  function pick(x, y) { app.magicAt(x, y); }
   // Select: the mask under the pointer (or under a hovered row in the list) is outlined on the picture
   let hovered = null;
   function hover(x, y) {
@@ -281,7 +294,7 @@ export function createEditor(app) {
   let edge = null, edgeFor = '';
   function outline() {
     const cv = app.canvas, stage = cv.parentElement;
-    const k = hovered && app.regionOf(hovered) ? hovered : S.region, m = k && painting.masks.get(k);
+    const k = hovered && app.regionOf(hovered) ? hovered : null, m = k && painting.masks.get(k);
     const show = tool === 'select' && m && !m.empty && !painting.hidden.has(k);
     if (!edge) { edge = el('canvas', { className: 'overlay' }); edge.style.zIndex = 1; stage.append(edge); }
     edge.hidden = !show;
@@ -307,7 +320,7 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- Paint's shapes
   const shaping = () => tool === 'brush' && shape !== 'brush';
   // Paint's Object: a click puts what is under it into the mask (app.js selectObject); the pointer outlines it
-  const objecting = () => tool === 'brush' && shape === 'object';
+  const objecting = () => tool === 'select' || (tool === 'brush' && shape === 'object');
   // the shape the press so far makes (frame fractions), or null while it is too small to be one
   function shapeOf(d) {
     const W = app.canvas.width, H = app.canvas.height, [x0, y0] = d.a, [x1, y1] = d.b, dx = (x1 - x0) * W, dy = (y1 - y0) * H;
@@ -682,6 +695,7 @@ export function createEditor(app) {
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
+    on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', () => app.exportClip());
     on('scene-btn', 'click', sceneMenu);
     on('b-play', 'click', togglePlay);
@@ -717,6 +731,6 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor,
+    shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
