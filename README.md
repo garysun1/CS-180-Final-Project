@@ -10,14 +10,14 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ![The interface with Select on the filmed plaza: the building in Cyberpunk, the road in Van Gogh, the near lawn in Ukiyo-e, a passer-by in stained glass; the cursor outlines the next pick (Grass · Toy bricks)](docs/media/interface.jpg)
 
-Pick a scene and a world, then **Paint** where the world shows, **Select** an object with one click (the sky, a building, a parked car, a passer-by), or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole; a selected passer-by wears the world wherever they walk. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
+Pick a scene and a world, then **Paint** where the world shows, **Select** an object with one click (the sky, a building, a parked car, the people), or use a line, a ring on the ground or a lens. Whoever walks into a painted region or the ring changes world as a whole; select the people and everyone walking wears the world. **Export** saves the result as a video (MP4, or WebM where the browser lacks H.264).
 
 ## How it works
 
 1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
 2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: Van Gogh, cyberpunk, an ukiyo-e print, toy bricks. Each world changes every surface's texture, not only its colour, so even one selected object shows which world it is in.
 3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
-4. **The crossing.** You paint where each world shows, or click an object: the empty scene is split once into named objects (Mask2Former), so one click gives the sky or a building a world. Each person takes the world under their feet, so they change world as a whole when they step into it; click a person to give them a world of their own.
+4. **The crossing.** You paint where each world shows, or click an object: the empty scene is split once into named objects (Mask2Former), so one click gives the sky or a building a world. Each person takes the world under their feet, so they change world as a whole when they step into it; or click any person and all the people take the world, wherever they walk.
 5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
 
 Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).

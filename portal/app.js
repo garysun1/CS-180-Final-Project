@@ -69,7 +69,7 @@ const S = {
   // Paint's two tools: 'brush' (paint by hand) or 'select' (click an object to give it the world).
   // objects: the empty scene's objects (crossover.objects) {w, h, ids, names}; picked: a moving person or
   // car's track id -> the world it was given; hover: what Select points at
-  tool: 'brush', objects: null, picked: new Map(), pins: [], hover: null,
+  tool: 'brush', objects: null, people: null, hover: null,   // people: the world Select gave everyone walking
 };
 const painting = new Painting();
 const paintTex = new Map();                  // world index -> its mask's GPU texture
@@ -433,8 +433,7 @@ function floodAt(fl, x, y) {
 // In Paint, world is the painted world under their feet (-1: none); otherwise the current world.
 function personRule(b, fl) {
   const fy = Math.min(0.999, b.fy), [x, y] = S.mode === 2 ? [b.cx, b.cy] : [b.fx, fy];
-  const pk = S.mode === 5 ? pickOf(b) : undefined;
-  if (pk !== undefined) return { w: 1, u: 1, world: pk };   // Select
+  if (S.mode === 5 && S.people != null) return { w: 1, u: 1, world: S.people };   // Select gave the people a world
   if (S.mode === 5) {
     const t = painting.top(x, y);
     return { w: Math.min(1, Math.max(0, (t.v - 0.5) / 0.06 + 0.5)), u: t.v, world: t.world };
@@ -489,14 +488,8 @@ function releaseFlood(keepIfFull, at = clock()) {
 // While a flood is open, it decides for everyone by their feet, so crossings and bursts follow its front.
 const GW = 160;
 let lostTracks = [], lastFrameT = null;        // people not seen for a moment; the clip time last analysed
-// the world a blob was picked into: its own track's, or that of a picked person it is overlapping
-const pickOf = (b) => (b.id != null && S.picked.has(b.id) ? S.picked.get(b.id) : b.carry != null ? S.picked.get(b.carry) : undefined);
-// Forget who is who (a new source, another rule, an export from the start): each pick waits for the clip to
-// come back to the moment it was made
-function resetTracks() {
-  S.tracks = []; lostTracks = []; S.burst = null; lastFrameT = null;
-  S.picked.clear(); for (const p of S.pins) p.id = null;
-}
+// Forget who is who (a new source, another rule, a jump in the clip)
+function resetTracks() { S.tracks = []; lostTracks = []; S.burst = null; lastFrameT = null; }
 let pwU8 = null, lastBlobs = [];
 function analysePeople() {
   const m = S.mask; if (!m) return;
@@ -544,11 +537,6 @@ function analysePeople() {
   pairs.sort((p, q) => p[0] - q[0]);
   const match = blobs.map(() => null);
   for (const [, i, j] of pairs) if (!match[i] && !prev[j].used) { match[i] = prev[j]; prev[j].used = true; }
-  for (const t of prev) if (!t.used && S.picked.has(t.id)) {   // a picked person overlapping someone: one blob, which keeps the pick
-    const [px, py] = predict(t);
-    const b = blobs.find((b) => px >= b.box[0] && px <= b.box[2] && py >= b.box[1] && py <= b.box[3] && b.carry == null);
-    if (b) { b.carry = t.id; t.seen = now; t.cx = Math.min(b.box[2], Math.max(b.box[0], px)); t.cy = Math.min(b.box[3], Math.max(b.box[1], py)); }
-  }
   let massIn = 0, mass = 0;
   blobs.forEach((b, i) => {
     const best = match[i];
@@ -571,22 +559,8 @@ function analysePeople() {
     massIn += b.cnt * t.w; mass += b.cnt;
   });
   S.tracks = next; lastBlobs = blobs;
-  lostTracks = prev.filter((t) => !t.used && now - t.seen < (S.picked.has(t.id) ? 1500 : 700));
-  for (const id of [...S.picked.keys()]) {        // gone for good: the pick waits for the clip to come back to its moment
-    if (next.some((t) => t.id === id) || lostTracks.some((t) => t.id === id)) continue;
-    S.picked.delete(id); for (const p of S.pins) if (p.id === id) p.id = null;
-  }
-  // a pick is pinned to the moment and the point it was made: whenever the clip comes to that moment (on
-  // the next loop, or in an export), the person there takes the world again
+  lostTracks = prev.filter((t) => !t.used && now - t.seen < 700);
   lastFrameT = T;
-  if (T0 != null) for (const p of S.pins) {
-    if (p.id != null || Math.abs(T - p.t) > 1) continue;
-    if (!(T >= T0 ? p.t > T0 && p.t <= T : p.t > T0 || p.t <= T)) continue;   // (the clip looped)
-    const area = (b) => (b.box[2] - b.box[0]) * (b.box[3] - b.box[1]);
-    const b = blobs.filter((b) => p.x >= b.box[0] - 0.01 && p.x <= b.box[2] + 0.01 && p.y >= b.box[1] - 0.01 && p.y <= b.box[3] + 0.01)
-      .sort((u, v) => area(u) - area(v))[0];
-    if (b) { p.id = b.id; S.picked.set(b.id, p.world); }
-  }
   if (S.burst && !S.burst.fixed) {               // the burst box follows its person
     const t = next.find((x) => x.id === S.burst.id);
     if (t) { S.burst.box = padBox(t.box); S.burst.seen = now; }
@@ -753,7 +727,7 @@ function setSeam(s, quiet = false) {
 const MODE_TIPS = {
   4: 'Rule: depth. Tap or drag to choose how far the other world begins.',
   5: 'Paint where the world shows. Right-drag or the eraser paints reality back; scroll sizes the brush.',
-  select: 'Select: point at the sky, a building, a car or a person, and click to give it the world. Click again to take it back.',
+  select: 'Select: point at the sky, a building, a parked car or the people, and click to give it the world. Click again to take it back.',
 };
 function setMode(m, quiet = false, tool = m === 5 ? S.tool : undefined) {
   if (tool) S.tool = tool;
@@ -779,18 +753,18 @@ function beginStroke(x, y, erase, r = S.brush.r) {
 function strokeTo(x, y) { painting.to(x, y); S.pwStale = true; }
 function endStroke() { painting.end(); S.pwStale = true; renderControls(); }
 function clearPaint(quiet = false) {
-  painting.clear(); S.picked.clear(); S.pins = []; S.pwStale = true; renderControls();
+  painting.clear(); S.people = null; S.pwStale = true; renderControls();
   if (!quiet) toast('Paint cleared (undo brings it back)');
 }
 function undoPaint() {
   const ok = painting.undo(); S.pwStale = true; renderControls();
   toast(ok ? 'Undone' : 'Nothing to undo', 1000);
 }
-function resetPaint() { painting.reset(); S.picked.clear(); S.pins = []; S.hover = null; regions.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
+function resetPaint() { painting.reset(); S.people = null; S.hover = null; regions.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
 // ------------------------------------------------------------------ Select: objects (crossover.objects) and moving people
 // An object of the empty scene (the sky, a building, a parked car) is a region of its id map: picking it
-// fills that region in the world's paint, so it works with the brush, undo and Clear. A moving person or
-// car is a blob of the person mask: picking it pins the world to its track, wherever it walks.
+// fills that region in the world's paint, so it works with the brush, undo and Clear. The people (everyone
+// the mask finds moving) are one group: clicking any of them gives them all the world, wherever they walk.
 const regions = new Map();                   // object id -> {white, black} canvases (paint.js fill)
 async function loadObjects(blob, names) {
   const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -821,7 +795,7 @@ function pickAt(x, y) {
     if (b.id == null || x < x0 - 0.01 || x > x1 + 0.01 || y < y0 - 0.01 || y > y1 + 0.01) continue;
     if (!best || (x1 - x0) * (y1 - y0) < (best.box[2] - best.box[0]) * (best.box[3] - best.box[1])) best = b;
   }
-  if (best) return { kind: 'track', id: best.id, name: best.hw < 1 ? 'vehicle' : 'person', box: best.box };
+  if (best) return { kind: 'people', name: best.hw < 1 ? 'traffic' : 'people' };
   const o = S.objects;
   if (!o) return null;
   const k = o.ids[Math.min(o.h - 1, Math.floor(y * o.h)) * o.w + Math.min(o.w - 1, Math.floor(x * o.w))];
@@ -831,16 +805,11 @@ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // Give what is under (x, y) the current world, or take it back if it already has it.
 function selectAt(x, y) {
   const hit = pickAt(x, y), w = S.world, wn = displayName(S.worlds[w]);
-  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only moving people and cars can be selected', 3000); return null; }
+  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only the people can be selected', 3000); return null; }
   let back;
-  if (hit.kind === 'track') {
-    back = S.picked.get(hit.id) === w;
-    S.pins = S.pins.filter((p) => p.id !== hit.id);
-    if (back) S.picked.delete(hit.id);
-    else {
-      S.picked.set(hit.id, w);
-      S.pins.push({ t: frameTime(), x: (hit.box[0] + hit.box[2]) / 2, y: (hit.box[1] + hit.box[3]) / 2, world: w, id: hit.id });
-    }
+  if (hit.kind === 'people') {
+    back = S.people === w;                          // the people are one group: everyone walking takes it
+    S.people = back ? null : w;
   } else {
     ensurePainting();
     const top = painting.top(x, y);
@@ -872,7 +841,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   exportJob = new AbortController();
   v.pause();
   S.exporting = true; S.exportProgress = 0;
-  const keep = { tracks: S.tracks, lost: lostTracks, picked: new Map(S.picked), ids: S.pins.map((p) => p.id), at: lastFrameT };
+  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT };
   resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null;
   renderControls();
   let res = null, err = null;
@@ -894,8 +863,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   if (movedSince) movedSince += shift;
   heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null;
   // the video resumes where it was, so do the tracks and picks
-  S.tracks = keep.tracks; lostTracks = keep.lost; S.picked = keep.picked; lastFrameT = keep.at;
-  if (S.pins.length === keep.ids.length) S.pins.forEach((p, i) => { p.id = keep.ids[i]; });
+  S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
   for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
   S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
   if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
@@ -1183,7 +1151,7 @@ function render(now, over = {}) {
     const dbg = S.debug ? ` · ${S.fps.toFixed(0)} fps · mask ${S.segMs.toFixed(0)} ms (${S.delegate}) · gain ${S.gain.toFixed(2)}` : '';
     const where = S.scenes[S.scene] ? ` · ${S.scenes[S.scene].name}` : S.source === 'clip' ? ' · recorded clip' : '';
     const view = S.layers ? ' · layers' : '';
-    const nPainted = S.mode === 5 ? new Set([...painting.worlds(), ...S.picked.values()]).size : 0;   // painted or picked
+    const nPainted = S.mode === 5 ? new Set([...painting.worlds(), ...(S.people != null ? [S.people] : [])]).size : 0;   // painted or the people's
     const rule = nPainted > 1 ? `paint · ${nPainted} worlds` : MODES[S.mode];
     $('hudsub').textContent = `${displayName(w)} · ${rule}${fl ? ' · flood' : ''}${where}${view}${S.progress ? ' · ' + S.progress : ''}${dbg}`;
   }
@@ -1194,8 +1162,8 @@ function render(now, over = {}) {
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
 function drawPainted(p, bs, grow) {
   const painted = painting.worlds();
-  const isPicked = (b) => pickOf(b) !== undefined;
-  const pickedWorlds = [...new Set(lastBlobs.filter(isPicked).map(pickOf))].filter((k) => S.worlds[k]);
+  const people = S.people != null && S.worlds[S.people] ? S.people : null;   // Select gave everyone walking this world
+  const pickedWorlds = people != null ? [people] : [];
   const ws = [...new Set([...painted, ...pickedWorlds])];
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
   let n = 0;
@@ -1209,11 +1177,11 @@ function drawPainted(p, bs, grow) {
   };
   for (const k of ws) {
     if (painted.includes(k)) {
-      uploadPW(lastBlobs, (b) => (b.world === k && !isPicked(b) ? (grow ? b.u : b.w) : 0));
+      uploadPW(lastBlobs, (b) => (b.world === k && people == null ? (grow ? b.u : b.w) : 0));
       pass(k, {});
     }
-    if (pickedWorlds.includes(k)) {                 // the people picked into this world, alone, wearing it
-      uploadPW(lastBlobs, (b) => (pickOf(b) === k ? 1 : 0));
+    if (k === people) {                             // the people, alone, wearing this world
+      uploadPW(lastBlobs, () => 1);
       pass(k, { paintTex: null, match: true });
     }
   }
@@ -1343,7 +1311,7 @@ function placeHover() {
   const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
   Object.assign(hoverEl.style, { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px`,
                                  transform: S.mirror ? 'scaleX(-1)' : '' });
-  const key = h.kind === 'object' ? `o${h.id}` : `t${h.box.map((v) => v.toFixed(3))}`;
+  const key = h.kind === 'object' ? `o${h.id}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
   if (key !== hoverKey) {
     hoverKey = key;
     const x = hoverEl.getContext('2d');
@@ -1351,9 +1319,9 @@ function placeHover() {
       const c = outlineOf(h.id); hoverEl.width = c.width; hoverEl.height = c.height; x.drawImage(c, 0, 0);
     } else {
       hoverEl.width = canvas.width; hoverEl.height = canvas.height; x.clearRect(0, 0, hoverEl.width, hoverEl.height);
-      const [x0, y0, x1, y1] = h.box, W = canvas.width, H = canvas.height;
+      const W = canvas.width, H = canvas.height;                     // everyone walking: they are one group
       x.fillStyle = 'rgba(255,255,255,.18)'; x.strokeStyle = '#fff'; x.lineWidth = 2;
-      x.beginPath(); x.roundRect(x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H, 6); x.fill(); x.stroke();
+      for (const { box: [x0, y0, x1, y1] } of lastBlobs) { x.beginPath(); x.roundRect(x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H, 6); x.fill(); x.stroke(); }
     }
   }
   const at = S.brush.at || [0.5, 0.5];
@@ -1598,7 +1566,7 @@ function renderControls() {
   const box = $('worlds');
   if (box) {
     const titles = { generated: 'AI-generated · made once', yours: 'Your images', filter: 'Filters (no AI)' };
-    const order = visualOrder(), kids = [], painted = S.mode === 5 ? new Set([...painting.worlds(), ...S.picked.values()]) : new Set();
+    const order = visualOrder(), kids = [], painted = S.mode === 5 ? new Set([...painting.worlds(), ...(S.people != null ? [S.people] : [])]) : new Set();
     let last = '';
     order.forEach((i, n) => {
       const w = S.worlds[i], g = groupOf(w);
