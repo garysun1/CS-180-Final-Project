@@ -1432,6 +1432,17 @@ function render(now, over = {}) {
 // Paint: one pass per painted world, each laid over the last by its own mask (the masks never overlap, so
 // the order only matters at soft edges); the first pass also draws the camera frame everywhere else.
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
+// a mask given another world (a second click, the gallery, undo): the new world rolls in from the horizon
+// over the old one, the kiosk's world-change wave on that mask alone (Cut masks; 1.2 s)
+const maskWaves = new Map(), maskWorlds = new Map();
+function maskWave(k) {
+  const r = regionOf(k); if (!r) return null;
+  const was = maskWorlds.get(k); maskWorlds.set(k, r.world);
+  if (was != null && was !== r.world && S.worlds[was] && !REDUCED) maskWaves.set(k, { t0: clock(), prev: S.worlds[was] });
+  const mw = maskWaves.get(k), u = mw ? (clock() - mw.t0) / 1200 : 1;
+  if (u >= 1 || r.grow) { maskWaves.delete(k); return null; }
+  return { waveOn: true, wave: 1.08 - 1.2 * smooth01(u * 1.15), prevKind: mw.prev.kind, prevTex: mw.prev.tex };
+}
 const RIPPLE_MS = 900;
 function rippleAt(now, W, H) {
   const rp = S.ripple, e = rp ? (now - rp.t0) / RIPPLE_MS : 1;
@@ -1450,7 +1461,7 @@ function drawPainted(p, bs, grow) {
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: n > 0,
                 flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
                 burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp,
-                ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...extra });
+                ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...maskWave(k), ...extra });
     n++;
   };
   for (const k of ws) {
