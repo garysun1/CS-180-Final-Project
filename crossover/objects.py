@@ -20,17 +20,24 @@ import os
 import cv2
 import numpy as np
 
-MODEL = "facebook/mask2former-swin-tiny-coco-panoptic"
+# Mask2Former (Swin-L) trained on ADE20K, 150 kinds of things in scenes; it was the cleanest of four models
+# tried on the three scenes (Swin-T and Swin-L on COCO, OneFormer on ADE20K)
+MODEL = "facebook/mask2former-swin-large-ade-panoptic"
 MIN_AREA = 0.002            # pieces smaller than this share of the frame take their surroundings' label
 
 
+PLAIN = {"trade name": "shop sign", "signboard": "sign", "pot": "planter", "earth": "ground", "windowpane": "window",
+         "streetlight": "street lamp", "plaything": "toy", "ashcan": "bin"}
+
+
 def clean_name(label: str) -> str:
-    """Class names without their dataset suffixes and synonyms: 'sky-other-merged' -> 'sky' (COCO),
-    'windowpane, window' -> 'windowpane' (ADE20K)."""
+    """A class name in plain words: its first synonym ('windowpane, window'), COCO's suffixes dropped
+    ('sky-other-merged'), a few ADE20K names said the usual way ('trade name' -> 'shop sign')."""
     label = label.split(",")[0].strip()
     for suffix in ("-other-merged", "-merged", "-other", "-stuff"):
         label = label.replace(suffix, "")
-    return label.replace("-", " ")
+    label = label.replace("-", " ")
+    return PLAIN.get(label, label)
 
 
 def tidy(cls: np.ndarray, min_area: float = MIN_AREA, radius: int = 4) -> np.ndarray:
@@ -58,20 +65,15 @@ def segment(img_bgr: np.ndarray, model_name: str = MODEL) -> tuple[np.ndarray, d
     """(ids H x W uint8, {id: name}) for an empty scene."""
     import torch
     from PIL import Image
-    from transformers import AutoModelForUniversalSegmentation, AutoProcessor
+    from transformers import AutoImageProcessor, Mask2FormerForUniversalSegmentation
 
-    proc = AutoProcessor.from_pretrained(model_name)
-    model = AutoModelForUniversalSegmentation.from_pretrained(model_name).eval()
+    proc = AutoImageProcessor.from_pretrained(model_name)
+    model = Mask2FormerForUniversalSegmentation.from_pretrained(model_name).eval()
     h, w = img_bgr.shape[:2]
-    extra = {"task_inputs": ["panoptic"]} if "oneformer" in model_name.lower() else {}
-    inputs = proc(images=Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)), return_tensors="pt", **extra)
+    inputs = proc(images=Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)), return_tensors="pt")
     with torch.no_grad():
         out = model(**inputs)
-    post = proc
-    if extra:                       # OneFormer's own post-processing needs torchvision; its outputs are Mask2Former's
-        from transformers import Mask2FormerImageProcessor
-        post = Mask2FormerImageProcessor()
-    res = post.post_process_panoptic_segmentation(out, target_sizes=[(h, w)], threshold=0.5, label_ids_to_fuse=set())[0]
+    res = proc.post_process_panoptic_segmentation(out, target_sizes=[(h, w)], threshold=0.5, label_ids_to_fuse=set())[0]
     seg = res["segmentation"].numpy().astype(np.int32)                     # segment index, -1: nothing
     names = [""] + sorted({clean_name(model.config.id2label[x["label_id"]]) for x in res["segments_info"]})
     cls = np.zeros(seg.shape, np.int32)                                     # one label per kind of thing
@@ -80,12 +82,11 @@ def segment(img_bgr: np.ndarray, model_name: str = MODEL) -> tuple[np.ndarray, d
     cls = tidy(cls, radius=max(2, round(4 * w / 768)))
     kinds, area = np.unique(cls, return_counts=True)
     ids = np.zeros(cls.shape, np.uint8)
-    out = {}
+    named = {}
     for n, k in enumerate(kinds[np.argsort(-area)], 1):                     # numbered by area, largest first
         ids[cls == k] = n
-        out[n] = names[k] or "area"
-    names = out
-    return ids.astype(np.uint8), names
+        named[n] = names[k] or "area"
+    return ids, named
 
 
 def main(argv=None):

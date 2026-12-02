@@ -15,9 +15,9 @@ Pick a scene and a world, then **Paint** where the world shows, **Select** an ob
 ## How it works
 
 1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
-2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: Van Gogh, cyberpunk, an ukiyo-e print, toy bricks. Each world changes every surface's texture, not only its colour, so even one selected object shows which world it is in.
+2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: Van Gogh, cyberpunk, an ukiyo-e print, toy bricks, pointillism, chalk on a blackboard. Each world changes every surface's texture, not only its colour, so even one selected object shows which world it is in.
 3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
-4. **The crossing.** You paint where each world shows, or click an object: the empty scene is split once into named objects (Mask2Former), so one click gives the sky or a building a world. Each person takes the world under their feet, so they change world as a whole when they step into it; or click any person and all the people take the world, wherever they walk.
+4. **The crossing.** You paint where each world shows, or click an object: a model labels every pixel of the empty scene once (Mask2Former), so one click gives the sky, the grass or the buildings a world. Each person takes the world under their feet, so they change world as a whole when they step into it; or click any person and all the people take the world, wherever they walk.
 5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
 
 Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).
@@ -39,7 +39,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 
 ## Status
 
-- **Built:** the interface (Paint, Select, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon; and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the interface (Paint, Select, Line, Portal, Lens, Whole frame, Layers, Export), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; and dropped images), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).

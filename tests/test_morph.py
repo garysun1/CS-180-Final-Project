@@ -268,7 +268,7 @@ def test_plaza_chains_use_only_filter_init_rungs_on_the_pick_schedule():
         p = os.path.join(ROOT, d, "meta.json")
         metas[d] = json.load(open(p)) if os.path.exists(p) else {}
     picks = morph.plaza_picks()
-    assert set(picks) == {"vangogh", "cyberpunk", "ukiyoe", "lego"}
+    assert set(picks) == {"vangogh", "cyberpunk", "ukiyoe", "lego", "pointillism", "chalkboard"}
     for style, stem in picks.items():
         pm = metas["out/clips/vtest/gen"][stem]
         for rung in morph.sd_rungs(style, stem):                 # before the eye-check exclusions

@@ -17,4 +17,5 @@ def test_tidy_drops_islands_fills_gaps_and_keeps_kinds():
 
 def test_clean_name():
     assert clean_name("sky-other-merged") == "sky"
-    assert clean_name("windowpane, window") == "windowpane"
+    assert clean_name("windowpane, window") == "window"
+    assert clean_name("trade name") == "shop sign"
