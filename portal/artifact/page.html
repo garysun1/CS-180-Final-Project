@@ -210,6 +210,16 @@
   @media (max-width: 370px) {
     #b-surprise .lbl { display: none; }             /* (the smallest phones: the star alone) */
   }
+
+  /* Present (P): the picture alone, edge to edge, for a projector; notices and layer captions large enough
+     for the back row (the canvas refits itself: fitCanvas watches #stage) */
+  body.present .app { grid-template-columns: minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0; }
+  body.present :is(header, aside, #timeline, #coach, #strip) { display: none; }
+  body.present #stage { padding: 0; background: #000; }
+  body.present #stage canvas { box-shadow: none; }
+  body.present #toast { top: auto; bottom: 28px; padding: 10px 22px; font-size: 30px; }
+  body.present .layer-label { padding: 4px 9px; font-size: 15px; }   /* (the grid's tiles are a third as wide) */
+  body.present .one .layer-label { padding: 8px 16px; font-size: 30px; }
 </style>
 
 <div class="app">
@@ -220,7 +230,7 @@
     <span class="vsep" aria-hidden="true"></span>
     <div id="tools" role="toolbar" aria-label="Tools"><span id="tool-buttons" style="display:flex;gap:2px"></span></div>
     <span class="spacer"></span>
-    <button type="button" id="b-how" aria-pressed="false" title="Each step of the picture, side by side (H)">How it works</button>
+    <button type="button" id="b-how" aria-pressed="false" title="Each step of the picture, side by side (H; arrow keys: one at a time)">How it works</button>
     <button type="button" id="b-compare" aria-pressed="false" title="Filmed and painted side by side (C)">Compare</button>
     <button type="button" id="b-surprise" title="A new composition of worlds">✦<span class="lbl"> Surprise me</span></button>
     <span id="save-state" role="status"></span>

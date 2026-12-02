@@ -9,7 +9,7 @@
 // with the video paused, the mouse gesture, a held full flood with the clip playing, its sound, a phone
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
-// a crossing onto it); Select (an object of the empty scene, the people); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
+// a crossing onto it); Select (an object of the empty scene, the people); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
 // rate); phone (a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
@@ -617,8 +617,17 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.keyboard.press('c');
     await page.keyboard.press('h'); await sleep(300);
     report.extras.how = await page.evaluate(() => ({ on: window.__portal.state.layers, tiles: window.__portal.tiles().length }));
+    // Present (P): the picture alone, as tall as the window; the arrow keys (a clicker's PageDown) step How it works
+    const presented = () => page.evaluate(() => ({ on: document.body.classList.contains('present'), layer: window.__portal.state.layer,
+      h: Math.round(document.getElementById('view').getBoundingClientRect().height), panel: document.querySelector('aside').offsetWidth }));
+    await page.keyboard.press('p'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('PageDown'); await sleep(500);
+    report.extras.present = await presented();
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    report.extras.present.back = (await presented()).layer;   // (from the first layer, back to the grid... and round to the last)
     await page.keyboard.press('Escape');
     report.extras.howOff = await page.evaluate(() => !window.__portal.state.layers && window.__portal.state.split == null);
+    await page.keyboard.press('Escape'); await sleep(500);
+    report.extras.present.off = await presented();
     {
       const vb = await page.locator('#view').boundingBox();
       await page.keyboard.press('v');                // (Select: the wheel flips worlds)
@@ -655,6 +664,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
       check(Math.abs(x.compare.split - 0.35) < 1e-6 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
       check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
+      { const r = x.present; check(r.on && r.layer === 1 && r.h === 800 && r.panel === 0 && r.back === 4 && !r.off.on && r.off.h < 700 && r.off.panel > 0,
+              `present ${JSON.stringify(r)}`); }
       check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
       check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
       const w = x.sweep;

@@ -17,6 +17,7 @@ The hosted page is an editor. It opens on a filmed plaza with one world beyond a
 - **Drag** to paint a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
 - **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
 - **The Sweep** (press **W**): the line glides across the whole plaza in about 3 seconds, and each person it passes steps into its world in turn, like a stadium wave. W again (or Undo) takes it back.
+- **Present** (P) is for the projector: the picture alone, full screen and edge to edge, with large notices; in How it works the arrow keys (or a clicker's Page Down and Page Up) show one layer at a time with a large caption. P or Esc leaves it.
 - **Share** copies a link (on a phone, opens the share sheet) that opens the same scene with the same worlds: it carries each clicked thing and its world, `#scene=plaza&w=o3:van-gogh,people:pixel`, not masks painted by hand.
 - **Export** saves the video (MP4, or WebM where the browser lacks H.264), which opens with a ring on the ground from a walker's feet that lets the worlds out; a phone-shaped before/after; or the six seconds around the first crossing.
 

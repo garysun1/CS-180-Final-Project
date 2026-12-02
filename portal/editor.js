@@ -887,6 +887,16 @@ export function createEditor(app) {
     if (S.layers && S.split != null) compare();       // (one view at a time)
     $('b-how').setAttribute('aria-pressed', String(!!S.layers));
   }
+  // Present (P): the picture alone, full screen, for a projector (page.html's body.present); leaving full
+  // screen (the browser's own Esc) leaves it too. Returns whether it changed.
+  function present(on = !document.body.classList.contains('present')) {
+    if (on === document.body.classList.contains('present')) return false;
+    document.body.classList.toggle('present', on);
+    if (on) { document.documentElement.requestFullscreen?.().catch(() => {}); app.toast('Present: P or Esc to leave', 1600); }
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    return true;
+  }
+  addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) present(false); });
   function placeSplit() {
     const sp = $('split'); if (!sp) return;
     sp.hidden = S.split == null; if (sp.hidden) return;
@@ -981,7 +991,10 @@ export function createEditor(app) {
     if (mod) return;
     if (k === 'escape' && S.layers) { how(false); return; }
     if (k === 'escape' && S.split != null) { compare(); return; }
-    if (k === 'escape') { if (!closeMenus()) { toolSet('select'); if (S.region) deselect(); } return; }
+    if (k === 'escape') { if (!closeMenus() && !present(false)) { toolSet('select'); if (S.region) deselect(); } return; }
+    // How it works, one layer at a time (-1 the grid); a clicker sends PageDown and PageUp
+    const step = { arrowright: 1, pagedown: 1, arrowleft: -1, pageup: -1 }[k], n = S.layers && app.layerCount() + 1;
+    if (step && n) { S.layer = (S.layer + 1 + step + n) % n - 1; e.preventDefault(); return; }
     const t = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (t) { toolSet(t.id); return; }
     if (k === ' ') { togglePlay(); e.preventDefault(); }
@@ -991,6 +1004,8 @@ export function createEditor(app) {
     else if (k === 'c') compare();
     else if (k === 'w') sweepLine();
     else if (k === 'h') how();
+    else if (k === 'p') present();
+    else if (k === 'pagedown' && document.body.classList.contains('present')) togglePlay();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.region) deleteMask(S.region);
     else if (k >= '1' && k <= '9') { const o = app.visualOrder(); if (o[+k - 1] != null) useWorld(o[+k - 1]); }
   }
