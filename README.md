@@ -6,7 +6,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ## Demo
 
-[Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · [a 6-second clip made with the page's own Export](docs/media/crossing.mp4): the wipe from filmed to painted, then two people cross the line into Van Gogh
+[Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · [a 6-second clip made with the page's own Export](docs/media/crossing.mp4): a ring opens on the ground and the painted worlds pour out of it, then two people cross the line into Van Gogh
 
 ![The editor on the filmed plaza: Van Gogh beyond the line and the buildings in Cyberpunk. A man has just stepped across the line and wears Van Gogh's colours, and two rings spread from his feet over the painted grass; the woman on this side of the line is as filmed. A dot on the timeline marks the crossing.](docs/media/interface.jpg)
 

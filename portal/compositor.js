@@ -23,6 +23,7 @@
 // uFloodSq) opens from a press, over the rule, which it takes over as it opens (uFloodK 0 .. 1) and
 // gives back as it drains. People change by where their feet are (uPW). In Grow its front is a morph
 // band 160 px wide (uFloodBand, a fraction of the radius); in Cut a 3-px edge. Its rim is in px.
+// In Paint (the editor export's Reveal) it gates the paint instead: nothing changes outside the ring.
 //
 // Written for software renderers too (SwiftShader in tests): code costs time even where it does not
 // run, so compose() appears once (the glitch loops over it) and the ladder has four texture reads.
@@ -343,11 +344,16 @@ float floodIn(vec2 px) { return uFlood.z - length((px - uFlood.xy) * vec2(1.0, 1
 float growU(vec2 px, vec2 uv) {
   float u = ruleGrow(px, uv);
   if (uFloodOn < 0.5) return u;
+  if (uMode == 5) return u * clamp(floodIn(px) / max(uFloodBand * uFlood.z, 1e-3), 0.0, 1.0);   // the Reveal
   return max(clamp(floodIn(px) / max(uFloodBand * uFlood.z, 1e-3), 0.0, 1.0), (1.0 - uFloodK) * u);
 }
 // Cut's weight; with a flood, its 3-px edge over the rule's floor, and people by their feet (uPW)
 float cutWeight(vec2 px, float a, vec2 uv) {
   if (uFloodOn < 0.5) return modeWeight(px, a, uv);
+  if (uMode == 5) {                                       // the Reveal: the paint, inside the ring (people: uPW, gated)
+    float g = clamp(floodIn(px) / (3.0 * uS) + 0.5, 0.0, 1.0);
+    return a * texture(uPW, uv).r + (1.0 - a) * modeWeight(px, 0.0, uv) * g;
+  }
   float wf = max(clamp(floodIn(px) / (3.0 * uS) + 0.5, 0.0, 1.0), (1.0 - uFloodK) * modeWeight(px, 0.0, uv));
   return a * feetAt(uv, wf) + (1.0 - a) * wf;
 }
@@ -381,7 +387,8 @@ vec3 seamGlow(vec2 px, float a, vec2 uv, bool grow) {
   }
   if (uFloodOn > 0.5) {
     float t = floodIn(px) / (4.5 * uS);
-    g = g * (1.0 - uFloodK) + exp(-t * t) * 0.9 * (1.0 - a);   // on the floor, behind people
+    float keep = uMode == 5 ? clamp(t * 1.5 + 0.5, 0.0, 1.0) : 1.0 - uFloodK;   // (the Reveal: the paint's outline inside it)
+    g = g * keep + exp(-t * t) * 0.9 * (1.0 - a);         // on the floor, behind people
   }
   return g * vec3(0.75, 0.92, 1.0);
 }

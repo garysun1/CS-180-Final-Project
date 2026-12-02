@@ -592,7 +592,8 @@ function analysePeople() {
     const t = best || { id: ++S.trackId, w: raw, u: rawU, inside: raw > 0.5, lastBurst: 0 };
     b.id = t.id;
     t.used = true; t.seen = now;
-    const kw = fl ? 0.7 : 0.35;                  // a flood's front moves fast and one way: follow it closely
+    const kw = fl && S.mode !== 5 ? 0.7 : 0.35;  // a flood's front moves fast and one way: follow it closely
+                                                 // (Paint's one flood, the Reveal, only gates what is drawn)
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
     t.cnt = b.cnt; t.frac = b.cnt / (GW * GH); t.box = b.box; t.hw = b.hw; t.fx = b.fx; t.fy = b.fy;
     if (S.mode === 5 && t.inside && world !== -1 && t.world != null && t.world !== -1 && world !== t.world) {
@@ -781,7 +782,7 @@ function ladderOf(w) {                   // {n steps above the plate, slot}; n 0
 // the seam or the paint changes, recompute them from where people stand now (render does it once per
 // frame), or a paused frame keeps the old ones until the next analysed frame. A flood re-uploads its own.
 function refreshPW() {
-  if (!comp || !FEET.has(S.mode) || floodState(clock())) return;
+  if (!comp || !FEET.has(S.mode) || (S.mode !== 5 && floodState(clock()))) return;
   if (S.mode === 5) {                              // Paint: fresh values on the blobs; render uploads them per world
     for (const b of lastBlobs) { const r = personRule(b, null); b.w = r.w; b.u = r.u; if (r.world !== -1) b.world = r.world; }
     return;
@@ -1089,20 +1090,18 @@ function stackFrame(out, frame) {
   label('Filmed', 12 * s);
   label('Cross the Line', H + 12 * s);
 }
-// The video's first second: a glowing line sweeps across the filmed scene and leaves the worlds behind it
-// (the page's name, acted out before anyone crosses)
-const WIPE_S = 1.2;
-function wipeFrame(out, frame, t) {
-  const x = out.getContext('2d'), W = canvas.width, H = canvas.height;
-  x.drawImage(canvas, 0, 0, W, H);
-  if (t >= WIPE_S) return;
-  const f = t / WIPE_S, e = f * f * (3 - 2 * f), cx = e * (W + 80) - 40;
-  x.save(); x.beginPath(); x.rect(cx, 0, W - cx + 1, H); x.clip(); x.drawImage(frame, 0, 0, W, H); x.restore();
-  const g = x.createLinearGradient(cx - 24, 0, cx + 24, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(cx - 24, 0, 48, H);
+// The Reveal: the editor's video opens on the filmed scene, and a glowing ring opens on the ground (a
+// flood, which in Paint gates the paint) from the feet of the walker nearest the middle, the painted worlds
+// pouring out behind it. It slows as it goes (floodState), so it is past the frame's corners by about 1.4 s
+// and has covered it, Morph's band too, by REVEAL_MS; then it goes, and every frame is the plain result.
+// (Before & after has no Reveal: its top half is the filmed scene already.)
+const REVEAL_MS = 2400;
+function revealFrom() {
+  const d = (t) => Math.hypot(t.cx - 0.5, t.cy - 0.5);
+  const t = S.tracks.filter((t) => t.fx != null).sort((a, b) => d(a) - d(b))[0];
+  return t ? { x: t.fx, y: Math.min(0.999, t.fy) } : { x: 0.5, y: 0.8 };   // (nobody: a point on the ground)
 }
-async function exportClip({ start = 0, end = null, save = true, stack = false, wipe = !!editor } = {}) {
+async function exportClip({ start = 0, end = null, save = true, stack = false, reveal = !!editor && !stack } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
   if (save && S.unsaved) return saveExport(true);
   const v = S.video;
@@ -1118,19 +1117,25 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   S.exporting = true; S.exportProgress = 0;
   const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT, split: S.split };
   if (stack) S.split = null;                       // (before & after: the after half is all painted)
+  reveal = reveal && S.mode === 5;
+  let from = null;                                 // where the Reveal opens, from the first frame's people
   resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null; S.ripple = null;
   renderControls();
   let res = null, err = null;
   try {
     const file = S.clipFile || await fetchBlob(v.currentSrc);   // (the kiosk's clip has no file yet)
     const base = performance.now();
-    const out = stack || wipe ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: (stack ? 2 : 1) * canvas.height }) : canvas;
+    const out = stack ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: 2 * canvas.height }) : canvas;
     res = await exportVideo({
       canvas, out, file, start, end: stop, signal: exportJob.signal,
       step: (frame, t) => {
-        heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt);
+        heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame();
+        if (reveal) {
+          from ||= revealFrom();
+          S.flood = t * 1000 < REVEAL_MS ? { ...from, hold: t * 1000 / REVEAL_MS, held: false, by: 'reveal' } : null;
+        }
+        render(clockAt);
         if (stack) stackFrame(out, frame);           // (right after drawing: the WebGL picture is still there)
-        else if (wipe) wipeFrame(out, frame, t);
       },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
@@ -1145,6 +1150,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, w
   for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
   heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null; S.split = keep.split;
+  if (reveal) S.flood = null;                      // (stopped mid-Reveal)
   // the video resumes where it was, so do the tracks and picks
   S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
   for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
@@ -1401,8 +1407,8 @@ function render(now, over = {}) {
   holdCheck(now);
   const fl = floodState(now);
   floodShown = fl ? fl.k : 0;
-  if (fl) uploadPW(lastBlobs, (b) => { const r = personRule(b, fl); return grow ? r.u : r.w; });
-  floodSound(fl);
+  if (fl && S.mode !== 5) uploadPW(lastBlobs, (b) => { const r = personRule(b, fl); return grow ? r.u : r.w; });
+  floodSound(S.exporting ? null : fl);              // (the Reveal is silent)
   ensurePainting();
   for (const [k, m] of painting.masks) {
     if (m.empty) {                                 // nothing painted (cleared, deleted): no texture (it comes back when painted)
@@ -1500,6 +1506,11 @@ function rippleAt(now, W, H) {
 }
 function drawPainted(p, bs, grow) {
   const painted = painting.worlds(), pk = peopleKey();   // pk: the key everyone walking wears (Select)
+  // the Reveal (a flood in Paint): each person changes as its ring passes their feet (Morph: its band)
+  const fl = floodState(clock()), gate = (b, g) => {
+    if (!fl) return 1;
+    const f = floodAt(fl, b.fx, Math.min(0.999, b.fy)); return g ? f.u : f.w;
+  };
   const ws = [...new Set([...painted, ...(pk != null ? [pk] : [])])];
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
   let n = 0;
@@ -1516,17 +1527,17 @@ function drawPainted(p, bs, grow) {
   for (const k of ws) {
     const g = keyGrow(k);
     if (painted.includes(k)) {
-      uploadPW(lastBlobs, (b) => (b.world === k && pk == null ? (g ? b.u : b.w) : 0));
+      uploadPW(lastBlobs, (b) => (b.world === k && pk == null ? (g ? b.u : b.w) * gate(b, g) : 0));
       pass(k, {});
       // the editor: people who stepped into this mask take its world's colours (unless it keeps them as filmed)
       const r = regionOf(k);
       if (r && r.dress !== false && pk == null && lastBlobs.some((b) => b.world === k && b.w > 0.05)) {
-        uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) : 0));
+        uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) * gate(b) : 0));
         pass(k, { paintTex: null, match: true });
       }
     }
     if (k === pk) {                                 // the people, alone, wearing this key's world
-      uploadPW(lastBlobs, () => 1);
+      uploadPW(lastBlobs, (b) => gate(b));
       pass(k, { paintTex: null, match: true });
     }
   }
