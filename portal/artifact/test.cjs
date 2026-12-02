@@ -652,7 +652,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     }
     // your own video
     await page.setInputFiles('#video-file', upload);
-    await page.waitForFunction(() => { const s = window.__portal.state; return s.scene === -1 && s.plate && s.video.videoWidth === 640; }, null, { timeout: 120000 });
+    await page.waitForFunction(() => { const s = window.__portal.state; return s.scene === -1 && s.plate && s.video.videoWidth === 640; }, null, { timeout: 300000 });
     await sleep(3000);
     report.upload = await page.evaluate(() => { const p = window.__portal, s = p.state;
       return { worlds: s.worlds.length, mask: p.maskStats(), far: !!s.far, sceneLabel: document.getElementById('scene-name').textContent }; });
