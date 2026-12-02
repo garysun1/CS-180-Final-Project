@@ -55,7 +55,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const rows = await page.$$eval('#obj-list .row', (rs) => rs.length);
     check(rows === info.listed, `${name}: the list shows ${rows} rows`);
   }
-  // ---- Street: select, hover, behaviours
+  // ---- Street: select, hover, behaviours (from a clean slate: no opening line, nothing painted)
+  await P(() => window.__portal.editor.clearMasks());
   const pickFrame = async () => P(async () => {
     const S = window.__portal.state, v = S.video, Pr = S.objs;
     v.pause();
@@ -100,10 +101,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
                  best.box[2] - 0.25 * (best.box[2] - best.box[0]), best.box[3] - 0.25 * (best.box[3] - best.box[1])];
   const diff = () => P((b) => { window.__portal.reanalyse(2); window.__portal.renderNow(); return window.__portal.compareBox(b[0], b[2], b[1], b[3]); }, inner);
   // paint the whole frame in a world (Fill frame), then: Default changes the object; Real keeps it the camera's
-  await P(() => { const ed = window.__portal.editor; ed.useWorld(window.__portal.visualOrder()[0]); });
+  // (a world tile with nothing selected starts a mask in that world; with an object selected it would give the object that world)
+  await P(() => { const ed = window.__portal.editor; ed.deselect(); ed.useWorld(window.__portal.visualOrder()[0]); });
   await P(() => window.__portal.state && null);
   await page.keyboard.press('b');
-  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Fill frame'); b.click(); });
+  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Everything'); b.click(); });
   await page.mouse.click(...at(0.5, 0.5));
   await sleep(200);
   await page.keyboard.press('v');

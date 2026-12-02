@@ -313,7 +313,8 @@ export function createEditor(app) {
     }
     const regions = d.regions.map((r) => ({ ...r, world: byName(r.worldName) })).filter((r) => r.world >= 0)
       .map(({ worldName, ...r }) => r);
-    if (!regions.length) return false;
+    // a scene you edited and left with no masks (cleared, say) stays that way: no opening line again
+    if (!regions.length) { S.regions = []; S.region = null; return true; }
     nextId = d.next || regions.length + 1;
     S.regions = regions; S.region = null;
     syncPainting();
