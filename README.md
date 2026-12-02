@@ -12,7 +12,7 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 The hosted page is an editor. It opens on a filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you.
 
-- **Click anything** (the grass, the sky, the buildings, the people) and it becomes another world; click again (or scroll over it) for the next one. **Surprise me** makes a whole scene, and **Compare** splits the picture: filmed on one side of a handle you drag, painted on the other.
+- **Click anything** (the grass, the sky, the buildings, the people) and it becomes another world; click again (or scroll over it) for the next one. **Surprise me** makes a whole scene, and **Compare** splits the picture: filmed on one side of a handle you drag, painted on the other. **How it works** shows each step side by side, live: the filmed frame with its person mask, the empty scene, one world, the people cut out, and the result.
 - **Drag** to paint a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
 - **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
 - **Export** saves the video (MP4, or WebM where the browser lacks H.264), a phone-shaped before/after, or the six seconds around the first crossing.

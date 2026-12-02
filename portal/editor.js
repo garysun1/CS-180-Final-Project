@@ -719,6 +719,11 @@ export function createEditor(app) {
     S.split = S.split == null ? 0.5 : null;
     $('b-compare').setAttribute('aria-pressed', String(S.split != null));
   }
+  // How it works: the filmed frame, the empty scene, one world, the people and the result, side by side
+  function how(on) {
+    app.toggleLayers(on);
+    $('b-how').setAttribute('aria-pressed', String(!!S.layers));
+  }
   function placeSplit() {
     const sp = $('split'); if (!sp) return;
     sp.hidden = S.split == null; if (sp.hidden) return;
@@ -760,6 +765,7 @@ export function createEditor(app) {
     on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', exportMenu);
     on('b-compare', 'click', compare);
+    on('b-how', 'click', () => how());
     const knob = $('split') && $('split').querySelector('i');
     if (knob) {
       let drag = false;
@@ -804,6 +810,7 @@ export function createEditor(app) {
     if (mod && k === 'z') { (e.shiftKey ? redo : undo)(); e.preventDefault(); return; }
     if (mod && k === 'y') { redo(); e.preventDefault(); return; }
     if (mod) return;
+    if (k === 'escape' && S.layers) { how(false); return; }
     if (k === 'escape') { if (!closeMenus()) { toolSet('select'); if (S.region) deselect(); } return; }
     const t = TOOLS.find((x) => x.key.toLowerCase() === k);
     if (t) { toolSet(t.id); return; }
@@ -812,6 +819,7 @@ export function createEditor(app) {
     else if (e.key === ']') app.setBrush(S.brush.r * 1.2);
     else if (k === 'n') addMask();
     else if (k === 'c') compare();
+    else if (k === 'h') how();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.region) deleteMask(S.region);
     else if (k >= '1' && k <= '9') { const o = app.visualOrder(); if (o[+k - 1] != null) useWorld(o[+k - 1]); }
   }

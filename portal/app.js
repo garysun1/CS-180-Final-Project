@@ -37,6 +37,8 @@ const LAYERS = [
   { view: 5, name: 'The rule', note: 'where the other world is' },
   { view: 0, name: 'Result', note: 'one equation per pixel' },
 ];
+// (the editor has no single rule to show: its masks are in the result)
+const layersHere = () => (editor ? LAYERS.filter((l) => l.view !== 5) : LAYERS);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PORTAL_SQUASH = 0.38;              // the portal ring lies on the ground
 // Hold to flood: a press held still for HOLD_MS and 3 drawn frames (moving less than SLOP_PX) opens a
@@ -1318,9 +1320,10 @@ function tileRects() {
   const W = canvas.width, H = canvas.height, tw = W / 3, th = H / 3;
   const st = $('stage').getBoundingClientRect();
   const tall = st.height > st.width;
-  return LAYERS.map((_, k) => {
-    const col = tall ? k % 2 : k % 3, row = tall ? (k / 2) | 0 : (k / 3) | 0;
-    const x0 = tall ? W / 6 : 0, y0 = tall ? 0 : H / 6;
+  const L = layersHere(), per = tall ? 2 : 3;
+  return L.map((_, k) => {
+    const col = k % per, row = (k / per) | 0, inRow = Math.min(per, L.length - row * per);
+    const x0 = (tall ? W / 6 : 0) + (per - inRow) * tw / 2, y0 = tall ? 0 : H / 6;   // (a short last row is centred)
     return { x: Math.round(x0 + col * tw), y: Math.round(y0 + row * th), w: Math.round(tw), h: Math.round(th) };
   });
 }
@@ -1409,8 +1412,12 @@ function render(now, over = {}) {
     comp.draw({ ...p, ...(over.bg != null ? { bg: over.bg } : {}), view: over.view, flash: 0 });
   } else if (S.layers) {
     comp.clear();
-    if (S.layer >= 0) comp.draw({ ...p, view: LAYERS[S.layer].view, flash: 0 });
-    else for (const [k, r] of tileRects().entries()) comp.draw({ ...p, view: LAYERS[k].view, flash: 0, vp: [r.x, H - r.y - r.h, r.w, r.h] });
+    // (the editor's result is its masks, one pass each)
+    const tile = (view, extra = {}) => (view === 0 && S.mode === 5 ? drawPainted({ ...p, flash: 0, ...extra }, bs, grow)
+      : comp.draw({ ...p, view, flash: 0, ...extra }));
+    const L = layersHere();
+    if (S.layer >= 0) tile(L[S.layer].view);
+    else for (const [k, r] of tileRects().entries()) tile(L[k].view, { vp: [r.x, H - r.y - r.h, r.w, r.h] });
   } else if (S.mode === 5) {
     drawPainted(p, bs, grow);
   } else {
@@ -1523,11 +1530,11 @@ function placeOverlays() {
       labels.replaceChildren();
       if (S.layers) {
         const rects = tileRects();
-        const items = S.layer >= 0 ? [[S.layer, { x: 0, y: 0 }]] : LAYERS.map((_, k) => [k, rects[k]]);
+        const L = layersHere(), items = S.layer >= 0 ? [[S.layer, { x: 0, y: 0 }]] : L.map((_, k) => [k, rects[k]]);
         for (const [k, t] of items) {
           const el = document.createElement('div');
           el.className = 'layer-label';
-          el.innerHTML = `<b>${LAYERS[k].name}</b> <span>${LAYERS[k].note}</span>`;
+          el.innerHTML = `<b>${L[k].name}</b> <span>${L[k].note}</span>`;
           el.style.transform = `translate(${ox + t.x * sx + 6}px, ${oy + t.y * sx + 6}px)`;
           labels.append(el);
         }
@@ -1655,7 +1662,7 @@ let press = null;                                // {id, sx, sy (client px), x, 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());     // a long press floods; no menu
 canvas.addEventListener('pointerdown', (e) => {
   if (S.layers) {                                // tap a tile to see it full size; tap again to go back
-    if (narrowStage()) S.layer = (S.layer + 1) % LAYERS.length;
+    if (narrowStage()) S.layer = (S.layer + 1) % layersHere().length;
     else if (S.layer >= 0) S.layer = -1;
     else S.layer = tileAt(e);
     return;
@@ -1984,7 +1991,7 @@ const editor = CFG.editor ? createEditor({
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
-  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
 }) : null;
