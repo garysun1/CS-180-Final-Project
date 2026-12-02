@@ -1110,7 +1110,7 @@ function render(now, over = {}) {
     const dbg = S.debug ? ` · ${S.fps.toFixed(0)} fps · mask ${S.segMs.toFixed(0)} ms (${S.delegate}) · gain ${S.gain.toFixed(2)}` : '';
     const where = S.scenes[S.scene] ? ` · ${S.scenes[S.scene].name}` : S.source === 'clip' ? ' · recorded clip' : '';
     const view = S.layers ? ' · layers' : '';
-    const nPainted = S.mode === 5 ? painting.worlds().length : 0;
+    const nPainted = S.mode === 5 ? new Set([...painting.worlds(), ...S.picked.values()]).size : 0;   // painted or picked
     const rule = nPainted > 1 ? `paint · ${nPainted} worlds` : MODES[S.mode];
     $('hudsub').textContent = `${displayName(w)} · ${rule}${fl ? ' · flood' : ''}${where}${view}${S.progress ? ' · ' + S.progress : ''}${dbg}`;
   }
