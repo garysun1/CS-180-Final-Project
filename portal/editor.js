@@ -896,6 +896,7 @@ export function createEditor(app) {
   // screen (the browser's own Esc) leaves it too. Returns whether it changed.
   function present(on = !document.body.classList.contains('present')) {
     if (on === document.body.classList.contains('present')) return false;
+    if (on && busy()) return false;                   // (it would hide the export's progress and Stop)
     document.body.classList.toggle('present', on);
     if (on) { document.documentElement.requestFullscreen?.().catch(() => {}); app.toast('Present: P or Esc to leave', 1600); }
     else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

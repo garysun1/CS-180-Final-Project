@@ -1641,7 +1641,7 @@ function placeBrush() {
 
 // Select's highlight: the object under the pointer, tinted and outlined, with its name. With a mouse, resting
 // on an object peeks instead: it shows in the world a click gives it, with the people cut out on top of it.
-let hoverEl = null, hoverTag = null, hoverKey = '', hoverWhat = '', hoverSince = 0, hoverBlobs = null, peekCut = null;
+let hoverEl = null, hoverTag = null, hoverKey = '', hoverWhat = '', hoverSince = 0, hoverBlobs = null, peekCut = null, peekImg = null;
 const MOUSE = matchMedia('(hover: hover)');            // (phones have no hover, so no peek)
 const outlines = new Map();                  // object id -> its tinted, outlined canvas
 function outlineOf(id, inner = 60) {                // inner: the inside's tint (0: the edge alone, for the peek)
@@ -1689,8 +1689,11 @@ function placeHover() {
       x.globalCompositeOperation = 'destination-in'; x.drawImage(objectRegion(h.id).white, 0, 0, W, H);
       x.globalCompositeOperation = 'source-over'; x.drawImage(outlineOf(h.id, 0), 0, 0, W, H);   // (the world's own colours inside)
       if (m) {                                        // the people stay real: the person mask cuts them out
-        if (!peekCut || peekCut.width !== m.w || peekCut.height !== m.h) { peekCut = document.createElement('canvas'); peekCut.width = m.w; peekCut.height = m.h; }
-        const cx = peekCut.getContext('2d'), img = cx.createImageData(m.w, m.h);
+        if (!peekCut || peekCut.width !== m.w || peekCut.height !== m.h) {
+          peekCut = document.createElement('canvas'); peekCut.width = m.w; peekCut.height = m.h;
+          peekImg = peekCut.getContext('2d').createImageData(m.w, m.h);   // (kept: the peek redraws per analysed frame)
+        }
+        const cx = peekCut.getContext('2d'), img = peekImg;
         for (let i = 0; i < m.u8.length; i++) img.data[4 * i + 3] = Math.min(255, 2 * m.u8[i]);   // (a soft edge: cut generously)
         cx.putImageData(img, 0, 0);
         x.globalCompositeOperation = 'destination-out'; x.drawImage(peekCut, 0, 0, W, H);
