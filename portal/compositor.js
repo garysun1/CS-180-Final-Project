@@ -516,7 +516,7 @@ vec3 compose(vec2 uv) {
   c = 1.0 - (1.0 - c) * (1.0 - seamGlow(px, a, uv, grow));
   if (uRipple.w > 0.0) {                                  // two rings spread from the crosser's feet, flat on the floor
     float t = (uRipple.z - length((px - uRipple.xy) * vec2(1.0, 1.0 / 0.38))) / (2.5 * uS), t2 = t - 9.0;
-    c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.96, 0.88) * (exp(-t * t) + 0.5 * exp(-t2 * t2)) * uRipple.w * (1.0 - a));
+    c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.96, 0.88) * (exp(-t * t) + 0.5 * exp(-t2 * t2)) * uRipple.w * (1.0 - a) * w);   // (only on this world)
   }
   if (box && a < 0.5) {                                   // ink outline; misregistered edges right after a switch
     if (edgeAt(uv) > 0.5) c = vec3(0.07, 0.06, 0.08);
