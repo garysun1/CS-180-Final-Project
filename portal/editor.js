@@ -165,7 +165,8 @@ export function createEditor(app) {
     app.setWorld(world, true);
     return r;
   }
-  function setMaskWorld(id, w) { const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; edit(() => { r.world = w; }); app.setWorld(w, true); }
+  const busy = () => { if (S.exporting) app.toast('Exporting: Stop it first to change the picture', 2000); return !!S.exporting; };
+  function setMaskWorld(id, w) { if (busy()) return; const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; edit(() => { r.world = w; }); app.setWorld(w, true); }
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; changed(false); }
   function deleteMask(id) {
@@ -349,7 +350,7 @@ export function createEditor(app) {
     made = null; redos.length = 0; scheduleSave();
   }
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
-  function useWorld(i) { if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
+  function useWorld(i) { if (busy()) return; if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
   function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
 
   // ---------------------------------------------------------------- tools
@@ -585,14 +586,17 @@ export function createEditor(app) {
   let stripFor = '';
   function renderStrip() {
     const box = $('strip-tiles'); if (!box || !phone.matches) return;
-    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${r ? `${r.id}:${r.world}:${r.name}` : ''}`;
+    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${r ? `${r.id}:${r.world}:${r.name}` : ''}`;
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
     label.textContent = r ? `${r.name}: pick a world` : 'Tap something in the picture first';
     label.classList.toggle('idle', !r);
-    const [grid] = gallery(r ? r.world : -1, (i) => { const q = region(); if (q) setMaskWorld(q.id, i); });
-    for (const b of grid.children) b.disabled = !r;
+    const [grid] = gallery(r ? r.world : -1, (i) => {
+      const q = region(); if (!q || S.exporting) return;
+      setMaskWorld(q.id, i); app.toast(`${q.name} → ${app.displayName(i)}`, 1500);
+    });
+    for (const b of grid.children) b.disabled = !r || !!S.exporting;   // (nothing changes while exporting)
     box.replaceChildren(grid);
     const on = grid.querySelector('[aria-pressed=true]');   // (its world in view)
     if (on && (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)) {

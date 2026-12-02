@@ -780,7 +780,7 @@ function ladderOf(w) {                   // {n steps above the plate, slot}; n 0
 }
 // The per-person weights (uPW) hold each person's value under the current rule and seam. When the rule,
 // the seam or the paint changes, recompute them from where people stand now (render does it once per
-// frame), or a paused frame keeps the old ones until the next analysed frame. A flood re-uploads its own.
+// frame), or a paused frame keeps the old ones until the next analysed frame. A flood outside Paint re-uploads its own.
 function refreshPW() {
   if (!comp || !FEET.has(S.mode) || (S.mode !== 5 && floodState(clock()))) return;
   if (S.mode === 5) {                              // Paint: fresh values on the blobs; render uploads them per world
@@ -1117,7 +1117,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   S.exporting = true; S.exportProgress = 0;
   const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT, split: S.split };
   if (stack) S.split = null;                       // (before & after: the after half is all painted)
-  reveal = reveal && S.mode === 5;
+  reveal = reveal && S.mode === 5 && (painting.worlds().length > 0 || peopleKey() != null);   // (nothing painted: nothing to reveal)
   let from = null;                                 // where the Reveal opens, from the first frame's people
   resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null; S.ripple = null;
   renderControls();
@@ -1532,7 +1532,7 @@ function drawPainted(p, bs, grow) {
       // the editor: people who stepped into this mask take its world's colours (unless it keeps them as filmed)
       const r = regionOf(k);
       if (r && r.dress !== false && pk == null && lastBlobs.some((b) => b.world === k && b.w > 0.05)) {
-        uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) * gate(b) : 0));
+        uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) * gate(b, g) : 0));   // (the same edge as the world behind them)
         pass(k, { paintTex: null, match: true });
       }
     }
