@@ -609,7 +609,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     });
     await page.keyboard.press('c'); await sleep(1500);   // (the handle sweeps in from the right to 0.35)
     report.extras.compare = await page.evaluate(() => { const p = window.__portal; p.holdFrame(); p.renderNow();
-      return { split: p.state.split, filmed: p.compare(0.02, 0.32), painted: p.compare(0.55, 0.98) }; });
+      const out = { split: p.state.split, filmed: p.compare(0.02, 0.32), painted: p.compare(0.55, 0.98) };
+      p.holdFrame(false); return out; });            // (let go: a held frame would starve the upload's capture)
     await page.keyboard.press('c');
     await page.keyboard.press('h'); await sleep(300);
     report.extras.how = await page.evaluate(() => ({ on: window.__portal.state.layers, tiles: window.__portal.tiles().length }));
@@ -627,6 +628,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const grass = Object.entries(p.objects().names).find(([, n]) => n === 'grass')[0];
       location.hash = `#scene=${s.scenes[s.scene].id}&w=o${grass}:pixel,line:van-gogh`;
       await p.loadScene(s.scene);
+      s.video.play().catch(() => {});
       return { masks: s.regions.map((r) => `${r.name}:${p.displayName(r.world)}`), hash: location.hash };
     });
     {
