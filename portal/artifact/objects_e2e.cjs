@@ -36,6 +36,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const [scene, name] of [[0, 'plaza'], [1, 'crowd'], [2, 'street']]) {
     if (scene) await P((i) => window.__portal.loadScene(i), scene);
     else await page.waitForFunction(() => window.__portal && window.__portal.state.scene === 0, null, { timeout: 120000 });
+    // while the detector names them, the list waits (no "Object N" rows that then get renamed)
+    const naming = await page.waitForFunction((sc) => { const S = window.__portal.state; return S.scene === sc && S.objs && S.objPrep && S.objPrep.step === 'names'; }, scene, { timeout: 240000 })
+      .then(() => P(() => ({ rows: document.querySelectorAll('#obj-list .row').length, text: document.getElementById('obj-list').textContent })), () => null);
+    if (naming) check(naming.rows === 0 && /^Naming objects/.test(naming.text), `${name}: the list waits while objects are named (${naming.text})`);
     const secs = await waitObjects(scene);
     const info = await P(() => {
       const S = window.__portal.state;

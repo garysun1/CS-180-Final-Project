@@ -259,7 +259,7 @@ export function createEditor(app) {
   }
   // Select: a click on the picture selects the mask showing there (the strongest one under the pointer)
   function pick(x, y) {
-    const o = app.objectAt(x, y);                 // an object is in front of the mask it stands in
+    const o = objectAt(x, y);                     // an object is in front of the mask it stands in
     if (o) { if (o.id !== S.object) selectObject(o.id); return; }
     const { world: k } = painting.top(x, y);
     if (k !== -1 && app.regionOf(k)) { if (k !== S.region) selectMask(k); }
@@ -269,7 +269,7 @@ export function createEditor(app) {
   // Select: the mask under the pointer (or under a hovered row in the list) is outlined on the picture
   let hovered = null;
   function hover(x, y) {
-    const o = app.objectAt(x, y);
+    const o = objectAt(x, y);
     setHoverObj(o ? o.id : null);
     if (o) { setHover(null); return; }
     const { world: k } = painting.top(x, y);
@@ -577,6 +577,9 @@ export function createEditor(app) {
   const objSig = (P) => `${P.objects.length}:${P.objects.slice(0, 8).map((o) => `${o.id}@${o.first.toFixed(2)}`).join(',')}`;
   const objOf = (id) => (S.objs && S.objs.byId.get(id)) || null;
   const objName = (o) => (S.objSet.get(o.id) || {}).name || o.name;
+  // the objects as shown: once the pass has named them all (the preview uses them as soon as they are tracked)
+  const shownObjs = () => (S.objs && !S.objPrep ? S.objs : null);
+  const objectAt = (x, y) => (shownObjs() ? app.objectAt(x, y) : null);
   function objectsChanged() { renderObjects(); }
   // the pass is done: settings saved for these same objects come back
   function objectsReady() {
@@ -638,12 +641,13 @@ export function createEditor(app) {
   }
   function renderObjects() {
     const box = $('obj-list'); if (!box) return;
-    const count = $('obj-count'), P = S.objs, prep = S.objPrep;
+    const count = $('obj-count'), P = shownObjs(), prep = S.objPrep;
     if (count) count.textContent = P ? String(P.objects.length) : '';
     const note = (text) => el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: text })]);
     if (!P) {
       box.replaceChildren(note(prep && prep.error ? 'Couldn’t find objects.'
         : prep && prep.step === 'scene' ? `Finding the empty scene… ${Math.round(100 * prep.f)}%`
+        : prep && prep.step === 'names' ? `Naming objects… ${Math.round(100 * prep.f)}%`
         : prep ? `Finding objects… ${Math.round(100 * prep.f)}%` : ''));
       return;
     }
@@ -688,7 +692,7 @@ export function createEditor(app) {
     return chips.get(kind);
   }
   function objOutline() {
-    const cv = app.canvas, stage = cv.parentElement, P = S.objs, m = S.mask;
+    const cv = app.canvas, stage = cv.parentElement, P = shownObjs(), m = S.mask;
     if (!objEdge) { objEdge = el('canvas', { className: 'overlay' }); objEdge.style.zIndex = 1; stage.append(objEdge); }
     const i = P && S.video ? P.frameAt(app.frameTime()) : -1;
     const want = tool === 'select' && P && m && i >= 0 && !S.exporting ? [[S.object, 'on'], [hoverObj !== S.object ? hoverObj : null, 'hot']] : [];
