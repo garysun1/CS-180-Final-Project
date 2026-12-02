@@ -236,7 +236,8 @@ export class Painting {
     this.strokes.forEach((s, i) => {
       if (s.drop != null) return;
       const k = s.clear != null && s.clear !== true ? s.clear : s.world;
-      if (!(dropAt.get(k) > i)) this._apply(s);
+      const own = !s.erase && !(s.shape && s.shape.erase);   // (erasing acts on every key: it stays, whoever made it)
+      if (!(own && dropAt.get(k) > i)) this._apply(s);
     });
     for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();
   }

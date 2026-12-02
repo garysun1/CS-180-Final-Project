@@ -312,9 +312,9 @@ export function createEditor(app) {
     changed(false);
   }
   // a stroke is about to start: it needs a mask to paint into
-  function ensureRegion() {
+  function ensureRegion(name = 'Brush') {
     if (region()) return;
-    const before = snapshot(); newRegion(); syncPainting();
+    const before = snapshot(); newRegion().name = name; syncPainting();
     hist.push({ kind: 'masks', before, after: snapshot(), strokes: 0 });
   }
   // (tests) select the first mask in world i, or start one, without changing the tool
@@ -417,10 +417,9 @@ export function createEditor(app) {
     if (shape === 'object') { app.selectObject(...d.b); return; }
     const sh = shapeOf(d);
     if (!sh) { app.toast('Drag farther', 1500); return; }
-    const r = region(), fresh = !r || r.fresh;
+    const r = region(), nm = SHAPES.find((x) => x.id === shape).name;   // a mask this shape starts is named after it
+    if (!r) ensureRegion(nm); else if (r.fresh && r.name === 'Brush') r.name = nm;
     app.paintShape(sh);
-    const now = region();                            // a mask this shape started is named after it
-    if (fresh && now && now.name === 'Brush') now.name = SHAPES.find((x) => x.id === shape).name;
   }
   // the shape being drawn, over the picture: the world's side tinted, its edge dashed
   let ghost = null;
