@@ -81,7 +81,7 @@ painting.objects = (id) => objectRegion(id);
 // A paint key is a world index (the kiosk: one mask per world) or, in the editor, a region's id: a mask
 // with its own world and seam (Cut or Morph).
 function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
-function keyWorld(k) { const r = regionOf(k); return r ? r.world : k; }
+function keyWorld(k) { const r = regionOf(k); return r ? r.world : typeof k === 'number' ? k : -1; }   // (a mask since deleted: -1)
 function keyGrow(k) { const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
 function paintKey() { return CFG.editor ? S.region : S.world; }
 // the key everyone walking wears (Select): the kiosk's world for them, or the editor's mask marked people
@@ -638,7 +638,7 @@ function startBurst(t, ms, seed, fixed = false) {
   const sched = [];
   for (let k = 0; k < ms;) { sched.push(k); k += big ? 334 : k < ms * 0.5 ? 133 : k < ms * 0.83 ? 67 : 33; }
   const key = S.mode === 5 && t.world != null && t.world !== -1 ? t.world : null;   // Paint: the mask they stepped into
-  const into = key != null ? keyWorld(key) : S.world;
+  const into = key != null && keyWorld(key) >= 0 ? keyWorld(key) : S.world;
   const here = S.worlds[into].kind;
   const kinds = [...new Set([here, 1, 2, 3, 4, 5, 6, 7, 8])];
   let rs = (seed >>> 0) || 1;

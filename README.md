@@ -62,11 +62,12 @@ python -m crossover.portal_server          # open http://localhost:8000
 bash scripts/fetch_sample.sh && bash scripts/fetch_clips.sh && bash scripts/fetch_depth_model.sh
 bash portal/fetch_vendor.sh               # the in-browser segmenter and the video encoder for Export
 python -m crossover.prepare data/sample/vtest.avi --name vtest          # empty scene + depth -> out/clips/vtest/
-python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest   # its objects, for Select
+python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest   # its objects, for the Object shape
 python -m crossover.generate --clean out/clips/vtest/clean_bg.png --depth out/clips/vtest/depth_disparity.npy \
     --styles ukiyoe,lego --strengths 0.5,0.7 --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
 # the same three steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
 python scripts/build_portal_artifact.py site --harness && python -m http.server -d site 8000   # open /harness.html
+bash scripts/build_site.sh --refresh-assets site   # copy the scenes into portal/hosted/ (committed; Vercel serves them)
 ```
 
 **Tests.** The browser test runs against the rebuilt demo served as above:
@@ -79,11 +80,12 @@ node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fa
 ## Layout
 
 ```
-portal/        the interface (browser, WebGL)
+portal/        the interface (browser, WebGL): app.js the engine, editor.js the hosted editor
   artifact/    the hosted page and its browser test
+  hosted/      the recorded scenes the hosted page plays (from build_portal_artifact.py)
   index.html   the live-camera kiosk
 crossover/     Python: empty scene, depth, worlds, colour fields, the kiosk's server
-scripts/       fetch clips and models; build the hosted page
+scripts/       fetch clips and models; build the hosted page (build_site.sh: the Vercel site)
 tests/         unit tests
 docs/          how it works, the pitch, state of the art, roadmap, the course proposal
 ```

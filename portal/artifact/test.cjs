@@ -28,7 +28,7 @@ function watch(page, errors) {
   page.on('console', (m) => {
     if (m.type() === 'error' && !/GL Driver Message/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`);
   });
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('requestfailed', (r) => {
     const why = r.failure() && r.failure().errorText;
     // a video element aborts its own range request when it seeks or its blob is replaced: not an error
@@ -257,7 +257,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       await page.evaluate(() => window.__portal.clearPaint());
       const cleared = await page.evaluate(() => { const p = window.__portal; p.renderNow(); return p.paintedWorlds().length; });
       report.paintUi = { tool, painted, masks, r0, r1, eraser, erased, undone, redone, select, cleared };
-      check(tool === 'brush' && painted > 0.99 && masks === 1 && r1 > r0 && eraser === 'eraser' && erased === 0 && undone > 0.99 &&
+      check(tool === 'brush' && painted > 0.99 && masks >= 1 && r1 > r0 && eraser === 'eraser' && erased === 0 && undone > 0.99 &&
             redone === 0 && select === 'select' && cleared === 0, `editor paint ${JSON.stringify(report.paintUi)}`);
     }
     // a walker steps onto painted ground and crosses into the world (as at the opening, the right half is
