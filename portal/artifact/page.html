@@ -1,211 +1,233 @@
-<title>Cross the Line Portal</title>
+<title>Cross the Line</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
-  /* Layout: one screen. The live picture fills the top; a control strip and a one-line note sit below.
-     A single dark look on purpose: it is a screen in a dark booth. */
+  /* The editor (editor.js): a fixed workspace. Top bar; tools on the left; the picture; the panel on the
+     right (tool, mask, masks); the timeline below. Graphite: dark greys so the picture's colours read
+     true, one blue for what is selected or primary. */
   :root {
-    --bg: #080a0e; --panel: #10141b; --rule: #232b37; --ink: #e9edf2; --ink-2: #9ba7b5;
-    --seam: #bfe9ff; --gen: #e3b874; --live: #ff6b6b;
-    --display: "Space Grotesk", "Avenir Next", system-ui, sans-serif;
+    --app: #2b2b2b; --panel: #353535; --title: #2e2e2e; --line: #1e1e1e; --edge: #454545;
+    --ink: #e4e4e4; --ink-2: #a9a9a9; --field: #262626; --sel: #4a4a4a; --accent: #4a9eff; --accent-ink: #06121f;
+    --canvas: #232323;
     --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     color-scheme: dark;
   }
-  html { height: 100%; box-sizing: border-box; background: var(--bg); }
+  html { height: 100%; box-sizing: border-box; background: var(--app); }
   *, *::before, *::after { box-sizing: inherit; }
-  body {
-    height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink);
-    font: 14px/1.45 var(--ui);
-    display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 10px;
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-    padding-block: 12px;
-  }
-  #stage { position: relative; min-height: 0; min-width: 0; display: grid; place-items: center; overflow: hidden;
-    border-radius: 6px; background: #000; }
-  canvas { display: block; cursor: crosshair; touch-action: none; }
-  /* press and hold floods: no callout, magnifier or selection on a long press */
-  #view { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-  .hud { position: absolute; left: 14px; top: 10px; pointer-events: none; text-shadow: 0 1px 8px #000;
-    font: 700 15px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; }
-  .hud small { display: block; margin-top: 3px; font: 400 12px/1.3 var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-  #notice { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: var(--ink-2); text-shadow: 0 1px 6px #000; pointer-events: none; }
-  #notice b { color: var(--live); font-weight: 600; }
-  #toast { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: calc(100% - 24px);
-    padding: 7px 13px; background: rgba(9, 12, 17, .86); border: 1px solid var(--rule); border-radius: 8px;
-    font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; text-align: center; }
+  body { height: 100%; margin: 0; overflow: hidden; background: var(--app); color: var(--ink); font: 12px/1.4 var(--ui); }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, select:focus-visible, input:focus-visible, [role=option]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button:disabled { opacity: .4; cursor: default; }
+
+  .app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: 44px minmax(0, 1fr) 68px; }
+
+  /* top bar */
+  header { position: relative; z-index: 5; grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 4px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  .vsep { width: 1px; height: 20px; background: var(--edge); margin: 0 4px; }
+  #scene-btn { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border: 1px solid transparent;
+    border-radius: 3px; background: none; }
+  #scene-btn:hover { background: var(--sel); }
+  #scene-meta { color: var(--ink-2); }
+  .spacer { flex: 1; }
+  #save-state { color: var(--ink-2); margin-right: 4px; }
+  .ib { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
+  .ib:hover:not(:disabled) { background: var(--sel); }
+  #b-export { height: 30px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  #b-export[aria-pressed=true] { background: #ffb347; }
+
+  /* tools: icons after the scene picker (names on hover); their settings are in the panel on the right */
+  #tools { display: flex; align-items: center; gap: 2px; }
+  .tool { position: relative; width: 34px; height: 30px; display: grid; place-items: center; border: 1px solid transparent;
+    border-radius: 3px; background: none; }
+  .tool:hover { background: var(--sel); }
+  .tool[aria-pressed=true] { background: var(--sel); border-color: var(--accent); color: #fff; }
+  [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px);
+    transform: translateX(-50%); z-index: 20; padding: 3px 8px; background: #151515; border: 1px solid var(--edge); border-radius: 3px;
+    color: var(--ink); font-size: 12px; font-weight: 400; white-space: nowrap; pointer-events: none; }
+
+  /* the picture */
+  #stage { grid-column: 1; grid-row: 2; position: relative; min-width: 0; min-height: 0; display: grid; place-items: center;
+    overflow: hidden; background: var(--canvas); margin: 0; padding: 20px; }
+  #stage canvas { display: block; cursor: crosshair; touch-action: none; box-shadow: 0 0 0 1px var(--line), 0 6px 24px rgba(0, 0, 0, .35);
+    -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px);
+    padding: 6px 12px; background: rgba(20, 20, 20, .9); border: 1px solid var(--edge); border-radius: 3px;
+    font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; }
   #toast.on { opacity: 1; }
   #count { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; text-align: center;
-    font: 700 min(16vw, 120px)/1 var(--display); text-shadow: 0 4px 40px #000; }
-  #count small { display: block; font: 500 16px/1.3 var(--ui); color: var(--ink); }
-  /* drawn over the canvas by app.js (positions from the canvas rect); none of it takes pointer events */
-  .overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
-  #handle { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid var(--seam);
-    background: rgba(8, 12, 18, .35); box-shadow: 0 0 12px rgba(150, 215, 255, .55); }
-  #handle::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--seam); opacity: 0;
-    animation: ping 1.8s ease-out infinite; }
-  #handle.small { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
-  #handle.small::after { animation: none; }
-  @keyframes ping { from { opacity: .8; transform: scale(.6); } to { opacity: 0; transform: scale(1.35); } }
-  .tag { font: 600 11px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
-    padding: 5px 8px; border-radius: 4px; background: rgba(8, 10, 14, .72); color: var(--ink); }
-  #tag-world { color: var(--gen); }
-  #layer-labels { inset: 0; }
-  .layer-label { position: absolute; left: 0; top: 0; padding: 4px 7px; border-radius: 4px; background: rgba(8, 10, 14, .74);
-    font: 600 12px/1.2 var(--ui); color: var(--ink); white-space: nowrap; }
-  .layer-label span { font-weight: 400; color: var(--ink-2); }
-  #sdcard { display: flex; gap: 10px; align-items: center; padding: 0 8px; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
-  #sdcard img { height: 64px; width: auto; border-radius: 3px; border: 1px solid var(--rule); }
-  #sdcard p { margin: 0; max-width: 70ch; }
+    font: 600 14px var(--ui); text-shadow: 0 2px 12px #000; }
+  #count small { font-size: 14px; }
 
-  #controls { display: grid; gap: 8px; min-width: 0; }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
-  button, select { font: 500 13px/1 var(--ui); color: var(--ink); background: var(--panel); border: 1px solid var(--rule);
-    border-radius: 999px; padding: 8px 13px; cursor: pointer; }
-  select { border-radius: 8px; padding: 7px 10px; }
-  button:hover, select:hover { border-color: #3a4656; }
-  button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--seam); outline-offset: 2px; }
-  button[aria-pressed="true"] { background: var(--seam); border-color: var(--seam); color: #071018; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; overflow: hidden; }
-  .seg button { border: 0; border-radius: 0; background: var(--panel); }
-  .seg button + button { border-left: 1px solid var(--rule); }
-  .seg button[aria-pressed="true"] { background: var(--seam); }
-  .label { font: 600 11px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
-  #b-glitch { border-color: #5a3d6e; }
-  .spacer { flex: 1 1 0; }
-  #worlds { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; min-width: 0; }
-  #worlds .chip { flex: none; }
-  #worlds .group { flex: none; margin: 0 2px 0 8px; font: 600 11px/1 var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
-  #worlds .group:first-child { margin-left: 0; }
-  #worlds .chip.generated, #worlds .chip.yours { border-color: #5b4a2c; }
-  #worlds .chip.generated[aria-pressed="true"], #worlds .chip.yours[aria-pressed="true"] { background: var(--gen); border-color: var(--gen); color: #1a1206; }
-  .chip .key { display: none; margin-right: 6px; font: 600 10px/1 var(--mono); opacity: .6; }
-  @media (pointer: fine) { .chip .key { display: inline; } }
-  #worlds .chip.painted::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px;
-    border-radius: 50%; background: currentColor; vertical-align: 1px; }   /* this world has paint */
-  #b-layers[aria-pressed="true"] { background: var(--gen); border-color: var(--gen); color: #1a1206; }
+  /* the panel */
+  aside { grid-column: 2; grid-row: 2 / 4; display: flex; flex-direction: column; min-height: 0; background: var(--panel);
+    border-left: 1px solid var(--line); }
+  .ph { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px;
+    background: var(--title); border-block: 1px solid var(--line); font-weight: 600; }
+  .ph:first-child { border-top: 0; }
+  .ph small { font-weight: 400; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ph button { border: 0; background: none; color: var(--accent); padding: 2px 4px; font-weight: 500; }
+  .pb { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .f { display: grid; grid-template-columns: 72px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
+  .f label { color: var(--ink-2); }
+  .f > :nth-child(2):last-child { grid-column: 2 / 4; }
+  .num { height: 22px; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; padding: 0 6px; border: 1px solid var(--edge);
+    border-radius: 2px; background: var(--field); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); }
+  .dd { width: 100%; height: 26px; padding: 0 6px; border: 1px solid var(--edge); border-radius: 2px; background: var(--field); }
+  .seg { display: flex; border: 1px solid var(--edge); border-radius: 2px; overflow: hidden; }
+  .seg button { flex: 1; height: 24px; border: 0; background: var(--field); }
+  .seg button + button { border-left: 1px solid var(--edge); }
+  .seg button[aria-pressed=true] { background: var(--sel); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
+  .hint { margin: 0; color: var(--ink-2); }
+  #mask-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #mask-list .hint { padding: 6px 10px; }
+  .row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; cursor: default; }
+  .row:hover { background: #3c3c3c; }
+  .row.on { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
+  .row.hot:not(.on) { background: #3c3c3c; }
+  .f.wide { grid-template-columns: 72px minmax(0, 1fr); }
+  .shapes { display: flex; gap: 2px; }
+  .shapes .tool { width: 30px; }
+  .row > svg { color: var(--ink-2); }
+  .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
+  .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
+  #masks-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view[hidden] { display: none; }
+  .drop { background: #262626; border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); }
+  #mask-list .empty { padding: 12px 10px; }
+  #mask-list .empty .hint { padding: 0; }
+  .row.off .t, .row.off .n, .row.off .s { opacity: .45; }
+  .row .t { width: 40px; height: 30px; background: var(--field); border: 1px solid var(--edge); }
+  .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .s { display: flex; align-items: center; gap: 5px; color: var(--ink-2); white-space: nowrap; }
+  .eye { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 2px; background: none; color: var(--ink-2); }
+  .eye:hover { color: var(--ink); }
+  .rename { width: 100%; height: 22px; padding: 0 4px; border: 1px solid var(--accent); border-radius: 2px; background: var(--field); }
+  .dot { width: 11px; height: 11px; flex: none; border: 1px solid rgba(0, 0, 0, .5); }
 
-  footer { font-size: 12px; color: var(--ink-2); max-width: 110ch; }
-  footer code { font: 12px var(--mono); color: var(--ink); }
-  a { color: var(--seam); }
+  /* the world gallery: the default view, and the selected mask's world picker */
+  #worlds-view { flex: none; max-height: 62%; display: flex; flex-direction: column; min-height: 0; }
+  #world-grid { overflow: auto; padding: 10px 0; }
+  .gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 10px; }
+  .pb .gal { padding: 0; }
 
-  #help { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(4, 6, 9, .86);
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
-  #help .card { max-width: 620px; max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--rule);
-    border-radius: 10px; padding: 20px 22px; }
-  #help h2 { margin: 0 0 4px; font: 700 22px/1.2 var(--display); text-wrap: balance; }
-  #help p { margin: 0 0 12px; color: var(--ink-2); max-width: 65ch; }
-  .keys { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0 0 14px; color: var(--ink-2); }
-  .keys dt { margin: 0; color: var(--ink); white-space: nowrap; }
-  .keys dd { margin: 0; }
-  kbd { font: 600 12px var(--mono); color: var(--ink); background: #1b212b; border: 1px solid #2b3442; border-radius: 5px; padding: 1px 6px; }
-  @media (max-width: 560px) {
-    body { gap: 8px; padding-block: 8px; }
-    button, select { padding: 8px 11px; }
-    .spacer, #b-full, #b-help { display: none; }
-    footer { font-size: 11px; }
+  .sw { position: relative; aspect-ratio: 4 / 3; padding: 0; overflow: hidden; border: 1px solid var(--edge); border-radius: 3px;
+    background: var(--field); color: var(--ink); font-size: 12px; }
+  .sw:hover { border-color: var(--ink-2); }
+  .sw canvas { display: block; width: 100%; height: 100%; }
+  .sw span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 5px; text-align: left; font-size: 11px; color: #fff;
+    background: linear-gradient(transparent, rgba(0, 0, 0, .75)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sw.txt { display: grid; place-items: center; }
+  .sw.txt span { position: static; background: none; color: var(--ink); text-align: center; font-size: 12px; }
+  .sw.add { border-style: dashed; color: var(--ink-2); }
+  .sw .tag { position: absolute; left: 5px; top: 4px; font: 500 9px var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+  .sw[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* timeline */
+  #timeline { grid-column: 1; grid-row: 3; display: flex; flex-direction: column; min-width: 0; background: var(--panel);
+    border-top: 1px solid var(--line); }
+  #timeline .ph { justify-content: flex-start; border-top: 0; }
+  #timeline .ph .ib { width: 22px; height: 22px; color: var(--ink); }
+  #time { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 400; }
+  #b-loop { width: auto; margin-right: 6px; padding: 0 8px; color: var(--ink-2); font-weight: 400; }
+  #b-loop[aria-pressed=true] { color: var(--accent); }
+  .tl { position: relative; flex: 1; display: grid; grid-template-rows: 18px minmax(0, 1fr); }
+  #ruler { grid-row: 1; position: relative; margin: 0 14px; color: var(--ink-2); font-size: 10px; font-variant-numeric: tabular-nums; }
+  #ruler span { position: absolute; top: 3px; transform: translateX(-50%); }
+  #ruler span:first-child { transform: none; }
+  #track { grid-row: 2; position: relative; border-top: 1px solid var(--line); cursor: ew-resize; padding: 0 14px; }
+  #playhead-box { position: absolute; inset: 0 14px; }
+  #playhead { position: absolute; top: -19px; bottom: 0; width: 0; border-left: 1px solid #ff5a5f; pointer-events: none; }
+  #playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top-color: #ff5a5f; }
+
+  /* menus */
+  .menu { position: fixed; z-index: 10; min-width: 180px; padding: 4px; background: #3a3a3a; border: 1px solid var(--line);
+    border-radius: 3px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); display: flex; flex-direction: column; }
+  .menu button { text-align: left; padding: 6px 10px; border: 0; border-radius: 2px; background: none; }
+  .menu button:hover, .menu button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+  .menu button[aria-checked=true]::after { content: "✓"; float: right; }
+  .menu hr { width: 100%; border: 0; border-top: 1px solid var(--edge); margin: 4px 0; }
+
+  /* too small for the workspace */
+  #small { display: none; }
+  @media (max-width: 900px), (max-height: 520px) {
+    .app { display: none; }
+    #small { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }
+    #small p { max-width: 36ch; color: var(--ink-2); font-size: 14px; }
+    #small b { color: var(--ink); display: block; font-size: 16px; margin-bottom: 6px; }
   }
-  @media (prefers-reduced-motion: reduce) { #toast { transition: none; } }
-  [hidden] { display: none !important; }
 </style>
 
-<div id="stage">
-  <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into another world"></canvas>
-  <div class="hud">Cross the Line<small id="hudsub">Loading the plaza…</small></div>
-  <div id="notice"><b>●</b> Recorded clip · runs entirely in your browser</div>
-  <div id="handle" class="overlay" hidden></div>
-  <div id="tag-real" class="overlay tag" hidden>Filmed</div>
-  <div id="tag-world" class="overlay tag" hidden>World</div>
-  <div id="layer-labels" class="overlay" hidden></div>
-  <div id="sdcard" class="overlay" hidden>
-    <img class="sd-depth" alt="Depth map of the empty scene, as given to Stable Diffusion">
-    <img class="sd-canny" alt="Edge map of the empty scene, as given to Stable Diffusion">
-    <p class="sd-text"></p>
-  </div>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <div id="count" hidden></div>
-</div>
-
-<div id="controls">
-  <div class="row">
-    <label class="label" for="scene">Scene</label>
-    <select id="scene"><option>Plaza</option></select>
-    <div class="seg" role="group" aria-label="Rule">
-      <button type="button" data-mode="0" aria-pressed="true">Line</button>
-      <button type="button" data-mode="5" aria-pressed="false" title="Paint where the world shows (P)">Paint</button>
-      <button type="button" data-mode="1" aria-pressed="false">Portal</button>
-      <button type="button" data-mode="2" aria-pressed="false">Lens</button>
-      <button type="button" data-mode="4" aria-pressed="false">Depth</button>
-      <button type="button" data-mode="3" aria-pressed="false">Whole</button>
-    </div>
-    <div class="seg" id="paint-tools" role="group" aria-label="Brush" hidden>
-      <button type="button" id="b-erase" aria-pressed="false" title="Paint reality back (or right-drag)">Eraser</button>
-      <button type="button" id="b-undo" title="Undo the last stroke (Ctrl+Z)">Undo</button>
-      <button type="button" id="b-clear" title="Clear the paint (Delete)">Clear</button>
-    </div>
-    <button type="button" id="b-layers" aria-pressed="false">Layers</button>
-    <button type="button" id="b-glitch">Glitch</button>
-    <button type="button" id="b-cycle" aria-pressed="false">Auto-cycle</button>
-    <button type="button" id="b-sound" aria-pressed="false">Sound off</button>
-    <button type="button" id="b-seam" aria-pressed="true" title="Morph: the world grows out of the filmed scene (E)">Morph</button>
+<div class="app">
+  <header>
+    <button type="button" id="scene-btn" aria-haspopup="menu" title="Scene">
+      <span id="scene-name">Loading…</span><span id="scene-meta"></span><span aria-hidden="true">▾</span>
+    </button>
+    <span class="vsep" aria-hidden="true"></span>
+    <div id="tools" role="toolbar" aria-label="Tools"><span id="tool-buttons" style="display:flex;gap:2px"></span></div>
     <span class="spacer"></span>
-    <button type="button" id="b-export" aria-pressed="false" title="Save what you see as a video, frame by frame (V)">Export</button>
-    <button type="button" id="b-upload">Your video</button>
-    <input type="file" id="file" accept="video/*,image/*" hidden>
-    <button type="button" id="b-full">Full screen</button>
-    <button type="button" id="b-help">How to play</button>
-  </div>
-  <div id="worlds" role="group" aria-label="World"></div>
+    <span id="save-state" role="status"></span>
+    <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <span class="vsep" aria-hidden="true"></span>
+    <button type="button" id="b-export" aria-pressed="false">Export video</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="count" hidden></div>
+  </main>
+
+  <aside aria-label="Properties">
+    <div id="tool-view" hidden>
+      <div class="ph"><span id="tool-name">Brush</span> <small id="tool-key"></small></div>
+      <div class="pb" id="tool-props"></div>
+    </div>
+    <div id="worlds-view">
+      <div class="ph">Worlds</div>
+      <div id="world-grid"></div>
+    </div>
+    <div id="mask-view" hidden>
+      <div class="ph">Painting into <small id="mask-name"></small></div>
+      <div class="pb" id="mask-props"></div>
+    </div>
+    <div id="masks-view">
+      <div class="ph">Masks</div>
+      <div id="mask-list" role="listbox" aria-label="Masks"></div>
+    </div>
+  </aside>
+
+  <section id="timeline" aria-label="Timeline">
+    <div class="ph">
+      Timeline
+      <button type="button" class="ib" id="b-play" aria-label="Pause (Space)"></button>
+      <span id="time">0:00.00 / 0:00.00</span>
+      <span class="spacer"></span>
+      <button type="button" class="ib" id="b-loop" aria-pressed="true" title="Loop">Loop</button>
+    </div>
+    <div class="tl">
+      <div id="ruler" aria-hidden="true"></div>
+      <div id="track">
+        <div id="playhead-box"><div id="playhead"></div></div>
+      </div>
+    </div>
+  </section>
 </div>
 
-<footer>Drag the line across the picture and watch people walk into another world, or <b>Paint</b> worlds where you
-  like. <b>Layers</b> takes the picture apart. This runs on recorded clips; the live-camera version runs on a laptop with
-  <code>python -m crossover.portal_server</code>. Code and method:
-  <a href="https://github.com/garysun1/cs-180-final-project" target="_blank" rel="noopener">github.com/garysun1/cs-180-final-project</a>.</footer>
+<div id="small"><p><b>Cross the Line needs a bigger screen.</b>The editor is laid out for a laptop or desktop browser, 900 px wide or more.</p></div>
 
-<div id="help" hidden>
-  <div class="card" role="dialog" aria-labelledby="help-title">
-    <h2 id="help-title">How to play</h2>
-    <p>Each scene is a fixed camera. The page knows the empty scene, so anyone who differs from it is a person. People
-      are cut out every frame and shown in the other world wherever the rule says so.</p>
-    <dl class="keys">
-      <dt>Paint</dt><dd>pick a world and paint where it shows; pick another and paint again: several worlds at once
-        (the newest paint wins). Anyone whose feet step onto paint walks into that world. The eraser (or a right-drag)
-        paints reality back; scroll or <kbd>[</kbd> <kbd>]</kbd> size the brush; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes;
-        Delete clears. <kbd>P</kbd> switches to it.</dd>
-      <dt>Drag the picture</dt><dd>move the line or the portal ring; the lens follows the pointer; in Depth, the contour
-        goes to the distance you point at</dd>
-      <dt>Press and hold</dt><dd>flood: the world pours out from where you press (on a walker, from their feet), and
-        each walker bursts as it reaches them. Move to steer it; let go and it drains. Held until it covers everything,
-        it stays until your next tap. <kbd>O</kbd> floods from the centre.</dd>
-      <dt>Scroll</dt><dd>resize the ring or the lens; move the depth contour; on the line, widen or narrow the
-        morph band</dd>
-      <dt><kbd>1</kbd>–<kbd>9</kbd> <kbd>N</kbd></dt><dd>choose a world, next world (a new world rolls in from the horizon);
-        <kbd>Space</kbd> auto-cycles</dd>
-      <dt><kbd>M</kbd></dt><dd>rule: line (split at the line), portal (each person changes by where they stand), lens,
-        depth (everything farther than a distance), whole frame</dd>
-      <dt><kbd>L</kbd></dt><dd>Layers: the filmed frame and its person mask, the empty scene, the one generated image,
-        the people cut out, the rule, and the result. Tap a tile to see it full size.</dd>
-      <dt><kbd>E</kbd> Morph</dt><dd>Morph: the world grows out of the filmed scene through the images that made it.
-        Off, the rule is an exact cut.</dd>
-      <dt><kbd>G</kbd> <kbd>X</kbd></dt><dd>glitch the whole frame; turn off the glitch that hits whoever crosses</dd>
-      <dt><kbd>[</kbd> <kbd>]</kbd> <kbd>←</kbd> <kbd>→</kbd></dt><dd>tilt or move the line</dd>
-      <dt><kbd>S</kbd> <kbd>F</kbd> <kbd>D</kbd></dt><dd>sound, full screen, debug view (mask and timings)</dd>
-      <dt>Export <kbd>V</kbd></dt><dd>save what you see as a video: the clip from its start, every frame drawn once.
-        Press again to stop.</dd>
-      <dt>Your video</dt><dd>use a clip from a fixed camera. The empty scene is the per-pixel median of its first frames, so
-        people should keep moving. Drop an image of the same view to add it as a world.</dd>
-    </dl>
-    <button type="button" id="help-close">Close</button>
-  </div>
-</div>
-
+<input type="file" id="video-file" accept="video/*" hidden>
+<input type="file" id="image-file" accept="image/*" hidden>
 <video id="cam" playsinline muted hidden></video>
 <video id="clip" playsinline muted loop hidden></video>
 <script>
   window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true, scenes: './scenes.json',
-                           floodHint: true };
+                           editor: true };
 </script>
 <script type="module" src="./app.js"></script>

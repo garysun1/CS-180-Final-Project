@@ -6,12 +6,15 @@ import { PlateCapture, fitColourField, toImageData } from './plate.js';
 import { PortalAudio } from './audio.js';
 import { Painting } from './paint.js';
 import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
+import { createEditor } from './editor.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
 const CFG = Object.assign({
   camera: true, server: true, segmenter: true, muted: false, autostart: params.get('autostart') === '1',
   scenes: null, startScene: 0, floodHint: false,
+  // editor: the hosted page's canvas editor (editor.js): Paint only, masks as regions, a timeline
+  editor: false,
 }, window.PORTAL_CONFIG || {});
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -63,8 +66,16 @@ const S = {
   flood: null, floods: 0, floodUsed: false, floodHinted: false,
   // the brush: radius in px at 768 wide, erasing or not, and where the pointer is (for its outline)
   brush: { r: 36, erase: false, at: null },
+  // the editor's masks (regions): {id, name, world, grow, soft, hidden}; the selected one
+  regions: [], region: null,
 };
 const painting = new Painting();
+// A paint key is a world index (the kiosk: one mask per world) or, in the editor, a region's id: a mask
+// with its own world and seam (Cut or Morph).
+function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
+function keyWorld(k) { const r = regionOf(k); return r ? r.world : k; }
+function keyGrow(k) { const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
+function paintKey() { return CFG.editor ? S.region : S.world; }
 const paintTex = new Map();                  // world index -> its mask's GPU texture
 let comp, seg = null, segmentFrame = null, audio;
 const work = document.createElement('canvas');
@@ -315,7 +326,7 @@ function checkCameraMoved() {                    // a handheld 'your video' make
     if (!movedSince) movedSince = clock();
     else if (clock() - movedSince > 3000) {
       movedWarned = true;
-      toast('Looks like the camera moved. This needs a fixed camera: a tripod or a propped phone.', 6000);
+      toast('The camera moved. Use a fixed camera.', 5000);
     }
   } else movedSince = 0;
 }
@@ -338,6 +349,7 @@ async function decodeFar(blob, gmax) {
 function setFar(far) {
   if (S.far && S.far.tex) comp.gl.deleteTexture(S.far.tex);
   S.far = far ? { ...far, tex: comp.newFar(far.w, far.h, far.fg) } : null;
+  painting.far = S.far;
 }
 function farAt(x, y) {                           // CPU copy, for the feet; without a map, lower = nearer
   if (!S.far) return 1 - y;
@@ -526,7 +538,7 @@ function analysePeople() {
     const kw = fl ? 0.7 : 0.35;                  // a flood's front moves fast and one way: follow it closely
     t.cx = b.cx; t.cy = b.cy; t.w = (1 - kw) * t.w + kw * raw; t.u = (1 - kw) * t.u + kw * rawU;
     t.cnt = b.cnt; t.frac = b.cnt / (GW * GH); t.box = b.box; t.hw = b.hw; t.fx = b.fx; t.fy = b.fy;
-    if (world >= 0) t.world = world;             // (stepping off the paint, they keep the last one, fading out)
+    if (world !== -1) t.world = world;             // (stepping off the paint, they keep the last one, fading out)
     if (!t.inside && t.w > 0.7 && best) onCrossing(t);
     if (t.w > 0.7) t.inside = true; else if (t.w < 0.3) t.inside = false;
     b.w = t.w; b.u = t.u; b.world = t.world; next.push(t);
@@ -589,7 +601,8 @@ function startBurst(t, ms, seed, fixed = false) {
   const big = (box[2] - box[0]) * (box[3] - box[1]) > 0.10;
   const sched = [];
   for (let k = 0; k < ms;) { sched.push(k); k += big ? 334 : k < ms * 0.5 ? 133 : k < ms * 0.83 ? 67 : 33; }
-  const into = S.mode === 5 && t.world >= 0 ? t.world : S.world;     // Paint: the world they stepped into
+  const key = S.mode === 5 && t.world != null && t.world !== -1 ? t.world : null;   // Paint: the mask they stepped into
+  const into = key != null ? keyWorld(key) : S.world;
   const here = S.worlds[into].kind;
   const kinds = [...new Set([here, 1, 2, 3, 4, 5, 6])];
   let rs = (seed >>> 0) || 1;
@@ -601,7 +614,7 @@ function startBurst(t, ms, seed, fixed = false) {
     styles.push(k);
   }
   styles[styles.length - 1] = here;
-  S.burst = { id: t.id, t0: now, ms, box, sched, styles, seen: now, fixed, world: into };
+  S.burst = { id: t.id, t0: now, ms, box, sched, styles, seen: now, fixed, world: into, key };
 }
 function burstState(now) {
   const b = S.burst;
@@ -684,7 +697,7 @@ function ladderOf(w) {                   // {n steps above the plate, slot}; n 0
 function refreshPW() {
   if (!comp || !FEET.has(S.mode) || floodState(clock())) return;
   if (S.mode === 5) {                              // Paint: fresh values on the blobs; render uploads them per world
-    for (const b of lastBlobs) { const r = personRule(b, null); b.w = r.w; b.u = r.u; if (r.world >= 0) b.world = r.world; }
+    for (const b of lastBlobs) { const r = personRule(b, null); b.w = r.w; b.u = r.u; if (r.world !== -1) b.world = r.world; }
     return;
   }
   const grow = S.seam === 'grow';
@@ -715,14 +728,23 @@ function dropPaintTex() { for (const t of paintTex.values()) comp.gl.deleteTextu
 function texOf(k) { if (!paintTex.has(k)) paintTex.set(k, comp.newTexture()); return paintTex.get(k); }
 function beginStroke(x, y, erase, r = S.brush.r) {
   ensurePainting();
-  painting.begin(S.world, brushPx(r), erase); painting.to(x, y);
+  if (editor && !erase) editor.ensureRegion();
+  painting.begin(paintKey(), brushPx(r), erase); painting.to(x, y);
   S.pwStale = true;
 }
 function strokeTo(x, y) { painting.to(x, y); S.pwStale = true; }
-function endStroke() { painting.end(); S.pwStale = true; renderControls(); }
+// the editor's Paint shapes (a line, a ring, a lens, a depth, the whole frame): one stroke, in one go
+function paintShape(sh) {
+  ensurePainting();
+  if (editor) editor.ensureRegion();
+  painting.shape(paintKey(), sh); S.pwStale = true;
+  if (editor) editor.stroked();
+  renderControls();
+}
+function endStroke() { painting.end(); S.pwStale = true; if (editor) editor.stroked(); renderControls(); }
 function clearPaint(quiet = false) {
   painting.clear(); S.pwStale = true; renderControls();
-  if (!quiet) toast('Paint cleared (undo brings it back)');
+  if (!quiet) toast('Paint cleared');
 }
 function undoPaint() {
   const ok = painting.undo(); S.pwStale = true; renderControls();
@@ -741,10 +763,10 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   if (save && S.unsaved) return saveExport(true);
   const v = S.video;
   if (!comp || !v || S.source !== 'clip' || !S.plate || switching || !isFinite(v.duration)) {
-    toast('Export works on the recorded scenes and your own video, once the empty scene is ready.', 4000);
+    toast('Export needs the empty scene first', 3000);
     return null;
   }
-  if (save && !canSave()) { toast('Saving files is not available in this view.', 5000); return null; }
+  if (save && !canSave()) { toast('Saving isn’t available here', 4000); return null; }
   const stop = Math.min(end == null ? v.duration : end, v.duration);
   const was = { playing: !v.paused };
   exportJob = new AbortController();
@@ -778,7 +800,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   S.lastExport = res;
   const slug = (x) => String(x || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${slug(displayName(currentWorld()))}.${res.ext}`;
-  toast(`Exported ${res.frames} frames (${(res.blob.size / 1e6).toFixed(1)} MB)`);
+  toast(`Exported (${(res.blob.size / 1e6).toFixed(1)} MB)`);
   if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
   return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };
 }
@@ -791,7 +813,7 @@ async function saveExport(again = false) {
     const code = e && e.code, keep = code === 'rate_limited' || (code === 'declined' && !again);
     if (!keep) S.unsaved = null;
     toast(code === 'rate_limited' ? 'A save prompt is already open.'
-      : code === 'declined' ? (keep ? 'Not saved. Press Save video to save it.' : 'Not saved')
+      : code === 'declined' ? (keep ? 'Not saved. Press Save video.' : 'Not saved')
       : `Could not save: ${(e && (e.message || code)) || e}`, 6000);
   }
   renderExportButton();
@@ -799,6 +821,7 @@ async function saveExport(again = false) {
 }
 function renderExportButton() {
   const b = $('b-export'); if (!b) return;
+  if (editor) { editor.renderTop(); return; }
   b.hidden = !canSave();                             // (a view that cannot save offers no Export)
   b.textContent = S.exporting ? `Exporting ${Math.round(100 * (S.exportProgress || 0))}% · stop` : S.unsaved ? 'Save video' : 'Export';
   b.setAttribute('aria-pressed', String(!!S.exporting));
@@ -806,7 +829,7 @@ function renderExportButton() {
 // No other clip while exporting: Export steps through this one.
 function exportBusy() {
   if (!S.exporting) return false;
-  toast('Exporting: press Export (V) to stop it first', 3000);
+  toast('Still exporting', 2000);
   renderControls();                                  // (puts the scene menu back)
   return true;
 }
@@ -880,7 +903,7 @@ async function loadScene(i) {
     }
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
-    toast(`${sc.name}: ${worldLabel(currentWorld())}`);
+    if (editor) editor.sceneLoaded(); else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
     toast(`Could not load ${sc.name}: ${e.message || e}`, 8000);
@@ -898,9 +921,10 @@ async function useVideoFile(file) {
   try {
     await useSource('clip', { src: URL.createObjectURL(file), file });
     setFar(null);
-    toast('Your video: capturing its empty scene from the first seconds.', 5000);
+    if (editor) editor.sceneLoaded();
+    toast('Capturing the empty scene…', 4000);
   } catch (e) {
-    toast(`This browser could not play ${file.name}. Try an MP4 (H.264) file.`, 8000);
+    toast(`Can’t play ${file.name}. Try an MP4.`, 6000);
     log(`video file: ${e}`);
   }
   renderControls();
@@ -1039,7 +1063,7 @@ function render(now, over = {}) {
     const view = S.layers ? ' · layers' : '';
     const nPainted = S.mode === 5 ? painting.worlds().length : 0;
     const rule = nPainted > 1 ? `paint · ${nPainted} worlds` : MODES[S.mode];
-    $('hudsub').textContent = `${displayName(w)} · ${rule}${fl ? ' · flood' : ''}${where}${view}${S.progress ? ' · ' + S.progress : ''}${dbg}`;
+    if ($('hudsub')) $('hudsub').textContent = `${displayName(w)} · ${rule}${fl ? ' · flood' : ''}${where}${view}${S.progress ? ' · ' + S.progress : ''}${dbg}`;
   }
   return true;
 }
@@ -1050,9 +1074,10 @@ function drawPainted(p, bs, grow) {
   const ws = painting.worlds();
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted: the camera frame
   ws.forEach((k, i) => {
-    const w = S.worlds[k], burst = !!bs && !!S.burst && S.burst.world === k;
-    uploadPW(lastBlobs, (b) => (b.world === k ? (grow ? b.u : b.w) : 0));
-    comp.draw({ ...p, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
+    const w = S.worlds[keyWorld(k)], burst = !!bs && !!S.burst && S.burst.key === k, g = keyGrow(k);
+    if (!w) return;
+    uploadPW(lastBlobs, (b) => (b.world === k ? (g ? b.u : b.w) : 0));
+    comp.draw({ ...p, seam: g, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: texOf(k), layer: i > 0,
                 flash: i ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
                 burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1 });
@@ -1134,7 +1159,7 @@ function placeOverlays() {
 // The brush's outline follows the pointer in Paint (dashed while erasing).
 let brushEl = null;
 function placeBrush() {
-  const show = !S.layers && S.mode === 5 && !!S.brush.at && !!S.plate;
+  const show = !S.layers && S.mode === 5 && !!S.brush.at && !!S.plate && !(editor && (editor.tool === 'select' || editor.shaping()));
   if (!brushEl) {
     if (!show) return;
     brushEl = document.createElement('div');
@@ -1178,6 +1203,12 @@ canvas.addEventListener('pointerdown', (e) => {
     else S.layer = tileAt(e);
     return;
   }
+  if (S.mode === 5 && editor && editor.tool === 'select') { editor.pick(...toFrame(e)); return; }   // the editor's Select
+  if (S.mode === 5 && editor && e.button === 2) return;   // the editor's tools are left-button only (the Eraser erases)
+  if (S.mode === 5 && editor && editor.shaping()) {          // Paint with a shape: the editor draws it out
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
+    press = { id: e.pointerId, kind: 'shape' }; editor.shapeStart(...toFrame(e)); return;
+  }
   if (press) {                                   // a second finger is ignored; a press that never ended is
     if (press.id !== e.pointerId && canvas.hasPointerCapture(press.id)) return;
     endPress({ pointerId: press.id, timeStamp: e.timeStamp }, true);
@@ -1186,8 +1217,8 @@ canvas.addEventListener('pointerdown', (e) => {
   const [x, y] = toFrame(e);
   press = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x, y, t: clock(), f: S.frames, kind: 'tap' };
   if (S.mode === 5) {                            // Paint: every press is a stroke (no tap, drag or flood)
-    // the right button, Alt, a pen's eraser end or the Eraser toggle paint reality back
-    Object.assign(press, { kind: 'paint', erase: S.brush.erase || e.button === 2 || e.button === 5 || e.altKey });
+    // the Eraser (or a pen's eraser end) paints reality back; the kiosk also takes the right button and Alt
+    Object.assign(press, { kind: 'paint', erase: S.brush.erase || e.button === 5 || (!editor && (e.button === 2 || e.altKey)) });
     beginStroke(x, y, press.erase);
     S.brush.at = [x, y];
   }
@@ -1211,6 +1242,8 @@ canvas.addEventListener('pointermove', (e) => {
   if (S.layers) return;
   const p = press;
   if (S.mode === 5) S.brush.at = toFrame(e);
+  if (p && p.kind === 'shape' && e.pointerId === p.id) { editor.shapeMove(...toFrame(e)); return; }
+  if (S.mode === 5 && editor && editor.tool === 'select' && !p) editor.hover(...toFrame(e));
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
     // every sample the browser saw since the last event, so a fast stroke follows the hand
     for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat([e])) strokeTo(...toFrame(c));
@@ -1232,6 +1265,7 @@ function endPress(e, cancelled) {
   if (!p || e.pointerId !== p.id) return;
   press = null;
   if (p.kind === 'paint') { endStroke(); return; }
+  if (p.kind === 'shape') { editor.shapeEnd(cancelled); return; }
   if (p.kind === 'flood' && e.timeStamp < p.at && !cancelled) {   // a tap after all: it places, unless it
     if (unhold(p, e.timeStamp)) place(p.x, p.y);             // let a flood it picked up go
     if (S.mode === 0) S.dragged = true;
@@ -1269,7 +1303,7 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 function setBrush(r) {                           // 6 .. 200 px at 768 wide
   S.brush.r = Math.min(200, Math.max(6, r));
-  toast(`Brush ${Math.round(S.brush.r)} px`, 1000);
+  if (editor) renderControls(); else toast(`Brush ${Math.round(S.brush.r)} px`, 1000);
 }
 
 function glitchBurst() { S.glitchUntil = clock() + (REDUCED ? 500 : 1500); }
@@ -1301,6 +1335,7 @@ function switchSource() {
 
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return;
+  if (editor) { editor.key(e); return; }                // the editor has its own keys
   const k = e.key.toLowerCase();
   if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;   // the button's own click
   if ((e.ctrlKey || e.metaKey) && k === 'z') { if (S.mode === 5) { undoPaint(); e.preventDefault(); } return; }
@@ -1349,8 +1384,12 @@ addEventListener('blur', () => keyFlood(false));
 async function takeFile(f) {
   if (!f) return;
   if (f.type.startsWith('video/')) await useVideoFile(f);
-  else if (f.type.startsWith('image/')) setWorld(await addImageWorld(f.name.replace(/\.[^.]+$/, ''), f, '', { group: 'yours' }));
-  else toast('Drop a video of a fixed camera, or an image of the same view');
+  else if (f.type.startsWith('image/')) {
+    if (editor && !editor.yourImages) { toast('Images aren’t supported yet', 2500); return; }
+    const i = await addImageWorld(f.name.replace(/\.[^.]+$/, ''), f, '', { group: 'yours' });
+    if (editor) editor.useWorld(i); else setWorld(i);
+  }
+  else toast('Drop a fixed-camera video');
 }
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => {
@@ -1368,6 +1407,7 @@ function chip(label, pressed, onClick, cls = '', key = '') {
   return b;
 }
 function renderControls() {
+  if (editor) editor.render();
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', String(+b.dataset.mode === S.mode));
   if ($('b-cycle')) $('b-cycle').setAttribute('aria-pressed', String(S.autoCycle));
   if ($('b-layers')) $('b-layers').setAttribute('aria-pressed', String(S.layers));
@@ -1408,7 +1448,7 @@ function bindControls() {
   on('b-erase', () => setEraser(!S.brush.erase)); on('b-clear', () => clearPaint()); on('b-undo', undoPaint);
   on('b-full', toggleFullscreen); on('b-help', () => toggleHelp()); on('help-close', () => toggleHelp(false));
   on('b-upload', () => {
-    toast('Pick a clip from a fixed camera (a tripod or a propped phone) with people walking through. MP4 works best.', 5000);
+    toast('Use a fixed-camera clip with people walking.', 4000);
     if ($('file')) $('file').click();
   });
   if ($('b-full') && !document.fullscreenEnabled) $('b-full').hidden = true;
@@ -1442,11 +1482,20 @@ async function start() {
     try { S.scenes = await (await fetchBlob(CFG.scenes)).text().then(JSON.parse); }
     catch (e) { log(`scenes: ${e.message || e}`); S.scenes = []; }
   } else S.scenes = CFG.scenes || [];
+  if (editor) S.mode = 5;
   requestAnimationFrame(frame);
   if (S.scenes.length) await loadScene(Math.min(CFG.startScene, S.scenes.length - 1));
   else await useSource(S.source);
   renderControls();
 }
+// The editor (the hosted page): its panel, timeline and keys drive the functions above.
+const editor = CFG.editor ? createEditor({
+  S, CFG, painting, canvas, toast, log, regionOf, keyWorld,
+  displayName: (i) => displayName(S.worlds[i]), groupOf: (i) => groupOf(S.worlds[i]), visualOrder,
+  setWorld, setBrush, paintShape, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
+  changed: () => { S.pwStale = true; renderControls(); },
+}) : null;
 bindControls();
 saveReady.then(renderExportButton);
 if ($('go')) $('go').addEventListener('click', start);
@@ -1486,6 +1535,7 @@ async function loadRef(url) {
 }
 window.__portal = {
   get state() { return S; },
+  get editor() { return editor; },
   setWorld, setMode: (m) => setMode(m, true), setMirror: (b) => { S.mirror = b; },
   glitch: (ms) => { S.glitchUntil = clock() + ms; }, capture: () => capturePlate(0),
   setLine: (x, angle = 0) => { S.line.x = x; S.line.angle = angle; },
