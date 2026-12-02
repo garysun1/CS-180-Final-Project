@@ -52,24 +52,10 @@ PROMPTS = {
              "flat vivid colors, pop art, graphic novel",
     "ukiyoe": "the same scene as a Japanese ukiyo-e woodblock print, Hokusai style, flat areas of color, bold black "
               "outlines, stylised clouds, washi paper texture",
-    "sketch": "the same scene as a pencil sketch, graphite drawing on white paper, hatching and cross-hatching, "
-              "black and white, hand-drawn lines",
-    "stainedglass": "the same scene as a stained glass window, every surface made of colorful glass pieces, thick "
-                    "black lead lines between the pieces, glowing colors",
-    "pixel": "the same scene as 16-bit pixel art, retro video game, large visible square pixels, limited color "
-             "palette, dithering",
     "lego": "the same scene built entirely from toy plastic bricks with studs, a brick-built model, bright primary "
             "colors, toy photography",
     "pointillism": "the same scene as a pointillist painting by Georges Seurat, made of countless small dots of pure "
                    "color, neo-impressionism, dotted canvas",
-    "lowpoly": "the same scene as a low poly 3D render, flat shaded triangles, faceted polygon geometry, clean "
-               "minimal colors",
-    "watercolor": "the same scene as a loose watercolor painting, transparent color washes, wet edges, white paper "
-                  "showing through, soft bleeding pigments",
-    "papercut": "the same scene as layered paper cut-out art, stacked colored paper layers with soft shadows between "
-                "them, papercraft diorama",
-    "knitted": "the same scene knitted from wool yarn, knitted stitches, cozy knit texture, every surface made of "
-               "yarn",
     "chalkboard": "the same scene as a chalk drawing on a blackboard, colored chalk lines on a dark green chalkboard, "
                   "chalk dust, hand-drawn",
 }
@@ -80,9 +66,7 @@ NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, tex
 INIT_FILTER = {"winter": "winter", "night": "night", "1920s": "century", "underwater": "underwater",
                "painting": "painting", "autumn": "autumn", "cyberpunk": "neon", "vangogh": "painting",
                "anime": "painting", "overgrown": "overgrown", "comic": "comic",
-               "ukiyoe": "woodblock", "sketch": "sketch", "stainedglass": "glass", "pixel": "pixel", "lego": "bricks",
-               "pointillism": "dots", "lowpoly": "lowpoly", "watercolor": "watercolor", "papercut": "papercut",
-               "knitted": "knit", "chalkboard": "chalk"}
+               "ukiyoe": "woodblock", "lego": "bricks", "pointillism": "dots", "chalkboard": "chalk"}
 
 
 def control_images(clean_bgr: np.ndarray, disparity: np.ndarray):
@@ -151,7 +135,7 @@ def restyle(pipe, clean_bgr: np.ndarray, depth_img, canny_img, prompt: str, seed
 
 # per-style settings found in the sweeps (README, round 3): Van Gogh needs more strength to paint
 STYLE_PARAMS = {"vangogh": dict(strength=0.95, guidance=2.0, steps=10),
-                "ukiyoe": dict(strength=0.7, guidance=1.5, steps=8), "lego": dict(strength=0.7, guidance=1.5, steps=8)}
+                **{k: dict(strength=0.7, guidance=1.5, steps=8) for k in ("ukiyoe", "lego", "pointillism", "chalkboard")}}
 DEFAULT_PARAMS = dict(strength=0.8, guidance=1.5, steps=8)
 
 

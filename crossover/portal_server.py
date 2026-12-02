@@ -23,7 +23,7 @@ import numpy as np
 
 PORTAL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "portal")
 LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "ukiyoe": "Ukiyo-e", "lego": "Toy bricks",
-          "comic": "Comic book"}
+          "pointillism": "Pointillism", "chalkboard": "Chalkboard", "comic": "Comic book"}
 
 
 class Jobs:

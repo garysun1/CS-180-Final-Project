@@ -35,10 +35,11 @@ from crossover.colormap import LocalAffineColor  # noqa: E402
 from crossover.depth import farness  # noqa: E402
 
 PORTAL = os.path.join(ROOT, "portal")
-LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "ukiyoe": "Ukiyo-e", "lego": "Toy bricks"}
+LABELS = {"vangogh": "Van Gogh", "cyberpunk": "Cyberpunk", "ukiyoe": "Ukiyo-e", "lego": "Toy bricks",
+          "pointillism": "Pointillism", "chalkboard": "Chalkboard"}
 # Worlds you can tell from one object: a selected car or wall alone shows which world it is in. Colour
 # grades (winter, night, 1920s, autumn, underwater) only darkened or tinted it, so they were dropped.
-ORDER = ["vangogh", "cyberpunk", "ukiyoe", "lego"]
+ORDER = ["vangogh", "cyberpunk", "ukiyoe", "lego", "pointillism", "chalkboard"]
 # start: where the clip is cut from the source; start_time: where the page starts playing it (clip time).
 # The plaza opens 5 s before a walker crosses the line (vtest 59.4 s, found with by hand).
 # ladder: the gen dirs searched for lower-strength SD rungs of each world (default: gen alone).
