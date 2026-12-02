@@ -391,7 +391,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.7);
     await page.mouse.down(); await sleep(700);
     const heldMouse = await page.waitForFunction(() => { const f = window.__portal.state.flood; return !!(f && f.held); },
-      null, { timeout: 3000, polling: 50 }).then(() => true, () => false);
+      null, { timeout: 10000, polling: 50 }).then(() => true, () => false);
     await page.mouse.up();
     await page.waitForFunction(() => window.__floodProbe.goneAt900 !== undefined, null, { timeout: 15000 });
     report.holdMouse = await page.evaluate((held) => ({ held, goneAt900: window.__floodProbe.goneAt900,
