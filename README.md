@@ -19,7 +19,7 @@ The hosted page is an editor. It opens on a filmed plaza with one world beyond a
 - **Share** copies a link (on a phone, opens the share sheet) that opens the same scene with the same worlds: it carries each clicked thing and its world, `#scene=plaza&w=o3:van-gogh,people:pixel`, not masks painted by hand.
 - **Export** saves the video (MP4, or WebM where the browser lacks H.264), a phone-shaped before/after, or the six seconds around the first crossing.
 
-On a phone the page is just the picture: tap anything to change its world, or Surprise me. The live-camera kiosk keeps its own line, ring, lens and flood.
+On a phone the page is just the picture and a strip of worlds under it: tap anything, then a world in the strip (or tap again for the next one), or Surprise me. The live-camera kiosk keeps its own line, ring, lens and flood.
 
 ## How it works
 

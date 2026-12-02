@@ -48,6 +48,7 @@ const GROUPS = { generated: 'AI-generated', yours: 'Your images', filter: 'Filte
 const YOUR_IMAGES = false;
 const SWATCH = ['#dce5ee', '#3b5bdb', '#c2255c', '#1f2a44', '#a8814a', '#d9480f', '#0b7285', '#f59f00', '#2b8a3e', '#7048e8'];
 const EDGE = { min: 0.1, max: 0.9 };                 // a mask's softness (paint.js): the fraction of the brush that fades
+const PHONE = '(max-width: 900px), (max-height: 520px)';   // the page's phone layout (artifact/page.html)
 
 import { shapePath, depthCanvas } from './paint.js';
 
@@ -578,6 +579,27 @@ export function createEditor(app) {
     $('worlds-for').textContent = r ? `for ${r.name}` : 'pick one, then paint';
     box.replaceChildren(...gallery(r ? r.world : -1, (i) => useWorld(i)));
   }
+  // a phone has no panel: a strip of small tiles under the picture gives the selected thing a world (with
+  // nothing selected the tiles wait for a tap on the picture). Drawn only when what it shows changes.
+  const phone = matchMedia(PHONE);
+  let stripFor = '';
+  function renderStrip() {
+    const box = $('strip-tiles'); if (!box || !phone.matches) return;
+    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${r ? `${r.id}:${r.world}:${r.name}` : ''}`;
+    if (key === stripFor) return;
+    stripFor = key;
+    const label = $('strip-for');
+    label.textContent = r ? `${r.name}: pick a world` : 'Tap something in the picture first';
+    label.classList.toggle('idle', !r);
+    const [grid] = gallery(r ? r.world : -1, (i) => { const q = region(); if (q) setMaskWorld(q.id, i); });
+    for (const b of grid.children) b.disabled = !r;
+    box.replaceChildren(grid);
+    const on = grid.querySelector('[aria-pressed=true]');   // (its world in view)
+    if (on && (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)) {
+      box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+    }
+  }
+  phone.addEventListener('change', renderStrip);   // (a window narrowed to a phone's width)
   // a mask's settings: who steps in, and its edge (sharp: a cut; softer: the world grows out of the scene)
   function maskProps(r) {
     const kids = [];
@@ -761,7 +783,7 @@ export function createEditor(app) {
     const x = $('b-export');
     if (x) {
       x.hidden = !app.canSave();
-      const small = matchMedia('(max-width: 900px), (max-height: 520px)').matches;   // (a phone's header is narrow)
+      const small = phone.matches;                    // (a phone's header is narrow)
       x.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
         : S.unsaved ? (small ? 'Save' : 'Save video') : small ? 'Export' : 'Export video';
       x.setAttribute('aria-pressed', String(!!S.exporting));
@@ -858,7 +880,7 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- render, bind, keys
   function render() {
     for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
-    renderTool(); renderWorlds(); renderMasks(); renderTop();
+    renderTool(); renderWorlds(); renderMasks(); renderTop(); renderStrip();
   }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };

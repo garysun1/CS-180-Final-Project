@@ -11,7 +11,7 @@
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
 // a crossing onto it); Select (an object of the empty scene, the people); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
-// rate); phone.
+// rate); phone (a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -675,7 +675,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(errors.length === 0, 'desktop errors');
     await ctx.close();
   }
-  // ---------------- phone: only the picture and three buttons; a tap turns what it touches into another world
+  // ---------------- phone: only the picture, the header and a strip of worlds; a tap turns what it touches into another world
   {
     const ctx = await browser.newContext({ ...devices['iPhone 13'] });
     const page = await ctx.newPage(); page.setDefaultTimeout(120000);
@@ -698,6 +698,23 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     const ph = report.phone;
     check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.export && ph.scrollW <= ph.innerW
           && ph.afterTap.length === ph.masks + 1, `phone ${JSON.stringify(ph)}`);
+    // the strip under the picture names what the tap selected; a tap on another tile gives it that world
+    await page.waitForFunction(() => /: pick a world$/.test(document.getElementById('strip-for').textContent), 0, { timeout: 60000 }).catch(() => {});
+    const tile = page.locator('#strip-tiles .sw:not([aria-pressed=true])').nth(2);
+    await tile.scrollIntoViewIfNeeded();
+    const tb = await tile.boundingBox(), name = await tile.locator('span').textContent();   // (before the strip redraws)
+    const before = await page.evaluate(() => { const s = window.__portal.state; return { id: s.region, label: document.getElementById('strip-for').textContent }; });
+    await page.touchscreen.tap(tb.x + tb.width / 2, tb.y + tb.height / 2);
+    report.phone.strip = await page.evaluate(({ id, label }) => {
+      const p = window.__portal, r = p.state.regions.find((q) => q.id === id), s = document.getElementById('strip').getBoundingClientRect();
+      return { label, picked: r && p.state.worlds[r.world].name, pressed: document.querySelector('#strip-tiles .sw[aria-pressed=true] span').textContent,
+               below: s.top >= document.getElementById('view').getBoundingClientRect().bottom, inView: s.bottom <= innerHeight };
+    }, before);
+    report.phone.strip.tile = name;
+    const st = report.phone.strip;
+    check(st.label === `${ph.afterTap[ph.afterTap.length - 1]}: pick a world` && st.picked === st.tile && st.pressed === st.tile && st.below && st.inView,
+          `phone strip ${JSON.stringify(st)}`);
+    await page.screenshot({ path: path.join(out, 'p2_phone_strip.png') });
     report.phoneErrors = errors;
     check(errors.length === 0, 'phone errors');
     await ctx.close();
