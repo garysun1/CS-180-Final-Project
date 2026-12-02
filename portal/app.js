@@ -118,7 +118,8 @@ async function startClip(src, startTime = 0) {
     v.currentTime = startTime;
     await seeked;
   }
-  await v.play();
+  // a pause while the clip starts (the user, or Export) is not a failure to start it
+  await v.play().catch((e) => { if (e.name !== 'AbortError') throw e; });
   return v;
 }
 // opts.src: clip URL; opts.plate: a ready empty scene (ImageBitmap) instead of capturing one;

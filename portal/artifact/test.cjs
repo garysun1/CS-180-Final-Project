@@ -94,7 +94,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       await new Promise((r) => setTimeout(r, 400));
       p.renderNow();
       const out = { real: p.compare(0.02, 0.45), other: p.compare(0.55, 0.98), live };
-      s.video.play(); s.autoGlitch = true;
+      s.video.play().catch(() => {}); s.autoGlitch = true;
       return out;
     });
     check(report.sides.real < 8 && report.sides.other > 2 * report.sides.real, `sides ${JSON.stringify(report.sides)}`);
@@ -135,7 +135,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         if (mx < 0.40) y0 = y; else break;
       }
       const depth = { fromRow: y0 / H, near: p.compareRows(y0 / H, 1), far: p.compareRows(0, 0.3) };
-      p.setMode(0); s.video.play(); s.autoGlitch = true;
+      p.setMode(0); s.video.play().catch(() => {}); s.autoGlitch = true;
       return { grow, cut, ladders, depth };
     });
     {
@@ -302,7 +302,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const p = window.__portal, s = p.state;
       p.setMode(5); p.clearPaint(); s.tracks = []; s.crossings = 0;
       for (const x of [0.6, 0.72, 0.84, 0.96]) p.paint([[x, 0], [x, 1]], { r: 60 });
-      s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play(); s.autoGlitch = true;
+      s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play().catch(() => {}); s.autoGlitch = true;
       const t0 = performance.now();
       while (s.crossings === 0 && performance.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 250));
       const out = { crossings: s.crossings, seconds: (performance.now() - t0) / 1000 };
@@ -354,7 +354,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         p.renderNow();
         out[seam] = { early, full, drained, after: { real: p.compare(0.02, 0.45), other: p.compare(0.55, 0.98) } };
       }
-      p.setSeam('grow'); s.video.play(); s.autoGlitch = true;
+      p.setSeam('grow'); s.video.play().catch(() => {}); s.autoGlitch = true;
       return out;
     });
     {
@@ -440,7 +440,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     Object.assign(report.floodSound, await page.evaluate(() => { const p = window.__portal, s = p.state;
       clearInterval(window.__rush.timer);
       const after = p.floodGain();
-      s.video.play(); s.autoGlitch = true; p.setLine(0.5);
+      s.video.play().catch(() => {}); s.autoGlitch = true; p.setLine(0.5);
       return { afterLetGo: after }; }));
     await page.click('#b-sound'); await sleep(300);
     {
@@ -456,7 +456,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       s.video.pause();
       await new Promise((r) => setTimeout(r, 400));
       const b = p.crossNow({ ms: 5000, seed: 1 });
-      if (!b) { s.video.play(); return { ok: false, why: 'no track' }; }
+      if (!b) { s.video.play().catch(() => {}); return { ok: false, why: 'no track' }; }
       p.setLine(Math.max(0.01, b.box[0] - 0.05));          // the chosen person stands in the world
       await new Promise((r) => setTimeout(r, 100));
       const samples = [];
@@ -467,7 +467,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         for (let i = 0; i < a.outside.length; i++) if (a.outside[i] !== c.outside[i]) { outsideSame = false; break; }
         for (let i = 0; i < a.inside.length; i++) if (a.inside[i] !== c.inside[i]) { insideChanged = true; break; }
       }
-      s.video.play(); p.setLine(0.5);
+      s.video.play().catch(() => {}); p.setLine(0.5);
       return { ok: true, box: b.box.map((v) => +v.toFixed(3)), outsideSame, insideChanged };
     });
     check(report.burst.ok && report.burst.outsideSame && report.burst.insideChanged, `burst ${JSON.stringify(report.burst)}`);
@@ -514,7 +514,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       p.setWave(null);
       await new Promise((r) => setTimeout(r, 1600));
       const B = p.bands();
-      s.video.play(); p.setMode(0);
+      s.video.play().catch(() => {}); p.setMode(0);
       const d = (x, y) => { let t = 0; for (let i = 0; i < x.length; i++) t += Math.abs(x[i] - y[i]); return t / x.length; };
       return { topMidVsNew: d(M.topPx, B.topPx), topMidVsOld: d(M.topPx, A.topPx), bottomMidVsOld: d(M.bottomPx, A.bottomPx),
                bottomMidVsNew: d(M.bottomPx, B.bottomPx), waveCleared: !s.wave };
