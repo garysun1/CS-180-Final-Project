@@ -7,6 +7,8 @@ import { PortalAudio } from './audio.js';
 import { Painting } from './paint.js';
 import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
 import { createEditor } from './editor.js';
+import { GW, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
+import { fileId, remember, thumbOf } from './uploads.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -50,15 +52,15 @@ const HOLD_MS = 280, SLOP_PX = 8, FLOOD_GROW = 1400, FLOOD_TAKE = 300, FLOOD_DRA
 // clip (so bursts, the ring's pulse and people's tracks keep their timing however slowly frames are drawn).
 let clockAt = null;
 const clock = () => (clockAt == null ? performance.now() : clockAt);
-let exportT = null;                                 // the clip time of the frame Export is drawing
-const frameTime = () => (exportT != null ? exportT : S.video ? S.video.currentTime : 0);
 
 const S = {
   worlds: SHADER_WORLDS.map((w) => ({ ...w })), world: 0, mode: Math.max(0, MODES.indexOf(params.get('mode') || 'line')),
   mirror: params.get('mirror') !== '0', debug: params.get('debug') === '1', diff: true,
   glitchUntil: 0, autoGlitch: !REDUCED, autoCycle: false, lastCycle: 0, flash: 0, muted: !!CFG.muted,
   line: { x: 0.5, y: 0.5, angle: 0 }, portal: { x: 0.5, y: 0.78, r: 0.17 }, lens: { x: 0.5, y: 0.5, r: 0.2 },
-  tau: 0.45, far: null,
+  tau: 0.45, far: null, farPrep: null,           // farPrep: {f} while your own video's depth is found
+  // your own video ({id, name}: uploads.js), and the one picked from Recent videos, until its file comes
+  upload: null, expectUpload: null,
   // the seam: 'grow' (the world grows through its ladder, in a band band px wide at 768 on the line) or
   // 'cut' (the exact 3-px seam)
   seam: params.get('seam') === 'cut' ? 'cut' : 'grow', band: 120, prevW: null, slots: [null, null],
@@ -77,6 +79,10 @@ const S = {
   tool: 'brush', objects: null, people: null, hover: null,
   // the editor's masks (regions): {id, name, world, grow, soft, hidden, people}; the selected one
   regions: [], region: null,
+  // objects (objects.js): what the Prepare pass found (null until it is done), its progress ({f, step} while
+  // it runs, {error} if it failed), each object's settings by id, the selected one, and the time of the frame
+  // Export is drawing
+  objs: null, objPrep: null, objSet: new Map(), object: null, frameT: null,
 };
 const painting = new Painting();
 painting.objects = (id) => objectRegion(id);
@@ -84,10 +90,11 @@ painting.objects = (id) => objectRegion(id);
 // with its own world and seam (Cut or Morph).
 function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
 function keyWorld(k) {                           // (a mask since deleted: -1; a world tried on with the pointer: that one)
+  if (isOwnKey(k)) return +k.slice(OWN.length);   // (a world an object carries, objects.js)
   if (S.preview && S.preview.k === k && S.region === k) return S.preview.w;
   const r = regionOf(k); return r ? r.world : typeof k === 'number' ? k : -1;
 }
-function keyGrow(k) { const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
+function keyGrow(k) { if (isOwnKey(k)) return false; const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
 function paintKey() { return CFG.editor ? S.region : S.world; }
 // the key everyone walking wears (Select): the kiosk's world for them, or the editor's mask marked people
 function peopleKey() {
@@ -150,14 +157,18 @@ async function startClip(src, startTime = 0) {
 }
 // opts.src: clip URL; opts.plate: a ready empty scene (ImageBitmap) instead of capturing one;
 // opts.startTime: where the clip starts (seconds into the clip)
-let switching = 0;                                  // sources still starting (no Export meanwhile)
+let switching = 0, sourceGen = 0;                   // sources still starting (no Export meanwhile)
 async function useSource(name, opts = {}) {
   switching++;
+  const g = ++sourceGen;
   try {
-    S.video = name === 'camera' ? await startCamera() : await startClip(opts.src, opts.startTime);
+    const v = name === 'camera' ? await startCamera() : await startClip(opts.src, opts.startTime);
+    if (g !== sourceGen) return;                    // a later source took over while this one started
+    S.video = v;
     S.source = name;
     S.clipFile = opts.file || null;                 // (Export decodes it; without one, it fetches the clip)
   } catch (e) {
+    if (g !== sourceGen) return;                    // (a superseded start fails as the next one loads)
     if (name === 'camera') { toast('No camera available, using the recorded clip'); log(`camera: ${e}`); return useSource('clip'); }
     throw e;
   } finally { switching--; }
@@ -267,6 +278,7 @@ function onVideoFrame() {
     for (let i = 0; i < d.length; i++) m[i] = d[i] > m[i] ? d[i] : 0.4 * m[i] + 0.6 * d[i];
   }
   const m = S.mask;
+  S.maskN = (S.maskN || 0) + 1;
   for (let i = 0; i < m.data.length; i++) m.u8[i] = m.data[i] * 255;
   comp.uploadR8(comp.tex.mask, m.u8, m.w, m.h);
   if (S.capture) {
@@ -291,30 +303,6 @@ function shrink(img, w, h) {
   x.drawImage(c, 0, 0, w, h);
   return x.getImageData(0, 0, w, h);
 }
-// A square min (op 0) or max (op 1) filter on 0/1 bytes, separable, by running counts over the window (cut at
-// the edges, which is what repeating the edge pixel gives): 1 if any (max) or all (min) of the window is 1.
-let mTmp = null, mA = null, mB = null, mBin = null, mCnt = null;
-function morph(src, w, h, r, op, tmp, out) {
-  for (let y = 0; y < h; y++) {
-    const o = y * w; let c = 0;
-    for (let k = 0; k <= r && k < w; k++) c += src[o + k];
-    for (let x = 0; x < w; x++) {
-      const taps = Math.min(w - 1, x + r) - Math.max(0, x - r) + 1;
-      tmp[o + x] = op ? (c > 0 ? 1 : 0) : (c === taps ? 1 : 0);
-      if (x + r + 1 < w) c += src[o + x + r + 1];
-      if (x - r >= 0) c -= src[o + x - r];
-    }
-  }
-  const cnt = mCnt; cnt.fill(0);
-  for (let k = 0; k <= r && k < h; k++) for (let x = 0; x < w; x++) cnt[x] += tmp[k * w + x];
-  for (let y = 0; y < h; y++) {
-    const taps = Math.min(h - 1, y + r) - Math.max(0, y - r) + 1, o = y * w;
-    for (let x = 0; x < w; x++) { const c = cnt[x]; out[o + x] = op ? (c > 0 ? 1 : 0) : (c === taps ? 1 : 0); }
-    if (y + r + 1 < h) { const a = (y + r + 1) * w; for (let x = 0; x < w; x++) cnt[x] += tmp[a + x]; }
-    if (y - r >= 0) { const a = (y - r) * w; for (let x = 0; x < w; x++) cnt[x] -= tmp[a + x]; }
-  }
-  return out;
-}
 function combineMasks(seg, video) {
   const w = DW, h = Math.round(DW * canvas.height / canvas.width), n = w * h;
   const out = new Float32Array(n);
@@ -325,19 +313,7 @@ function combineMasks(seg, video) {
   if (!S.plate || !S.diff || !S.plateSmall) return { data: out, w, h };
   if (small.width !== w || small.height !== h) { small.width = w; small.height = h; }
   sctx.drawImage(video, 0, 0, w, h);
-  const f = sctx.getImageData(0, 0, w, h).data, p = S.plateSmall.data, g = S.gain;
-  if (!mBin || mBin.length !== n || mCnt.length !== w) {   // (buffers kept between frames)
-    mBin = new Uint8Array(n); mTmp = new Uint8Array(n); mA = new Uint8Array(n); mB = new Uint8Array(n); mCnt = new Int32Array(w);
-  }
-  let bin = mBin;
-  for (let i = 0; i < n; i++) {
-    const r = f[4 * i] - g * p[4 * i], gg = f[4 * i + 1] - g * p[4 * i + 1], b = f[4 * i + 2] - g * p[4 * i + 2];
-    const dy = 0.299 * r + 0.587 * gg + 0.114 * b, dcb = -0.169 * r - 0.331 * gg + 0.5 * b, dcr = 0.5 * r - 0.419 * gg - 0.081 * b;
-    const a = 0.5 * dy, b2 = 1.6 * dcb, c2 = 1.6 * dcr;
-    bin[i] = a * a + b2 * b2 + c2 * c2 > 256 ? 1 : 0;   // brightness down-weighted: shadows stay out
-  }
-  bin = morph(morph(bin, w, h, 1, 0, mTmp, mA), w, h, 1, 1, mTmp, mB);   // open: drop speckle
-  bin = morph(morph(bin, w, h, 3, 1, mTmp, mA), w, h, 3, 0, mTmp, mB);   // close: fill bodies
+  const bin = diffMask(sctx.getImageData(0, 0, w, h).data, S.plateSmall.data, w, h, S.gain);   // objects.js
   for (let i = 0; i < n; i++) if (bin[i]) out[i] = Math.max(out[i], 1);
   return { data: out, w, h };
 }
@@ -386,7 +362,7 @@ async function decodeFar(blob, gmax) {
 function setFar(far) {
   if (S.far && S.far.tex) comp.gl.deleteTexture(S.far.tex);
   S.far = far ? { ...far, tex: comp.newFar(far.w, far.h, far.fg) } : null;
-  painting.far = S.far;
+  painting.setFar(S.far); S.pwStale = true;
 }
 function farAt(x, y) {                           // CPU copy, for the feet; without a map, lower = nearer
   if (!S.far) return 1 - y;
@@ -487,6 +463,25 @@ function personRule(b, fl) {
   }
   return { w, u, world: S.world };
 }
+// ------------------------------------------------------------------ objects (objects.js; the editor's Select lists them)
+// Each object found in the clip has a behaviour: 'cross' (the default: it takes the world of the mask it
+// stands on, by its bottom or, at: 'center', its middle), 'real' (it never changes) or 'world' (it carries
+// world `world` wherever it goes). Settings are kept by object id (S.objSet).
+const OBJ_DEFAULT = Object.freeze({ mode: 'cross', at: 'bottom' });
+function objSetting(id) { return (id != null && S.objSet.get(id)) || OBJ_DEFAULT; }
+// A world an object carries is drawn as its own pass, under this key (no paint, only the object)
+const OWN = '@w';
+const ownKey = (i) => `${OWN}${i}`;
+const isOwnKey = (k) => typeof k === 'string' && k.startsWith(OWN);
+// the clip time the page is drawing: the frame Export decoded, or the video's
+function frameTime() { return S.exporting && S.frameT != null ? S.frameT : (S.video ? S.video.currentTime : 0); }
+function objectRule(b, fl) {
+  const o = b.obj ? objSetting(b.obj.id) : OBJ_DEFAULT;
+  if (o.mode === 'real') return { w: 0, u: 0, world: -1 };
+  if (o.mode === 'world' && S.worlds[o.world]) return { w: 1, u: 1, world: ownKey(o.world) };
+  if (o.at === 'center') return personRule({ ...b, fx: b.cx, fy: b.cy }, fl);
+  return personRule(b, fl);
+}
 // Start holding a flood at (x, y), as of time `at`; snap: on the feet of the walker whose box holds the
 // point. A flood still on screen is picked up instead: it keeps its centre and grows on from where it is.
 function holdFlood(x, y, by, snap = true, at = clock()) {
@@ -528,7 +523,6 @@ function releaseFlood(keepIfFull, at = clock()) {
 // whoosh and, for a person-shaped track, a short style burst on that person only. Crossings always use
 // the binary rule (w), so they fire at the line in Grow too; Grow's per-person colour is u at the feet.
 // While a flood is open, it decides for everyone by their feet, so crossings and bursts follow its front.
-const GW = 160;
 const SPLASH_MS = 700, splashes = new Map(), splashCanvas = document.createElement('canvas');   // mask key -> {x, y, t0}
 let lostTracks = [], lastFrameT = null;        // people not seen for a moment; the clip time last analysed
 // Forget who is who (a new source, another rule, a jump in the clip)
@@ -537,48 +531,35 @@ let pwU8 = null, lastBlobs = [];
 function analysePeople() {
   const m = S.mask; if (!m) return;
   const GH = Math.round(GW * m.h / m.w);
-  const grid = new Uint8Array(GW * GH), lab = new Int32Array(GW * GH);
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
-    grid[y * GW + x] = m.data[Math.floor((y + 0.5) * m.h / GH) * m.w + Math.floor((x + 0.5) * m.w / GW)] > 0.5 ? 1 : 0;
-  }
-  const blobs = []; let nl = 0;
-  const stack = [];
-  for (let i = 0; i < grid.length; i++) {
-    if (!grid[i] || lab[i]) continue;
-    nl++; lab[i] = nl; stack.push(i);
-    let cnt = 0, sx = 0, sy = 0, minx = GW, maxx = 0, miny = GH, maxy = 0, cells = [];
-    while (stack.length) {
-      const j = stack.pop(), x = j % GW, y = (j / GW) | 0;
-      cnt++; sx += x; sy += y; cells.push(j);
-      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
-      for (const k of [j - 1, j + 1, j - GW, j + GW]) {
-        if (k < 0 || k >= grid.length || lab[k] || !grid[k]) continue;
-        if ((k === j - 1 && x === 0) || (k === j + 1 && x === GW - 1)) continue;
-        lab[k] = nl; stack.push(k);
-      }
-    }
-    if (cnt < 12) continue;
-    const feetXs = cells.filter((j) => ((j / GW) | 0) >= maxy - 1).map((j) => j % GW).sort((a, b) => a - b);
-    blobs.push({ cells, cnt, cx: sx / cnt / GW, cy: sy / cnt / GH, fx: (feetXs[feetXs.length >> 1] + 0.5) / GW, fy: (maxy + 1) / GH,
-                 box: [minx / GW, miny / GH, (maxx + 1) / GW, (maxy + 1) / GH], hw: (maxy - miny + 1) / (maxx - minx + 1) });
-  }
-  // track: each person's position is predicted from their speed and the closest blob-person pairs are
-  // matched first; a person not seen for a moment keeps their track (lostTracks), so a flicker of the mask
-  // or walking past someone does not make them someone new. Smooth each person's weight, detect crossings.
+  // a prepared clip: the objects stored for this frame (objects.js), each followed by its own id; otherwise
+  // the live mask's blobs
+  const prep = S.objs && S.objs.GH === GH ? S.objs : null;
+  const blobs = prep ? prep.blobs(prep.frameAt(frameTime())).map((b) => ({ ...b })) : blobsOf(m.data, m.w, m.h);
+  // track: a prepared object by its id; other moving pixels by prediction: each person's position is
+  // predicted from their speed and the closest blob-person pairs are matched first; a person not seen for a
+  // moment keeps their track (lostTracks), so a flicker of the mask or walking past someone does not make them
+  // someone new. Smooth each person's weight, detect crossings.
   const now = clock(), fl = floodState(now), next = [];
   const T = frameTime(), T0 = lastFrameT;
   if (T0 != null && (T < T0 || T - T0 > 2)) {   // the clip looped or jumped: everyone is somewhere else now
     resetTracks(); lastFrameT = T0;
   }
-  const prev = [...S.tracks, ...lostTracks], pairs = [];
+  const prev = [...S.tracks, ...lostTracks], pairs = [], match = blobs.map(() => null);
+  for (const t of prev) t.used = false;
+  if (prep) blobs.forEach((b, i) => {
+    const t = b.obj && prev.find((q) => q.obj === b.obj.id && !q.used);
+    if (t) { match[i] = t; t.used = true; }
+  });
   const predict = (t) => { const dt = Math.min(1, (now - t.seen) / 1000); return [t.cx + (t.vx || 0) * dt, t.cy + (t.vy || 0) * dt, 0.06 + 0.15 * dt]; };
   prev.forEach((t, j) => {
-    t.used = false;
+    if (t.used || (prep && t.obj != null)) return;   // (moving pixels no object owns: by prediction)
     const [px, py, reach] = predict(t);
-    blobs.forEach((b, i) => { const d = Math.hypot(px - b.cx, py - b.cy); if (d < reach) pairs.push([d, i, j]); });
+    blobs.forEach((b, i) => {
+      if (match[i] || (prep && b.obj)) return;
+      const d = Math.hypot(px - b.cx, py - b.cy); if (d < reach) pairs.push([d, i, j]);
+    });
   });
   pairs.sort((p, q) => p[0] - q[0]);
-  const match = blobs.map(() => null);
   for (const [, i, j] of pairs) if (!match[i] && !prev[j].used) { match[i] = prev[j]; prev[j].used = true; }
   let massIn = 0, mass = 0;
   blobs.forEach((b, i) => {
@@ -588,8 +569,9 @@ function analysePeople() {
       if (dt > 0.01) { best.vx = cap(0.5 * (best.vx || 0) + 0.5 * (b.cx - best.cx) / dt); best.vy = cap(0.5 * (best.vy || 0) + 0.5 * (b.cy - best.cy) / dt); }
     }
     b.id = best ? best.id : null;
-    const { w: raw, u: rawU, world } = personRule(b, fl);
-    const t = best || { id: ++S.trackId, w: raw, u: rawU, inside: raw > 0.5, lastBurst: 0 };
+    const { w: raw, u: rawU, world } = objectRule(b, fl);
+    const crosses = objSetting(b.obj && b.obj.id).mode === 'cross';   // (its behaviour, objects.js: Crosses)
+    const t = best || { id: ++S.trackId, w: raw, u: rawU, inside: raw > 0.5, lastBurst: 0, obj: b.obj ? b.obj.id : null };
     b.id = t.id;
     t.used = true; t.seen = now;
     const kw = fl && S.mode !== 5 ? 0.7 : 0.35;  // a flood's front moves fast and one way: follow it closely
@@ -600,21 +582,22 @@ function analysePeople() {
       // Paint: from one mask straight into another is a crossing too, once the new one holds for two looks
       // (the edge between two masks jitters). (Elsewhere `world` is simply the current world.)
       t.pendN = t.pend === world ? t.pendN + 1 : 1; t.pend = world;
-      if (t.pendN >= 2) { t.world = world; t.pend = null; if (best) onCrossing(t); }
+      if (t.pendN >= 2) { t.world = world; t.pend = null; if (best && crosses) onCrossing(t); }
     } else {
       t.pend = null;
       if (world !== -1) t.world = world;           // (stepping off the paint, they keep the last one, fading out)
+      else if (b.obj && objSetting(b.obj.id).mode === 'real') t.world = -1;
     }
-    if (!t.inside && t.w > 0.7 && best) onCrossing(t);
+    if (!t.inside && t.w > 0.7 && best && crosses) onCrossing(t);
     if (t.w > 0.7) t.inside = true; else if (t.w < 0.3) t.inside = false;
     b.w = t.w; b.u = t.u; b.world = t.world; next.push(t);
     massIn += b.cnt * t.w; mass += b.cnt;
   });
   S.tracks = next; lastBlobs = blobs;
-  lostTracks = prev.filter((t) => !t.used && now - t.seen < 700);
+  lostTracks = prev.filter((t) => !t.used && now - t.seen < (t.obj != null ? 1000 : 700));   // (a prepared object: a second)
   lastFrameT = T;
   if (S.burst && !S.burst.fixed) {               // the burst box follows its person
-    const t = next.find((x) => x.id === S.burst.id);
+    const t = next.find((x) => x.id === S.burst.id && x.used);
     if (t) { S.burst.box = padBox(t.box); S.burst.seen = now; }
     else if (now - S.burst.seen > 300) S.burst = null;
   }
@@ -784,7 +767,10 @@ function ladderOf(w) {                   // {n steps above the plate, slot}; n 0
 function refreshPW() {
   if (!comp || !FEET.has(S.mode) || (S.mode !== 5 && floodState(clock()))) return;
   if (S.mode === 5) {                              // Paint: fresh values on the blobs; render uploads them per world
-    for (const b of lastBlobs) { const r = personRule(b, null); b.w = r.w; b.u = r.u; if (r.world !== -1) b.world = r.world; }
+    for (const b of lastBlobs) {
+      const r = objectRule(b, null); b.w = r.w; b.u = r.u;
+      if (r.world !== -1 || (b.obj && objSetting(b.obj.id).mode === 'real')) b.world = r.world;
+    }
     return;
   }
   const grow = S.seam === 'grow';
@@ -1073,7 +1059,7 @@ function setEraser(on) { S.brush.erase = on; renderControls(); }
 // Saves what you see as a video: the clip from its start, every frame drawn once and the people analysed
 // frame by frame, as in playback. Playback pauses meanwhile and resumes where it was. Pressing Export
 // again stops it. If the viewer turns the save down, the file is kept and the button offers it again.
-let exportJob = null;
+let exportJob = null, exportWait = false;
 // The before/after picture: the filmed frame on top, the result below, each labelled; two 16:9 or 4:3
 // pictures stacked come close to a phone's portrait screen
 function stackFrame(out, frame) {
@@ -1110,6 +1096,16 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
     return null;
   }
   if (save && !canSave()) { toast('Saving isn’t available here', 4000); return null; }
+  if (prepJob && !S.objs && S.objTracked) {       // the export reads the objects the preview shows
+    if (exportWait) return null;
+    exportWait = true;
+    toast('Finding objects first…', 60000);
+    const g = sceneGen;
+    try { await S.objTracked; } finally { exportWait = false; }
+    toast('', 0);
+    // (another clip, or the same one again, may have been opened meanwhile: that one is not ready)
+    if (exportJob || S.exporting || g !== sceneGen || S.video !== v || switching || !S.plate) return null;
+  }
   const stop = Math.min(end == null ? v.duration : end, v.duration);
   const was = { playing: !v.paused };
   exportJob = new AbortController();
@@ -1128,8 +1124,8 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
     const out = stack ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: 2 * canvas.height }) : canvas;
     res = await exportVideo({
       canvas, out, file, start, end: stop, signal: exportJob.signal,
-      step: (frame, t) => {
-        heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame();
+      step: (frame, t, ts) => {
+        heldFrame = frame; clockAt = base + t * 1000; S.frameT = ts; onVideoFrame();
         if (reveal) {
           from ||= revealFrom();
           S.flood = t * 1000 < REVEAL_MS ? { ...from, hold: t * 1000 / REVEAL_MS, held: false, by: 'reveal' } : null;
@@ -1149,7 +1145,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   if (S.ripple) S.ripple.t0 += shift;
   for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
-  heldFrame = null; clockAt = null; exportT = null; S.exporting = false; exportJob = null; S.split = keep.split;
+  heldFrame = null; clockAt = null; S.frameT = null; S.exporting = false; exportJob = null; S.split = keep.split;
   if (reveal) S.flood = null;                      // (stopped mid-Reveal)
   // the video resumes where it was, so do the tracks and picks
   S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
@@ -1270,12 +1266,14 @@ async function loadScene(i) {
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
     if (editor) editor.flushSave();                 // (a save still pending goes under the old scene's name)
     removeImageWorlds();
-    S.scene = i;
+    stopPrepare();
+    S.scene = i; S.upload = null;
     S.unsaved = null;
     resetPaint();
     S.objects = objects;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
+    if (g !== sceneGen) return;                    // another clip was asked for meanwhile: it takes over
     setFar(far);
     if (sc.line) Object.assign(S.line, sc.line);
     if (sc.portal) Object.assign(S.portal, sc.portal);
@@ -1284,11 +1282,12 @@ async function loadScene(i) {
       const w = sc.worlds[k], [img, ...rungs] = worlds[k];
       const ladder = (w.ladder || []).map((r, j) => ({ img: rungs[j], n: r.n, src: r.src }));
       await addImageWorld(w.name, img, w.src, { quiet: true, colour: w.colour, gen: w.gen, ladder, pattern: w.pattern });
+      if (g !== sceneGen) return;
     }
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
     freshScene();
-    if (editor) editor.sceneLoaded(); else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
+    if (editor) { editor.sceneLoaded(); prepareObjects(clip, { key: `scene:${sc.id || sc.name}:${clip.size}` }); } else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
     toast(`Could not load ${sc.name}: ${e.message || e}`, 8000);
@@ -1298,25 +1297,131 @@ async function loadScene(i) {
 async function useVideoFile(file) {
   if (exportBusy()) return;
   if (editor) editor.flushSave();
-  sceneGen++;
+  const g = ++sceneGen;
   removeImageWorlds();
+  stopPrepare();
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null;
+  S.unsaved = null; S.upload = null;
   resetPaint();
   S.objects = null;
   try {
-    await useSource('clip', { src: URL.createObjectURL(file), file });
+    const [id] = await Promise.all([fileId(file).catch(() => null), useSource('clip', { src: URL.createObjectURL(file), file })]);
+    if (g !== sceneGen) return;
     setFar(null);
     freshScene();
-    if (editor) editor.sceneLoaded();
-    toast('Capturing the empty scene…', 4000);
+    // (picked from Recent videos: say so when it is another video)
+    const want = S.expectUpload; S.expectUpload = null;
+    if (id) {
+      S.upload = { id, name: file.name };
+      remember({ id, name: file.name, duration: isFinite(S.video.duration) ? S.video.duration : null });
+    }
+    if (editor) {
+      editor.sceneLoaded(); prepareObjects(file, { plate: true, key: id ? `upload:${id}` : null });
+      if (want && id && want.id !== id) toast('Not the video you picked.', 4000);   // (after sceneLoaded's own)
+    } else toast('Capturing the empty scene…', 4000);
   } catch (e) {
     toast(`Can’t play ${file.name}. Try an MP4.`, 6000);
     log(`video file: ${e}`);
   }
   renderControls();
+}
+
+// ------------------------------------------------------------------ the Prepare pass (objects.js)
+// After a clip loads, the editor decodes it once: your own video's empty scene, from frames across the whole
+// clip (the live capture's first seconds stand in meanwhile), then every frame's objects. Export waits for it,
+// so the export and the preview read the same objects.
+let prepJob = null;
+function prepareObjects(file, { plate = false, key = null } = {}) {
+  if (!editor || !comp || !file) return null;
+  if (prepJob) prepJob.abort();
+  const job = prepJob = new AbortController(), { signal } = job, upload = S.upload;
+  S.objs = null; S.object = null; S.tracks = [];
+  const set = (f, step) => { if (prepJob === job) { S.objPrep = { f, step }; editor.objectsChanged(); } };
+  set(0, plate ? 'scene' : 'objects');
+  const w = canvas.width, h = canvas.height;
+  let resolveTracked;
+  S.objTracked = new Promise((r) => { resolveTracked = r; });
+  S.objPrepPromise = (async () => {
+    try {
+      const base = plate ? 0.3 : 0;
+      if (plate) {
+        const pw = Math.min(w, 960), ph = Math.round(pw * h / w);
+        const c = key ? await loadPass(`plate:${key}`) : null;
+        let img = c && c.w === pw && c.h === ph ? new ImageData(new Uint8ClampedArray(c.data), pw, ph) : null;
+        if (!img) {
+          img = await medianPlate(file, pw, ph, 40, { signal, onProgress: (f) => set(base * f, 'scene') });
+          if (img && key) savePass(`plate:${key}`, { w: pw, h: ph, data: img.data });
+        }
+        if (!img || signal.aborted) return;
+        S.capture = null;                           // the whole clip's empty scene replaces the live one
+        const full = pw === w ? img : toImageData(await createImageBitmap(img), w, h);
+        if (signal.aborted) return;                 // (another clip was opened meanwhile)
+        setPlate(full);
+        if (key && S.plateData) findDepth(key, S.plateData);
+        if (upload && S.plateData) { try { remember({ id: upload.id, thumb: thumbOf(S.plateData) }); } catch { /* no thumbnail */ } }
+      }
+      if (!S.plateData) return;
+      let tracked = false;
+      const res = await prepare(file, S.plateData, w, h, { signal, log, key,
+        onProgress: (f) => set(base + (1 - base) * f, tracked ? 'names' : 'objects'),
+        // the objects can be used (and exported) as soon as they are tracked; names and thumbnails follow
+        onTracked: (P) => {
+          if (signal.aborted) return;
+          tracked = true;
+          S.objs = P; S.tracks = []; S.pwStale = true;
+          log(`objects: ${P.objects.length} in ${P.times.length} frames`);
+          resolveTracked();
+          editor.objectsReady();
+        } });
+      if (!res || signal.aborted) return;
+      S.objPrep = null;
+      editor.objectsChanged();
+    } catch (e) {
+      if (signal.aborted) return;
+      log(`objects: ${e.message || e}`);
+      S.objPrep = { error: true }; editor.objectsChanged();
+    } finally { if (prepJob === job) prepJob = null; resolveTracked(); }
+  })();
+  return S.objPrepPromise;
+}
+function stopPrepare() {
+  if (prepJob) prepJob.abort();
+  if (depthJob) depthJob.abort();
+  prepJob = depthJob = null; S.objs = null; S.objPrep = null; S.object = null; S.farPrep = null;
+}
+
+// Your own video's depth (depth.js), from its empty scene, alongside the objects: kept per clip like the
+// pass. Until it lands, depth shapes use "higher is farther"; they are redrawn with it when it does.
+let depthJob = null;
+function findDepth(key, img) {
+  if (depthJob) depthJob.abort();
+  const job = depthJob = new AbortController(), g = sceneGen, w = canvas.width, h = canvas.height;
+  const live = () => depthJob === job && g === sceneGen;
+  const set = (f) => { if (live()) { S.farPrep = f == null ? null : { f }; if (editor) editor.depthChanged(); } };
+  set(0);
+  (async () => {
+    try {
+      const fw = Math.max(1, Math.floor(w / 2)), fh = Math.max(1, Math.floor(h / 2));
+      const c = await loadPass(`far:${key}`);
+      let far = c && c.w === fw && c.h === fh ? { w: fw, h: fh, f: new Float32Array(c.f), fg: new Float32Array(c.fg) } : null;
+      if (!far) {
+        const { estimateFar } = await import('./depth.js');
+        if (!live()) return;
+        far = await estimateFar(img, w, h, { signal: job.signal, log, onProgress: set });
+        if (live()) savePass(`far:${key}`, { w: far.w, h: far.h, f: far.f, fg: far.fg });
+      }
+      while (S.exporting && live()) await new Promise((r) => setTimeout(r, 300));   // not mid-export
+      if (!live()) return;
+      setFar(far);
+      log(`depth: ${far.w}x${far.h}`);
+    } catch (e) {
+      if (live()) log(`depth: ${e.message || e}`);           // no model here: lower stays nearer
+    } finally {
+      if (depthJob === job) { depthJob = null; S.farPrep = null; if (editor) editor.depthChanged(); }
+    }
+  })();
 }
 
 // ------------------------------------------------------------------ local server: generated worlds
@@ -1506,12 +1611,14 @@ function rippleAt(now, W, H) {
 }
 function drawPainted(p, bs, grow) {
   const painted = painting.worlds(), pk = peopleKey();   // pk: the key everyone walking wears (Select)
+  // objects carrying a world of their own (objects.js: Own world): a pass each, drawing only them
+  const own = [...new Set(lastBlobs.filter((b) => isOwnKey(b.world)).map((b) => b.world))];
   // the Reveal (a flood in Paint): each person changes as its ring passes their feet (Morph: its band)
   const fl = floodState(clock()), gate = (b, g) => {
     if (!fl) return 1;
     const f = floodAt(fl, b.fx, Math.min(0.999, b.fy)); return g ? f.u : f.w;
   };
-  const ws = [...new Set([...painted, ...(pk != null ? [pk] : [])])];
+  const ws = [...new Set([...painted, ...(pk != null ? [pk] : []), ...own])];
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
   let n = 0;
   const pass = (k, extra) => {
@@ -1539,6 +1646,10 @@ function drawPainted(p, bs, grow) {
     if (k === pk) {                                 // the people, alone, wearing this key's world
       uploadPW(lastBlobs, (b) => gate(b));
       pass(k, { paintTex: null, match: true });
+    }
+    if (isOwnKey(k)) {                              // an object carrying this world wherever it goes: it alone
+      uploadPW(lastBlobs, (b) => (b.world === k ? gate(b) : 0));
+      pass(k, { paintTex: null });
     }
   }
 }
@@ -1806,7 +1917,12 @@ canvas.addEventListener('pointermove', (e) => {
     beginStroke(p.x, p.y, p.erase);
     S.brush.at = [p.x, p.y];
   }
-  if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.objecting() : S.tool === 'select')) { S.hover = pickAt(...toFrame(e)); return; }
+  if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.objecting() : S.tool === 'select')) {
+    const [x, y] = toFrame(e);                     // (over a prepared object, the editor outlines it instead)
+    S.hover = editor && S.objs && S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) ? null : pickAt(x, y);
+    if (editor && editor.tool === 'select' && !p) editor.hover(x, y);
+    return;
+  }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
     // every sample the browser saw since the last event, so a fast stroke follows the hand
     for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat([e])) strokeTo(...toFrame(c));
@@ -1894,7 +2010,7 @@ function toggleHelp(show) { const h = $('help'); if (h) h.hidden = show === unde
 function switchSource() {
   if (!CFG.camera) { toast('The live camera runs in the local kiosk (see README)'); return; }
   if (exportBusy()) return;
-  sceneGen++; S.scene = -1;
+  sceneGen++; S.scene = -1; S.upload = null;
   useSource(S.source === 'camera' ? 'clip' : 'camera').then(renderControls);
 }
 
@@ -2076,6 +2192,9 @@ const editor = CFG.editor ? createEditor({
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
+  // the object at a point of the frame shown now (objects.js), or null
+  objectAt: (x, y) => (S.objs && S.video ? S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) : null),
+  frameTime,
 }) : null;
 bindControls();
 saveReady.then(renderExportButton);
@@ -2210,6 +2329,7 @@ window.__portal = {
   paintAt: (x, y) => painting.top(x, y).v,                 // how much paint, of any world
   paintWorldAt: (x, y) => { const k = painting.top(x, y).world; return k === -1 ? -1 : keyWorld(k); },   // which world (-1: none)
   paintedWorlds: () => painting.worlds().map(keyWorld),
+  strokes: () => painting.save(),
   // Export frames [start, end) seconds without saving; probeExport reads the file back (frames, duration, size)
   exportClip: (opts = {}) => exportClip({ save: false, ...opts }),
   probeExport: () => (S.lastExport ? probeVideo(S.lastExport.blob) : null),

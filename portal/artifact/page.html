@@ -109,7 +109,7 @@
   .seg button + button { border-left: 1px solid var(--edge); }
   .seg button[aria-pressed=true] { background: var(--sel); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
   .hint { margin: 0; color: var(--ink-2); }
-  #mask-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #mask-list { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 0; }
   #mask-list .hint { padding: 6px 10px; }
   .row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; cursor: default; }
   .row:hover { background: #3c3c3c; }
@@ -122,13 +122,33 @@
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
-  #masks-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view { flex: 0 1 auto; max-height: 45%; min-height: 0; display: flex; flex-direction: column; }
   #masks-view[hidden] { display: none; }
+  #objects-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #objects-view[hidden] { display: none; }
+  #obj-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #obj-list .empty { padding: 12px 10px; }
+  #obj-list .empty .hint { padding: 0; }
+  .row.obj { grid-template-columns: 40px minmax(0, 1fr) auto 14px; padding-left: 10px; }
+  .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .drop .seg button { white-space: nowrap; }
+  select.dd { height: 24px; min-width: 0; padding: 0 22px 0 6px; border: 1px solid var(--edge); border-radius: 2px;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23a9a9a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 5px center / 12px;
+    appearance: none; -webkit-appearance: none; cursor: pointer; }
+  select.dd:hover { border-color: #5a5a5a; }
+  select.dd option { background: var(--field); color: var(--ink); }
+  .f.pick { row-gap: 3px; }
+  .f.pick .desc { grid-column: 2; margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+  .obj-chip { position: absolute; z-index: 2; padding: 1px 6px; border-radius: 2px; font: 600 11px var(--ui); white-space: nowrap; pointer-events: none; }
+  .obj-chip.hot { background: rgba(20, 20, 20, .85); color: #fff; }
+  .obj-chip.on { background: var(--accent); color: var(--accent-ink); }
+  #obj-span { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: .85; pointer-events: none; }
   .drop { background: #262626; border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); }
   #mask-list .empty { padding: 12px 10px; }
   #mask-list .empty .hint { padding: 0; }
   .row.off .t, .row.off .n, .row.off .s { opacity: .45; }
   .row .t { width: 40px; height: 30px; background: var(--field); border: 1px solid var(--edge); }
+  .row img.t { object-fit: cover; }
   .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .s { display: flex; align-items: center; gap: 5px; color: var(--ink-2); white-space: nowrap; }
   .eye { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 2px; background: none; color: var(--ink-2); }
@@ -180,6 +200,14 @@
   .menu button:hover, .menu button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
   .menu button[aria-checked=true]::after { content: "✓"; float: right; }
   .menu hr { width: 100%; border: 0; border-top: 1px solid var(--edge); margin: 4px 0; }
+  .menu .menu-label { margin: 6px 10px 2px; color: var(--ink-2); font-size: 11px; }
+  .menu button.recent { display: flex; align-items: center; gap: 8px; max-width: 300px; }
+  .menu button.recent img, .menu button.recent .thumb { width: 48px; height: 27px; object-fit: cover; flex: none; border-radius: 2px; background: #2a2a2a; }
+  .menu button.recent .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu button.recent .len { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .menu button.recent:hover .num, .menu button.recent:focus-visible .num { color: inherit; }
+  .menu button.recent[aria-checked=true]::after { content: none; }
+  .menu button.recent[aria-checked=true] .name { font-weight: 600; }
 
   /* a phone: only the picture, Scene, Surprise me and Export; a tap turns what it touches into another world,
      and the strip of worlds under the picture gives it the one you pick */
@@ -242,7 +270,7 @@
   </header>
 
   <main id="stage">
-    <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
+    <canvas id="view" width="768" height="576" aria-label="The scene, with things crossing into your painted worlds"></canvas>
     <div id="coach" hidden><span class="mouse"><b>Click anything</b> to turn it into another world: people change as they walk in · drag to paint</span><span class="touch"><b>Tap anything</b> to make it another world: people change as they walk in</span></div>
     <div id="layer-labels" class="overlay" hidden></div>
     <div id="split" hidden><span class="l">Filmed</span><span class="r">Painted</span><i aria-label="Drag to compare" role="slider"></i></div>
@@ -263,6 +291,10 @@
     <div id="masks-view">
       <div class="ph">In this scene</div>
       <div id="mask-list" role="listbox" aria-label="Masks"></div>
+    </div>
+    <div id="objects-view">
+      <div class="ph">Objects <small id="obj-count"></small></div>
+      <div id="obj-list" role="listbox" aria-label="Objects"></div>
     </div>
   </aside>
 

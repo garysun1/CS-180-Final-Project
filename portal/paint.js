@@ -86,7 +86,7 @@ export class PaintMask {
     c.save();
     c.filter = feather > 0.5 ? `blur(${(feather / 2).toFixed(1)}px)` : 'none';
     c.fillStyle = erase ? '#000' : '#fff';
-    if (sh.kind === 'depth') c.drawImage(depthCanvas(sh.tau, W, H, far, erase ? 0 : 255), 0, 0);
+    if (sh.kind === 'depth') c.drawImage(depthCanvas(depthTau(sh, far), W, H, far, erase ? 0 : 255), 0, 0);
     else { c.beginPath(); shapePath(c, sh, W, H); c.fill(); }
     c.restore();
     this._changed(null);
@@ -121,6 +121,15 @@ export function shapePath(c, sh, W, H) {
     c.closePath();
   }
 }
+// A depth shape's threshold: the farness at the point clicked (at), read from the depth map the mask is
+// drawn with, so a map that arrives later (your own video's) redraws it; older shapes keep their tau.
+export function depthTau(sh, far) {
+  if (!sh.at) return sh.tau;
+  const [x, y] = sh.at;
+  const v = far ? far.f[Math.min(far.h - 1, Math.max(0, Math.floor(y * far.h))) * far.w + Math.min(far.w - 1, Math.max(0, Math.floor(x * far.w)))] : 1 - y;
+  return Math.min(0.98, Math.max(0.02, v));
+}
+
 // White where the scene is at least tau far from the camera (depth map far.f, 0 near .. 1 far), else
 // black; without a map, higher up the frame counts as farther.
 export function depthCanvas(tau, W, H, far, grey) {
@@ -180,6 +189,14 @@ export class Painting {
     if (Math.abs(this.soft(k) - v) < 1e-4) return;
     this.softs.set(k, v);
     this._replay();
+  }
+  // A new depth map: depth shapes clicked by point (depthTau) are redrawn with it.
+  setFar(far) {
+    this.far = far;
+    if (!this.strokes.some((s) => s.shape && s.shape.kind === 'depth' && s.shape.at)) return;
+    const cur = this.cur;                // a stroke being drawn goes on (it is among the strokes replayed)
+    this._replay();
+    this.cur = cur;
   }
   setHidden(k, on) { if (on) this.hidden.add(k); else this.hidden.delete(k); }
 
