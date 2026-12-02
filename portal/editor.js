@@ -185,16 +185,21 @@ export function createEditor(app) {
     const end = 0.1 * W - Math.min(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => (x - l.x * W) * n[0] + (y - l.y * H) * n[1]));
     const at = (s) => ({ kind: 'line', side: 'near',
       a: [(a[0] - s * n[0]) / W, (a[1] - s * n[1]) / H], b: [(b[0] - s * n[0]) / W, (b[1] - s * n[1]) / H] });
-    const n0 = painting.strokes.length, t0 = performance.now();
+    // the sweep's own strokes, known by identity (anything else painted meanwhile stays, in its order)
+    const arr = painting.strokes, ticks = new Set(), t0 = performance.now();
+    const unTick = () => { painting.strokes = painting.strokes.filter((x) => !ticks.has(x)); };
     let last = -1e9;
     sweeping = true; dropFresh();
     const step = (now) => {
-      if (!S.regions.includes(r)) { sweeping = false; return; }   // (another scene came in meanwhile)
+      if (painting.strokes !== arr) { sweeping = false; return; }   // (a new scene reset the paint meanwhile)
+      if (!S.regions.includes(r) || S.exporting) {    // (the line deleted or cleared, or an export began)
+        unTick(); painting._replay(); S.pwStale = true; sweeping = false; return;
+      }
       const t = Math.min(1, (now - t0) / ms), e = t * t * (3 - 2 * t);   // (eases in and out)
       // ~12 a second (each repaint rescans the mask): strokes add up, so the mask simply grows
-      if (t < 1 && now - last >= 80) { last = now; painting.shape(r.id, at(e * end)); S.pwStale = true; }
+      if (t < 1 && now - last >= 80) { last = now; painting.shape(r.id, at(e * end)); ticks.add(arr[arr.length - 1]); S.pwStale = true; }
       if (t < 1) { requestAnimationFrame(step); return; }
-      painting.strokes.length = n0;                   // the ticks become one stroke: one undo step
+      unTick();                                        // the ticks become one stroke: one undo step
       swept = edit(() => painting.shape(r.id, at(end)), 1);
       S.pwStale = true; sweeping = false;
     };
