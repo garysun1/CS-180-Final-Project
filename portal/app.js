@@ -1399,7 +1399,7 @@ function render(now, over = {}) {
     farTex: S.far && S.far.tex, tau: S.tau,
     waveOn: wave != null, wave, prevKind: S.wave && S.wave.prevKind, prevTex: S.wave && S.wave.prevTex,
     burst: !!bs, burstBox: bs && bs.box, burstPer: bs ? bs.per : -1, burstEdge: bs && bs.edge,
-    paintTex: paintTex.get(S.world) || null, ripple: rippleAt(now, W, H),
+    paintTex: paintTex.get(S.world) || null, ripple: rippleAt(now, W, H), split: S.split,
   };
   // Paint: the people standing in the current world (drawPainted uploads each painted world's own)
   if (S.mode === 5 && !fl) uploadPW(lastBlobs, (b) => (b.world === S.world ? (grow ? b.u : b.w) : 0));
@@ -1984,7 +1984,7 @@ const editor = CFG.editor ? createEditor({
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
-  setWorld, setBrush, paintShape, selectObject, magicAt, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
 }) : null;

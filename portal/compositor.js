@@ -45,6 +45,7 @@ uniform ivec2 uAffN, uAffNPrev;
 uniform vec2 uP0, uN, uLens;
 uniform vec3 uPortal;
 uniform vec4 uGlitchBox;
+uniform float uSplit;                                    // compare: the filmed clip left of this x (0: off)
 uniform vec4 uRipple;                                    // a crossing's ring on the floor: centre px, radius px, strength
 uniform float uSquash, uLensR, uGlitch, uSeed, uFlash, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
 uniform float uHasFar, uTau, uWave, uWaveOn, uBurst, uBurstEdge;
@@ -579,6 +580,12 @@ void main() {
       if (n == 1) c = ci; else c[i] = ci[i];
     }
   }
+  if (uSplit > 0.0 && uView == 0) {                       // compare: filmed on the left, a bright line at the handle
+    float dx = (uv.x - uSplit) * uRes.x / uS;
+    if (dx < 0.0) { c = texture(uCam, uv).rgb; gW = 0.0; }
+    float line = exp(-dx * dx / 2.0);
+    c = mix(c, vec3(1.0), line); gW = max(gW, line);
+  }
   o = vec4(mix(c, vec3(1.0), uFlash), uLayer > 0.5 && uView == 0 ? gW : 1.0);
 }`;
 
@@ -808,6 +815,7 @@ export class Compositor {
     gl.uniform3f(this._u('uPortal'), p.portal[0], p.portal[1], p.portal[2]);
     const box = p.burstBox || [0, 0, 0, 0];
     gl.uniform4f(this._u('uGlitchBox'), box[0], box[1], box[2], box[3]);
+    f('uSplit', p.split || 0);
     const rp = p.ripple || [0, 0, 0, 0];
     gl.uniform4f(this._u('uRipple'), rp[0], rp[1], rp[2], rp[3]);
     f('uSquash', p.squash); f('uLensR', p.lensR); f('uGlitch', p.glitch); f('uSeed', p.seed);

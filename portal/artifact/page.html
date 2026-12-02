@@ -37,7 +37,16 @@
   .ib { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
   .ib:hover:not(:disabled) { background: var(--sel); }
   #b-surprise { height: 30px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: var(--ink); margin-right: 8px; }
-  #b-surprise:hover { border-color: var(--accent); }
+  #b-surprise:hover, #b-compare:hover { border-color: var(--accent); }
+  #b-compare { height: 30px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: var(--ink); margin-right: 6px; }
+  #b-compare[aria-pressed=true] { border-color: var(--accent); background: var(--sel); }
+  #split { position: absolute; pointer-events: none; }
+  #split[hidden] { display: none; }
+  #split span { position: absolute; top: 8px; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, .6); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  #split .l { left: 8px; } #split .r { right: 8px; }
+  #split i { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff; pointer-events: auto;
+    cursor: ew-resize; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); touch-action: none; }
+  #split i::before { content: '‹ ›'; position: absolute; inset: 0; display: grid; place-items: center; color: #111; font: 700 13px var(--ui); }
   #b-export { height: 30px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
   #b-export[aria-pressed=true] { background: #ffb347; }
 
@@ -171,7 +180,7 @@
     .app { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); }
     header { grid-column: 1; }
     #stage { padding: 8px; }
-    aside, #timeline, #tools, .vsep, #save-state, #b-undo, #b-redo { display: none; }
+    aside, #timeline, #tools, .vsep, #save-state, #b-undo, #b-redo, #b-compare { display: none; }
     #b-surprise { margin-right: 4px; padding: 0 10px; }
     #b-export { padding: 0 10px; }
     #coach { top: 16px; font-size: 12px; }
@@ -187,6 +196,7 @@
     <span class="vsep" aria-hidden="true"></span>
     <div id="tools" role="toolbar" aria-label="Tools"><span id="tool-buttons" style="display:flex;gap:2px"></span></div>
     <span class="spacer"></span>
+    <button type="button" id="b-compare" aria-pressed="false" title="Filmed and painted side by side (C)">Compare</button>
     <button type="button" id="b-surprise" title="A new composition of worlds">✦ Surprise me</button>
     <span id="save-state" role="status"></span>
     <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
@@ -198,6 +208,7 @@
   <main id="stage">
     <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
     <div id="coach" hidden><span class="mouse"><b>Click anything</b> in the picture to turn it into another world · drag to paint</span><span class="touch"><b>Tap anything</b> to turn it into another world</span></div>
+    <div id="split" hidden><span class="l">Filmed</span><span class="r">Painted</span><i aria-label="Drag to compare" role="slider"></i></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
   </main>

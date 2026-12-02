@@ -16,7 +16,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world (click again for the next). Drag to paint; Alt-drag to erase.', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world (click again, or scroll, for the next). Drag to paint; Alt-drag to erase.', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -713,9 +713,22 @@ export function createEditor(app) {
     const v = S.video; if (!v || S.exporting) return;
     if (v.paused) v.play().catch(() => {}); else v.pause();
   }
+  // Compare: the filmed clip left of a handle, the painted result right of it (the shader draws it, so
+  // Export keeps it); the handle drags
+  function compare() {
+    S.split = S.split == null ? 0.5 : null;
+    $('b-compare').setAttribute('aria-pressed', String(S.split != null));
+  }
+  function placeSplit() {
+    const sp = $('split'); if (!sp) return;
+    sp.hidden = S.split == null; if (sp.hidden) return;
+    const c = app.canvas;
+    Object.assign(sp.style, { left: `${c.offsetLeft}px`, top: `${c.offsetTop}px`, width: `${c.offsetWidth}px`, height: `${c.offsetHeight}px` });
+    sp.querySelector('i').style.left = `${100 * S.split}%`;
+  }
   function tick() {
     requestAnimationFrame(tick);
-    outline();
+    outline(); placeSplit();
     const v = S.video; if (!v) return;
     const d = isFinite(v.duration) ? v.duration : 0;
     if (d && rulerFor !== d) { buildRuler(); renderTop(); renderCrossings(); }
@@ -746,6 +759,18 @@ export function createEditor(app) {
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-export', 'click', exportMenu);
+    on('b-compare', 'click', compare);
+    const knob = $('split') && $('split').querySelector('i');
+    if (knob) {
+      let drag = false;
+      knob.addEventListener('pointerdown', (e) => { drag = true; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+      knob.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const c = app.canvas.getBoundingClientRect();
+        S.split = Math.min(0.98, Math.max(0.02, (e.clientX - c.left) / c.width));
+      });
+      knob.addEventListener('pointerup', () => { drag = false; });
+    }
     on('scene-btn', 'click', sceneMenu);
     on('b-play', 'click', togglePlay);
     on('video-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
@@ -757,6 +782,20 @@ export function createEditor(app) {
     buildTools();
     app.canvas.style.cursor = 'default';
     app.canvas.addEventListener('pointerleave', () => setHover(null));
+    // scroll over a painted thing: its worlds one by one (down the next, up the one before); over anything
+    // else, the first scroll step is a click. A trackpad's stream of small steps adds up, at most ~6 a second.
+    let wheel = 0, wheelT = 0;
+    app.canvas.addEventListener('wheel', (e) => {
+      if (tool !== 'select' || S.exporting) return;
+      e.preventDefault();
+      wheel += e.deltaY;
+      if (Math.abs(wheel) < 60 || performance.now() - wheelT < 160) return;
+      const d = Math.sign(wheel); wheel = 0; wheelT = performance.now();
+      const [x, y] = app.toFrame(e), top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
+      if (!r || r.hidden) { pick(x, y); return; }
+      const o = app.visualOrder(), w = o[(o.indexOf(r.world) + d + o.length) % o.length];
+      setMaskWorld(r.id, w); app.toast(`${r.name} → ${app.displayName(w)}`, 1200);
+    }, { passive: false });
     requestAnimationFrame(tick);
   }
   function key(e) {
@@ -772,6 +811,7 @@ export function createEditor(app) {
     else if (e.key === '[') app.setBrush(S.brush.r / 1.2);
     else if (e.key === ']') app.setBrush(S.brush.r * 1.2);
     else if (k === 'n') addMask();
+    else if (k === 'c') compare();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.region) deleteMask(S.region);
     else if (k >= '1' && k <= '9') { const o = app.visualOrder(); if (o[+k - 1] != null) useWorld(o[+k - 1]); }
   }
