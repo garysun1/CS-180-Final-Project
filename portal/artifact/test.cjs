@@ -609,7 +609,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.1) { await seek(t); p.reanalyse(1); }
       return { gapless, crossings: s.crossings, log: (s.crossLog || []).length };
     });
-    await page.keyboard.press('c'); await sleep(1500);   // (the handle sweeps in from the right to 0.35)
+    await page.keyboard.press('c');                  // (the handle sweeps in from the right to 0.35, a frame at a time)
+    await page.waitForFunction(() => window.__portal.state.split != null && window.__portal.state.split < 0.36, null, { timeout: 60000 }).catch(() => {});
     report.extras.compare = await page.evaluate(() => { const p = window.__portal; p.holdFrame(); p.renderNow();
       const out = { split: p.state.split, filmed: p.compare(0.02, 0.32), painted: p.compare(0.55, 0.98) };
       p.holdFrame(false); return out; });            // (let go: a held frame would starve the upload's capture)
