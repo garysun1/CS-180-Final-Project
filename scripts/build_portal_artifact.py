@@ -180,7 +180,12 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
         if not os.path.exists(src):
             raise SystemExit(f"missing {src}: run portal/fetch_vendor.sh")
         shutil.copy(src, os.path.join(out, "vendor", name))
-    shutil.copy(os.path.join(PORTAL, "artifact", "page.html"), os.path.join(out, "page.html"))
+    # (no object detector or depth model in this build: the page is told, so it does not ask for them)
+    with open(os.path.join(PORTAL, "artifact", "page.html")) as f:
+        page = f.read()
+    assert "window.PORTAL_CONFIG = { " in page
+    with open(os.path.join(out, "page.html"), "w") as f:
+        f.write(page.replace("window.PORTAL_CONFIG = { ", "window.PORTAL_CONFIG = { detector: false, depth: false, ", 1))
     scenes, rung_sizes = [], {}
     for sc in SCENES:
         plate = cv2.imread(os.path.join(ROOT, sc["plate"]))

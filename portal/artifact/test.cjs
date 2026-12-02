@@ -358,7 +358,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       for (const x of [0.6, 0.72, 0.84, 0.96]) p.paint([[x, 0], [x, 1]], { r: 60 });
       s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play().catch(() => {}); s.autoGlitch = true;
       const t0 = performance.now();
-      while (s.crossings === 0 && performance.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 250));
+      // (60 s: the Prepare pass, objects.js, shares this slow machine's one CPU meanwhile)
+      while (s.crossings === 0 && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));
       const out = { crossings: s.crossings, seconds: (performance.now() - t0) / 1000 };
       p.clearPaint(); p.setMode(0);
       return out;
@@ -732,7 +733,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(report.uploadExport && report.uploadExport.frames === Math.round(uploadFps),
           `upload export ${JSON.stringify(report.uploadExport)} (file: ${uploadFps} fps)`);
     await page.screenshot({ path: path.join(out, 'd7_upload.png') });
-    check(report.upload.sceneLabel === 'Your video', `upload label ${report.upload.sceneLabel}`);
+    check(report.upload.sceneLabel === 'fallback.mp4', `upload label ${report.upload.sceneLabel}`);   // (your own video: its file's name)
     report.desktopErrors = errors;
     check(errors.length === 0, 'desktop errors');
     await ctx.close();

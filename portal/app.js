@@ -17,6 +17,9 @@ const CFG = Object.assign({
   scenes: null, startScene: 0, floodHint: false,
   // editor: the hosted page's canvas editor (editor.js): Paint only, masks as regions, a timeline
   editor: false,
+  // detector, depth: the object detector (names objects) and the in-browser depth model are shipped (the
+  // claude.ai artifact build has neither: objects stay unnamed, and lower in the frame is nearer)
+  detector: true, depth: true,
 }, window.PORTAL_CONFIG || {});
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -1364,7 +1367,7 @@ function prepareObjects(file, { plate = false, key = null } = {}) {
       }
       if (!S.plateData) return;
       let tracked = false;
-      const res = await prepare(file, S.plateData, w, h, { signal, log, key,
+      const res = await prepare(file, S.plateData, w, h, { signal, log, key, names: CFG.detector,
         onProgress: (f) => set(base + (1 - base) * f, tracked ? 'names' : 'objects'),
         // the objects can be used (and exported) as soon as they are tracked; names and thumbnails follow
         onTracked: (P) => {
@@ -1396,6 +1399,7 @@ function stopPrepare() {
 // pass. Until it lands, depth shapes use "higher is farther"; they are redrawn with it when it does.
 let depthJob = null;
 function findDepth(key, img) {
+  if (!CFG.depth) return;
   if (depthJob) depthJob.abort();
   const job = depthJob = new AbortController(), g = sceneGen, w = canvas.width, h = canvas.height;
   const live = () => depthJob === job && g === sceneGen;
