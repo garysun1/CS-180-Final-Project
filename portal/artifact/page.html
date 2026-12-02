@@ -93,8 +93,9 @@
   .row.on { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
   .row.hot:not(.on) { background: #3c3c3c; }
   .f.wide { grid-template-columns: 72px minmax(0, 1fr); }
-  .shapes { display: flex; flex-wrap: wrap; gap: 1px; justify-content: flex-end; }
-  .shapes .tool { width: 26px; }
+  .shapes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .shapes .tool { width: auto; height: 28px; display: flex; gap: 7px; justify-content: flex-start; padding: 0 8px; font: inherit; color: var(--ink-2); }
+  .shapes .tool[aria-pressed="true"] { color: var(--ink); }
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
@@ -195,15 +196,11 @@
       <div class="pb" id="tool-props"></div>
     </div>
     <div id="worlds-view">
-      <div class="ph">Worlds</div>
+      <div class="ph">Worlds <small id="worlds-for"></small></div>
       <div id="world-grid"></div>
     </div>
-    <div id="mask-view" hidden>
-      <div class="ph">Painting into <small id="mask-name"></small></div>
-      <div class="pb" id="mask-props"></div>
-    </div>
     <div id="masks-view">
-      <div class="ph">Masks</div>
+      <div class="ph">In this scene</div>
       <div id="mask-list" role="listbox" aria-label="Masks"></div>
     </div>
   </aside>

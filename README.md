@@ -8,9 +8,16 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 [Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · demo video (coming)
 
-![The editor on the filmed plaza: four masks, each made with one click of the Object shape: the grass in Pointillism, the road in Van Gogh, the buildings in Cyberpunk, and the people in stained glass](docs/media/interface.jpg)(docs/media/interface.jpg)
+![The editor on the filmed plaza: four masks, each made with one click: the grass in Pointillism, the road in Van Gogh, the buildings in Cyberpunk, and the people in stained glass](docs/media/interface.jpg)(docs/media/interface.jpg)
 
-The hosted page is an editor: pick a scene, paint **masks** on the clip with the brush, an **object** (one click selects all the grass, the sky, the buildings, or the people) or a shape (a line, a ring on the ground, a lens, a depth, the whole frame), and give each mask a **world** and a transition (Cut or Morph). Whoever walks into a mask changes into its world as a whole; a mask holding the people dresses everyone walking in its world. **Export video** saves the result (MP4, or WebM where the browser lacks H.264). The live-camera kiosk keeps its own line, ring, lens and flood.
+The hosted page is an editor. It opens on a filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you.
+
+- **Click anything** (the grass, the sky, the buildings, the people) and it becomes another world; click again for the next one. **Surprise me** makes a whole scene.
+- **Drag** to paint a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
+- **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
+- **Export** saves the video (MP4, or WebM where the browser lacks H.264), a phone-shaped before/after, or the six seconds around the first crossing.
+
+The live-camera kiosk keeps its own line, ring, lens and flood.
 
 ## How it works
 
@@ -39,7 +46,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 
 ## Status
 
-- **Built:** the editor (masks with a world and a transition each, painted with the brush, an object or a shape; undo, a timeline, Export), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there only the people can be picked with Object), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the editor (click-to-world, Surprise me, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, three exports), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (with filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a click can only pick the people), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds and object labels for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).

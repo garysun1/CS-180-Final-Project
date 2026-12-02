@@ -37,11 +37,11 @@ const SHAPES = [
     icon: 'M4 20L20 4' },
   { id: 'ring', name: 'Portal', hint: 'Drag out a ring on the ground.',
     icon: 'M3 15a9 4 0 1 0 18 0a9 4 0 1 0-18 0' },
-  { id: 'lens', name: 'Lens', hint: 'Drag out a circle.',
+  { id: 'lens', name: 'Circle', hint: 'Drag out a circle.',
     icon: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0' },
-  { id: 'depth', name: 'Depth', hint: 'Click where the world should start.',
+  { id: 'depth', name: 'Far away', hint: 'Click a point: everything farther away than it.',
     icon: 'M3 20h18M6 16h12M9 12h6M11 8h2' },
-  { id: 'fill', name: 'Fill frame', hint: 'Click to fill the frame.', icon: 'M4 4h16v16H4z' },
+  { id: 'fill', name: 'Everything', hint: 'Click to fill the frame.', icon: 'M4 4h16v16H4z' },
 ];
 const GROUPS = { generated: 'AI-generated', yours: 'Your images', filter: 'Filter (no AI)' };
 // Your own pictures as worlds (app.js takeFile): off for now; true brings back the gallery tile and image drops.
@@ -401,12 +401,12 @@ export function createEditor(app) {
         const bar = el('div', { className: 'shapes', role: 'group' });
         bar.setAttribute('aria-label', 'Shape');
         for (const sh of SHAPES) {
-          const b = el('button', { type: 'button', className: 'tool', title: sh.name }, [svg(sh.icon)]);
+          const b = el('button', { type: 'button', className: 'tool', title: sh.hint }, [svg(sh.icon, 14), el('span', { textContent: sh.name })]);
           b.setAttribute('aria-label', sh.name); b.setAttribute('aria-pressed', String(sh.id === shape));
           b.addEventListener('click', () => { shape = sh.id; draft = null; preview(); render(); });
           bar.append(b);
         }
-        const f = field(st.label, bar, null); f.classList.add('wide'); kids.push(f);
+        kids.push(bar);
       }
       if (st.id === 'side') {
         const seg = el('div', { className: 'seg', role: 'group' });
@@ -476,34 +476,17 @@ export function createEditor(app) {
     const kids = [grid];
     return kids;
   }
+  // one panel: the worlds on top (a click gives the selected thing that world, or starts painting one),
+  // and below them the things in the scene, the selected one opened up with its settings
   function renderWorlds() {
     const box = $('world-grid'); if (!box) return;
-    box.replaceChildren(...gallery(-1, (i) => startMask(i)));
-  }
-  // which views the tool shows. Select: the list of masks, the selected one opened up in place with its
-  // settings. Brush: the mask it paints into, or the worlds to paint with. Eraser: only its own settings.
-  function renderMask() {
-    const box = $('mask-props'); if (!box) return;
     const r = region();
-    $('masks-view').hidden = tool !== 'select';
-    $('mask-view').hidden = !r || tool !== 'brush'; $('worlds-view').hidden = !!r || tool !== 'brush';
-    $('mask-name').textContent = r ? r.name : '';
-    box.replaceChildren(...(r && tool === 'brush' ? maskProps(r) : []));
+    $('worlds-for').textContent = r ? `for ${r.name}` : 'pick one, then paint';
+    box.replaceChildren(...gallery(r ? r.world : -1, (i) => useWorld(i)));
   }
-  // a mask's settings: its world, transition and (Morph) edge width
+  // a mask's settings: who steps in, and its edge (sharp: a cut; softer: the world grows out of the scene)
   function maskProps(r) {
-    const pics = gallery(r.world, (i) => useWorld(i));
-    const kids = [...pics];
-    const seg = el('div', { className: 'seg', role: 'group' });
-    seg.setAttribute('aria-label', 'Transition');
-    for (const [v, label, tip] of [[false, 'Cut', 'Sharp edge'],
-                                   [true, 'Morph', 'Soft edge that grows in']]) {
-      const b = el('button', { type: 'button', textContent: label, title: tip });
-      b.setAttribute('aria-pressed', String(r.grow === v));
-      b.addEventListener('click', () => { if (r.grow !== v) setRegion({ grow: v }); });
-      seg.append(b);
-    }
-    kids.push(field('Transition', seg, null));
+    const kids = [];
     if (!r.people) {                                 // who steps in takes the world's colours, or stays as filmed
       const ps = el('div', { className: 'seg', role: 'group' });
       ps.setAttribute('aria-label', 'People who step in');
@@ -516,16 +499,24 @@ export function createEditor(app) {
       }
       kids.push(field('People', ps, null));
     }
-    if (r.grow) {
-      const pct = (v) => `${Math.round(100 * (v - EDGE.min) / (EDGE.max - EDGE.min))}%`;
-      const out = el('output', { className: 'num', textContent: pct(r.soft) });
-      let before = null;
-      kids.push(field('Edge width', slider({ min: EDGE.min, max: EDGE.max, step: 0.01, value: r.soft, label: 'Edge width',
-        oninput: (v) => { if (!before) before = snapshot(); r.soft = v; painting.setSoft(r.id, v); out.textContent = pct(v); S.pwStale = true; },
-        onchange: () => {
-          if (before) { hist.push({ kind: 'masks', before, after: snapshot(), strokes: 0 }); redos.length = 0; before = null; scheduleSave(); }
-        } }), out));
-    }
+    // one slider: at Sharp the mask is a cut; past it, a soft edge (Morph) that widens toward Soft
+    const word = (v) => (v <= 0 ? 'Sharp' : v < 0.5 ? 'Soft' : 'Softer');
+    const v0 = r.grow ? (r.soft - EDGE.min) / (EDGE.max - EDGE.min) * 0.95 + 0.05 : 0;
+    const out = el('output', { className: 'num', textContent: word(v0) });
+    let before = null;
+    const edge = slider({ min: 0, max: 1, step: 0.01, value: v0, label: 'Edge',
+      oninput: (v) => {
+        if (!before) before = snapshot();
+        const grow = v >= 0.05;
+        if (grow) { r.soft = EDGE.min + (EDGE.max - EDGE.min) * (v - 0.05) / 0.95; painting.setSoft(r.id, r.soft); }
+        if (r.grow !== grow) { r.grow = grow; app.changed(); }
+        out.textContent = word(grow ? v : 0); S.pwStale = true;
+      },
+      onchange: () => {
+        if (before) { hist.push({ kind: 'masks', before, after: snapshot(), strokes: 0 }); redos.length = 0; before = null; scheduleSave(); }
+      } });
+    edge.title = 'Sharp: a clean cut. Soft: the world grows out of the filmed scene.';
+    kids.push(field('Edge', edge, out));
     return kids;
   }
   function thumb(r) {
@@ -553,7 +544,7 @@ export function createEditor(app) {
   function renderMasks() {
     const box = $('mask-list'); if (!box) return;
     if (!S.regions.length) {
-      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Nothing painted yet.' })])); return;
+      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Click anything in the picture.' })])); return;
     }
     box.replaceChildren(...[...S.regions].reverse().map((r) => {
       const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') + (r.id === hovered ? ' hot' : '') });
@@ -590,7 +581,7 @@ export function createEditor(app) {
       row.addEventListener('dblclick', () => { renaming = r.id; render(); });
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); selectMask(r.id); openMenu(e.clientX, e.clientY, r); });
       if (!open) return [row];
-      const del = el('button', { type: 'button', className: 'del', textContent: 'Delete mask' });
+      const del = el('button', { type: 'button', className: 'del', textContent: 'Delete' });
       del.addEventListener('click', () => deleteMask(r.id));
       const drop = el('div', { className: 'drop pb' }, [...maskProps(r), del]);
       return [row, drop];
@@ -740,7 +731,7 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- render, bind, keys
   function render() {
     for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
-    renderTool(); renderMask(); if (!$('worlds-view').hidden) renderWorlds(); renderMasks(); renderTop();
+    renderTool(); renderWorlds(); renderMasks(); renderTop();
   }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
