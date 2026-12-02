@@ -59,7 +59,10 @@ self.onmessage = async ({ data: { input, size } }) => {
     const models = await (await fetch(new URL('models/depth/models.json', BASE))).json();
     let gpu = false;
     try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { /* no WebGPU */ }
-    const tries = gpu && models.webgpu ? [['webgpu', models.webgpu], ['wasm', models.wasm]] : [['wasm', models.wasm]];
+    // WebAssembly runs the half-precision model too (it casts at the edges); ONNX Runtime Web's WebAssembly build
+    // has no ConvInteger, so the int8 model fails to load there and is only a last resort
+    const tries = [...(gpu && models.webgpu ? [['webgpu', models.webgpu]] : []), ['wasm', models.webgpu || models.wasm], ['wasm', models.wasm]]
+      .filter(([ep, n], i, a) => n && a.findIndex(([e2, n2]) => e2 === ep && n2 === n) === i);
     const dims = [1, 3, size, size];
     let out = null, err = null;
     for (const [ep, name] of tries) {               // WebGPU, and WebAssembly if it fails (loading or running)
