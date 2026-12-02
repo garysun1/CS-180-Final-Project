@@ -1014,7 +1014,23 @@ function setEraser(on) { S.brush.erase = on; renderControls(); }
 // frame by frame, as in playback. Playback pauses meanwhile and resumes where it was. Pressing Export
 // again stops it. If the viewer turns the save down, the file is kept and the button offers it again.
 let exportJob = null;
-async function exportClip({ start = 0, end = null, save = true } = {}) {
+// The before/after picture: the filmed frame on top, the result below, each labelled; two 16:9 or 4:3
+// pictures stacked come close to a phone's portrait screen
+function stackFrame(out, frame) {
+  const x = out.getContext('2d'), W = canvas.width, H = canvas.height, s = W / 768;
+  x.drawImage(frame, 0, 0, W, H);
+  x.drawImage(canvas, 0, H, W, H);
+  x.fillStyle = '#000'; x.fillRect(0, H - Math.round(s), W, Math.round(2 * s));
+  const label = (t, y) => {
+    x.font = `600 ${Math.round(18 * s)}px system-ui, sans-serif`;
+    const w = x.measureText(t).width + 20 * s;
+    x.fillStyle = 'rgba(10,12,16,.72)'; x.beginPath(); x.roundRect(12 * s, y, w, 30 * s, 15 * s); x.fill();
+    x.fillStyle = '#fff'; x.fillText(t, 22 * s, y + 21 * s);
+  };
+  label('Filmed', 12 * s);
+  label('Cross the Line', H + 12 * s);
+}
+async function exportClip({ start = 0, end = null, save = true, stack = false } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
   if (save && S.unsaved) return saveExport(true);
   const v = S.video;
@@ -1035,9 +1051,13 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   try {
     const file = S.clipFile || await fetchBlob(v.currentSrc);   // (the kiosk's clip has no file yet)
     const base = performance.now();
+    const out = stack ? Object.assign(document.createElement('canvas'), { width: canvas.width, height: 2 * canvas.height }) : canvas;
     res = await exportVideo({
-      canvas, file, start, end: stop, signal: exportJob.signal,
-      step: (frame, t) => { heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt); },
+      canvas, out, file, start, end: stop, signal: exportJob.signal,
+      step: (frame, t) => {
+        heldFrame = frame; clockAt = base + t * 1000; exportT = start + t; onVideoFrame(); render(clockAt);
+        if (stack) stackFrame(out, frame);           // (right after drawing: the WebGL picture is still there)
+      },
       onProgress: (f) => { S.exportProgress = f; renderExportButton(); },
     });
   } catch (e) { err = e; }
@@ -1059,7 +1079,7 @@ async function exportClip({ start = 0, end = null, save = true } = {}) {
   if (!res) { toast('Export stopped'); return null; }
   S.lastExport = res;
   const slug = (x) => String(x || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${slug(displayName(currentWorld()))}.${res.ext}`;
+  const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${stack ? 'before-after' : slug(displayName(currentWorld()))}.${res.ext}`;
   toast(`Exported (${(res.blob.size / 1e6).toFixed(1)} MB)`);
   if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
   return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };

@@ -602,6 +602,22 @@ export function createEditor(app) {
   addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu') && !e.target.closest('#scene-btn')) closeMenus(); });
 
   // ---------------------------------------------------------------- top bar
+  // Export: the video, or before/after stacked for phones; while one runs (or waits to be saved), the button
+  // stops (or saves) it as before
+  function exportMenu() {
+    if (S.exporting || S.unsaved) { app.exportClip(); return; }
+    if (document.querySelector('.menu')) { closeMenus(); return; }
+    const m = el('div', { className: 'menu', role: 'menu' });
+    for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }]]) {
+      const b = el('button', { type: 'button', role: 'menuitem', textContent: label });
+      b.addEventListener('click', () => { closeMenus(); app.exportClip(opts); });
+      m.append(b);
+    }
+    document.body.append(m);
+    const r = $('b-export').getBoundingClientRect();
+    m.style.left = `${Math.max(8, r.right - 220)}px`; m.style.top = `${r.bottom + 4}px`;
+    m.querySelector('button').focus();
+  }
   function sceneMenu() {
     const btn = $('scene-btn');
     if (document.querySelector('.menu')) { closeMenus(); return; }
@@ -697,7 +713,7 @@ export function createEditor(app) {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
-    on('b-export', 'click', () => app.exportClip());
+    on('b-export', 'click', exportMenu);
     on('scene-btn', 'click', sceneMenu);
     on('b-play', 'click', togglePlay);
     on('video-file', 'change', (e) => { app.takeFile(e.target.files[0]); e.target.value = ''; });
