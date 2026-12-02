@@ -124,7 +124,7 @@ export function createEditor(app) {
   }
   function newRegion(world = defaultWorld()) {
     const n = nextId++;
-    const r = { id: `m${n}`, name: `Mask ${n}`, world, grow: S.seam !== 'cut', soft: 0.5, hidden: false, fresh: true };
+    const r = { id: `m${n}`, name: 'Brush', world, grow: S.seam !== 'cut', soft: 0.5, hidden: false, fresh: true };
     S.regions.push(r); S.region = r.id;
     return r;
   }
@@ -163,7 +163,8 @@ export function createEditor(app) {
   function deselect() { dropFresh(); S.region = null; changed(false); }
   function deleteMask(id) {
     const r = app.regionOf(id); if (!r) return;
-    edit(() => { app.clearPaint(id); S.regions = S.regions.filter((x) => x.id !== id); if (S.region === id) S.region = null; }, 1);
+    // (as if never painted: what it covered in the other masks comes back)
+    edit(() => { app.dropPaint(id); S.regions = S.regions.filter((x) => x.id !== id); if (S.region === id) S.region = null; }, 1);
     app.toast(`Deleted ${r.name}`);
   }
   function clearMask(id) { edit(() => app.clearPaint(id), 1); }
@@ -171,19 +172,33 @@ export function createEditor(app) {
   function selectMask(id) { dropFresh(id); S.region = id; const r = region(); if (r) app.setWorld(r.world, true); changed(false); }
 
   // ---------------------------------------------------------------- history
+  function undoEntry(e) {
+    if (e.kind === 'group') for (const x of [...e.items].reverse()) undoEntry(x);
+    else if (e.kind === 'paint') app.undoPaint();
+    else { for (let k = 0; k < e.strokes; k++) app.undoPaint(); applyRegions(e.before); }
+  }
+  function redoEntry(e) {
+    if (e.kind === 'group') for (const x of e.items) redoEntry(x);
+    else if (e.kind === 'paint') app.redoPaint();
+    else { for (let k = 0; k < e.strokes; k++) app.redoPaint(); applyRegions(e.after); }
+  }
   function undo() {
     const e = hist.pop();
     if (!e) { app.toast('Nothing to undo', 1000); return; }
-    if (e.kind === 'paint') app.undoPaint();
-    else { for (let k = 0; k < e.strokes; k++) app.undoPaint(); applyRegions(e.before); }
-    redos.push(e); changed();
+    undoEntry(e); redos.push(e); changed();
   }
   function redo() {
     const e = redos.pop();
     if (!e) { app.toast('Nothing to redo', 1000); return; }
-    if (e.kind === 'paint') app.redoPaint();
-    else { for (let k = 0; k < e.strokes; k++) app.redoPaint(); applyRegions(e.after); }
-    hist.push(e); changed();
+    redoEntry(e); hist.push(e); changed();
+  }
+  // several changes as one undo step (Surprise me: clear, then a mask per thing)
+  function group(fn) {
+    const h0 = hist.length;
+    try { return fn(); } finally {
+      const items = hist.splice(h0);
+      if (items.length > 1) hist.push({ kind: 'group', items }); else hist.push(...items);
+    }
   }
 
   // ---------------------------------------------------------------- saving (per scene, in this browser)
@@ -227,7 +242,7 @@ export function createEditor(app) {
     nextId = d.next || regions.length + 1;
     S.regions = regions; S.region = null;
     syncPainting();
-    try { painting.load((d.strokes || []).filter((s) => s.clear != null || app.regionOf(s.world) || s.erase)); }
+    try { painting.load((d.strokes || []).filter((s) => s.clear != null || s.drop != null || app.regionOf(s.world) || s.erase)); }
     catch (e) { app.log(`restore: ${e.message || e}`); }
     return true;
   }
@@ -248,7 +263,7 @@ export function createEditor(app) {
     // a clicked mask is in the link as it was clicked: one stroke (the object, the line), none for the people.
     // Anything painted, erased or cleared on it since, and masks painted by hand, are not.
     const n = new Map();
-    for (const st of painting.save()) { const k = st.clear != null ? st.clear : st.world; n.set(k, (n.get(k) || 0) + 1); }
+    for (const st of painting.save()) { const k = st.clear != null ? st.clear : st.drop != null ? st.drop : st.world; n.set(k, (n.get(k) || 0) + 1); }
     const shown = S.regions.filter((r) => !r.hidden);
     const clicked = (r) => r.obj && r.obj !== 'people' && (n.get(r.id) || 0) === 1;
     const items = [...shown.filter(clicked).map((r) => `${r.obj}:${slug(r.world)}`),
@@ -325,6 +340,7 @@ export function createEditor(app) {
 
   // ---------------------------------------------------------------- tools
   function toolSet(id) {
+    if (id !== 'select') coach(false);                // (they found the tools)
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
     if (!t.select) hovered = null;
@@ -401,7 +417,10 @@ export function createEditor(app) {
     if (shape === 'object') { app.selectObject(...d.b); return; }
     const sh = shapeOf(d);
     if (!sh) { app.toast('Drag farther', 1500); return; }
+    const r = region(), fresh = !r || r.fresh;
     app.paintShape(sh);
+    const now = region();                            // a mask this shape started is named after it
+    if (fresh && now && now.name === 'Brush') now.name = SHAPES.find((x) => x.id === shape).name;
   }
   // the shape being drawn, over the picture: the world's side tinted, its edge dashed
   let ghost = null;
@@ -683,7 +702,7 @@ export function createEditor(app) {
     for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }],
                                  [clip ? `Crossing clip: ${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after` : 'Crossing clip (play until someone crosses)', clip]]) {
       const b = el('button', { type: 'button', role: 'menuitem', textContent: label });
-      if (!opts) b.disabled = true;
+      if (!opts) { b.disabled = true; b.title = 'Once someone crosses into a world as the clip plays'; }
       b.addEventListener('click', () => { closeMenus(); if (opts) app.exportClip(opts); });
       m.append(b);
     }
@@ -769,9 +788,20 @@ export function createEditor(app) {
   }
   // Compare: the filmed clip left of a handle, the painted result right of it (the shader draws it, so
   // Export keeps it); the handle drags
+  // (turned on, the handle sweeps in from the right edge, so the filmed clip is seen taking over)
+  let sweep = 0;
   function compare() {
-    S.split = S.split == null ? 0.5 : null;
-    $('b-compare').setAttribute('aria-pressed', String(S.split != null));
+    const on = S.split == null;
+    $('b-compare').setAttribute('aria-pressed', String(on));
+    if (!on) { S.split = null; return; }
+    const t0 = performance.now(), to = 0.35, id = ++sweep;
+    const step = () => {
+      if (S.split == null || id !== sweep) return;     // (off, or the handle grabbed)
+      const u = Math.min(1, (performance.now() - t0) / 700);
+      S.split = 0.98 + (to - 0.98) * (1 - (1 - u) ** 3);
+      if (u < 1) requestAnimationFrame(step);
+    };
+    S.split = 0.98; requestAnimationFrame(step);
   }
   // How it works: the filmed frame, the empty scene, one world, the people and the result, side by side
   function how(on) {
@@ -824,7 +854,7 @@ export function createEditor(app) {
     const knob = $('split') && $('split').querySelector('i');
     if (knob) {
       let drag = false;
-      knob.addEventListener('pointerdown', (e) => { drag = true; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+      knob.addEventListener('pointerdown', (e) => { drag = true; sweep++; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
       knob.addEventListener('pointermove', (e) => {
         if (!drag) return;
         const c = app.canvas.getBoundingClientRect();
@@ -882,6 +912,6 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave,
+    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

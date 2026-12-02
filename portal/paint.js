@@ -218,7 +218,11 @@ export class Painting {
     this.strokes.push(key == null ? { clear: true } : { clear: key }); this.undone = [];
     this._apply(this.strokes[this.strokes.length - 1]);
   }
+  // Take a key out as if it had never been painted (a deleted mask): what its strokes painted over in the
+  // other keys comes back. One step, like a stroke (undo puts it back).
+  drop(key) { this.strokes.push({ drop: key }); this.undone = []; this._replay(); }
   _apply(s) {
+    if (s.drop != null) { this._replay(); return; }
     if (s.clear === true) { for (const m of this.masks.values()) m.clear(); return; }
     if (s.clear != null) { const m = this.masks.get(s.clear); if (m) m.clear(); return; }
     if (s.shape) { this._shape(s); return; }
@@ -227,7 +231,13 @@ export class Painting {
   _replay() {
     this.cur = null;
     for (const m of this.masks.values()) m.clear();
-    for (const s of this.strokes) this._apply(s);
+    const dropAt = new Map();                       // a key's last drop: its strokes before it are skipped
+    this.strokes.forEach((s, i) => { if (s.drop != null) dropAt.set(s.drop, i); });
+    this.strokes.forEach((s, i) => {
+      if (s.drop != null) return;
+      const k = s.clear != null && s.clear !== true ? s.clear : s.world;
+      if (!(dropAt.get(k) > i)) this._apply(s);
+    });
     for (const m of this.masks.values()) if (!m.empty) m.empty = m.isEmpty();
   }
 
@@ -249,7 +259,7 @@ export class Painting {
 
   // The strokes, to save (frame fractions and radii in px), and back.
   save() {
-    return this.strokes.map((s) => (s.clear != null ? { clear: s.clear } : s.shape ? { world: s.world, shape: s.shape }
+    return this.strokes.map((s) => (s.drop != null ? { drop: s.drop } : s.clear != null ? { clear: s.clear } : s.shape ? { world: s.world, shape: s.shape }
       : { world: s.world, r: s.r, erase: s.erase, pts: s.pts }));
   }
   load(strokes) { this.strokes = strokes.map((s) => ({ ...s })); this.undone = []; this._replay(); }

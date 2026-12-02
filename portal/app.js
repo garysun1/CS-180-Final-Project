@@ -1035,12 +1035,15 @@ function sharedMask(key, w) {
 }
 function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
-  editor.clearMasks();
-  const n = compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);
-  if (Math.random() < 0.5) {                        // sometimes the people too
-    const f = worldsFor({ kind: 'people' }).filter((w) => S.worlds[w].kind !== 0);
-    if (f.length) editor.makeMask({ world: f[Math.floor(Math.random() * f.length)], name: 'People', obj: 'people', people: true });
-  }
+  const n = editor.group(() => {                    // (one undo step)
+    editor.clearMasks();
+    const made = compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);
+    if (Math.random() < 0.5) {                      // sometimes the people too
+      const f = worldsFor({ kind: 'people' }).filter((w) => S.worlds[w].kind !== 0);
+      if (f.length) editor.makeMask({ world: f[Math.floor(Math.random() * f.length)], name: 'People', obj: 'people', people: true });
+    }
+    return made;
+  });
   S.pwStale = true; renderControls();
   return n;
 }
@@ -1733,7 +1736,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (p && p.kind === 'editor-tap' && e.pointerId === p.id && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) {
     if (!p.erase && !regionOf(S.region)) {
       const used = new Set(S.regions.map((q) => q.world)), w = visualOrder().find((i) => !used.has(i)) ?? S.world;
-      editor.makeMask({ world: w, name: 'Painted' });
+      editor.makeMask({ world: w, name: 'Brush' });
     }
     p.kind = 'paint';
     beginStroke(p.x, p.y, p.erase);
@@ -2007,7 +2010,7 @@ const editor = CFG.editor ? createEditor({
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
-  clearPaint: (k) => painting.clear(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
+  clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
 }) : null;
 bindControls();

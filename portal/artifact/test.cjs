@@ -607,9 +607,9 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.1) { await seek(t); p.reanalyse(1); }
       return { gapless, crossings: s.crossings, log: (s.crossLog || []).length };
     });
-    await page.keyboard.press('c'); await sleep(300);
+    await page.keyboard.press('c'); await sleep(1500);   // (the handle sweeps in from the right to 0.35)
     report.extras.compare = await page.evaluate(() => { const p = window.__portal; p.holdFrame(); p.renderNow();
-      return { split: p.state.split, filmed: p.compare(0.02, 0.45), painted: p.compare(0.55, 0.98) }; });
+      return { split: p.state.split, filmed: p.compare(0.02, 0.32), painted: p.compare(0.55, 0.98) }; });
     await page.keyboard.press('c');
     await page.keyboard.press('h'); await sleep(300);
     report.extras.how = await page.evaluate(() => ({ on: window.__portal.state.layers, tiles: window.__portal.tiles().length }));
@@ -632,7 +632,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     {
       const x = report.extras;
       check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
-      check(x.compare.split === 0.5 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
+      check(Math.abs(x.compare.split - 0.35) < 1e-6 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
       check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
       check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
       check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
