@@ -638,6 +638,18 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       s.video.play().catch(() => {});
       return { masks: s.regions.map((r) => `${r.name}:${p.displayName(r.world)}`), hash: location.hash };
     });
+    // the Sweep (W): the line's world grows over the whole frame (the filmed corner too); W again takes it back
+    {
+      const at = () => page.evaluate(() => { const p = window.__portal, l = p.state.regions.find((r) => r.obj === 'line');
+        return { line: p.displayName(l.world), corner: p.displayName(p.paintWorldAt(0.03, 0.97)), top: p.paintWorldAt(0.03, 0.03), masks: p.state.regions.length }; });
+      const before = await at();
+      await page.keyboard.press('w');
+      await page.waitForFunction(() => window.__portal.paintAt(0.03, 0.03) > 0.5, null, { timeout: 60000 }).catch(() => {});
+      await sleep(4000);                               // (~3 s, then one stroke)
+      const swept = await at();
+      await page.keyboard.press('w'); await sleep(300);
+      report.extras.sweep = { before, swept, back: await at() };
+    }
     {
       const x = report.extras;
       check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
@@ -645,6 +657,9 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
       check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
       check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
+      const w = x.sweep;
+      check(w.swept.corner === w.swept.line && w.swept.top !== -1 && w.swept.masks === w.before.masks && JSON.stringify(w.back) === JSON.stringify(w.before),
+            `sweep ${JSON.stringify(w)}`);
     }
 
     // the other scenes

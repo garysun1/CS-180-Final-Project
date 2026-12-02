@@ -166,6 +166,40 @@ export function createEditor(app) {
     return r;
   }
   const busy = () => { if (S.exporting) app.toast('Exporting: Stop it first to change the picture', 2000); return !!S.exporting; };
+  // The Sweep (W): the opening line glides across the frame toward the filmed side in ~3 s, so everyone it
+  // passes steps into its world in turn (app.js sees the mask grow under their feet: a crossing). W again,
+  // or Undo, takes it back in one step.
+  let sweeping = false, swept = null;
+  function sweepLine(ms = 3000) {
+    if (sweeping || busy()) return;
+    if (swept && hist[hist.length - 1] === swept) { undo(); return; }
+    if (!S.regions.some((x) => x.obj === 'line')) app.starter();
+    const r = S.regions.find((x) => x.obj === 'line'); if (!r) return;
+    // the line as app.js starter paints it, in px; n: its world side ('near', turned as paint.js shapePath does)
+    const W = app.canvas.width, H = app.canvas.height, l = S.line, sn = Math.sin(l.angle), cs = Math.cos(l.angle);
+    const a = [(l.x + 2 * sn) * W, (l.y - 2 * cs) * H], b = [(l.x - 2 * sn) * W, (l.y + 2 * cs) * H];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let n = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+    if (!(n[1] > 0 || (Math.abs(n[1]) < 1e-6 && n[0] > 0))) n = [-n[0], -n[1]];
+    // far enough that every corner, and the mask's soft edge, is on the world side
+    const end = 0.1 * W - Math.min(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => (x - l.x * W) * n[0] + (y - l.y * H) * n[1]));
+    const at = (s) => ({ kind: 'line', side: 'near',
+      a: [(a[0] - s * n[0]) / W, (a[1] - s * n[1]) / H], b: [(b[0] - s * n[0]) / W, (b[1] - s * n[1]) / H] });
+    const n0 = painting.strokes.length, t0 = performance.now();
+    let last = -1e9;
+    sweeping = true; dropFresh();
+    const step = (now) => {
+      if (!S.regions.includes(r)) { sweeping = false; return; }   // (another scene came in meanwhile)
+      const t = Math.min(1, (now - t0) / ms), e = t * t * (3 - 2 * t);   // (eases in and out)
+      // ~12 a second (each repaint rescans the mask): strokes add up, so the mask simply grows
+      if (t < 1 && now - last >= 80) { last = now; painting.shape(r.id, at(e * end)); S.pwStale = true; }
+      if (t < 1) { requestAnimationFrame(step); return; }
+      painting.strokes.length = n0;                   // the ticks become one stroke: one undo step
+      swept = edit(() => painting.shape(r.id, at(end)), 1);
+      S.pwStale = true; sweeping = false;
+    };
+    requestAnimationFrame(step);
+  }
   function setMaskWorld(id, w) { if (busy()) return; const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; edit(() => { r.world = w; }); app.setWorld(w, true); }
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; changed(false); }
@@ -191,11 +225,13 @@ export function createEditor(app) {
     else { for (let k = 0; k < e.strokes; k++) app.redoPaint(); applyRegions(e.after); }
   }
   function undo() {
+    if (sweeping) return;                            // (the Sweep's steps are not strokes yet)
     const e = hist.pop();
     if (!e) { app.toast('Nothing to undo', 1000); return; }
     undoEntry(e); redos.push(e); changed();
   }
   function redo() {
+    if (sweeping) return;
     const e = redos.pop();
     if (!e) { app.toast('Nothing to redo', 1000); return; }
     redoEntry(e); hist.push(e); changed();
@@ -953,6 +989,7 @@ export function createEditor(app) {
     else if (e.key === ']') app.setBrush(S.brush.r * 1.2);
     else if (k === 'n') addMask();
     else if (k === 'c') compare();
+    else if (k === 'w') sweepLine();
     else if (k === 'h') how();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.region) deleteMask(S.region);
     else if (k >= '1' && k <= '9') { const o = app.visualOrder(); if (o[+k - 1] != null) useWorld(o[+k - 1]); }
@@ -962,5 +999,5 @@ export function createEditor(app) {
   render();
   return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
-           selectMask, deselect, pick, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
+           selectMask, deselect, pick, sweep: sweepLine, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
