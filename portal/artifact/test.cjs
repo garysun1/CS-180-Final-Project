@@ -576,7 +576,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     // pressing Export stops it. Saving through the hosted page's downloads capability (a stand-in here):
     // turned down, the file stays and the button offers it again; accepted, it goes.
     report.export = await page.evaluate(async () => {
-      const p = window.__portal, s = p.state, view = document.getElementById('view'), btn = document.getElementById('b-export');
+      const p = window.__portal, s = p.state, view = document.getElementById('view'), btn = document.getElementById('b-share');
       const res = await p.exportClip({ start: 20, end: 22 });
       const file = await p.probeExport();
       const after = { exporting: s.exporting, playing: !s.video.paused };
@@ -590,7 +590,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const sceneKept = !!item && s.scene === 0 && s.exporting;
       const stop = await p.exportClip();
       const stopped = await job;
-      const idle = !s.exporting && btn.textContent === 'Export video';
+      const idle = !s.exporting && btn.textContent === 'Share';
       const saves = [];
       window.claude = { use: async (name) => (name !== 'downloads' ? null : {
         save: async ({ filename, data }) => {
@@ -613,7 +613,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
             /^Exporting \d+% · Stop$/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
             `export ${JSON.stringify(e)}`);
       check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^cross-the-line-plaza-.+\.mp4$/.test(x.filename)) &&
-            e.offered === 'Save video' && e.afterSave === 'Export video', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
+            e.offered === 'Save video' && e.afterSave === 'Share', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
     }
     // A world change late in an export keeps rolling in afterwards: times saved on the clip's clock move onto
     // the wall clock when the export ends (here the clip's clock lags far behind, so without that the wave
@@ -750,7 +750,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
     report.phone = await page.evaluate((vis) => {
       const v = eval(vis), c = document.getElementById('view').getBoundingClientRect();
-      return { canvasW: Math.round(c.width), panel: v('worlds-view'), timeline: v('timeline'), surprise: v('b-surprise'), export: v('b-export'),
+      return { canvasW: Math.round(c.width), panel: v('worlds-view'), timeline: v('timeline'), surprise: v('b-surprise'), share: v('b-share'),
                masks: window.__portal.state.regions.length, scrollW: document.documentElement.scrollWidth, innerW: innerWidth };
     }, vis.toString());
     // a tap on the grass in the filmed half (the opening's world is beyond the line, on the right)
@@ -759,7 +759,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.waitForFunction((n) => window.__portal.state.regions.length > n, report.phone.masks, { timeout: 60000 }).catch(() => {});
     report.phone.afterTap = await page.evaluate(() => window.__portal.state.regions.map((r) => r.name));
     const ph = report.phone;
-    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.export && ph.scrollW <= ph.innerW
+    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.share && ph.scrollW <= ph.innerW
           && ph.afterTap.length === ph.masks + 1, `phone ${JSON.stringify(ph)}`);
     // the strip under the picture names what the tap selected; a tap on another tile gives it that world
     await page.waitForFunction(() => /: pick a world$/.test(document.getElementById('strip-for').textContent), 0, { timeout: 60000 }).catch(() => {});

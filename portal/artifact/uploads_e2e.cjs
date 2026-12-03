@@ -52,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.setInputFiles('#video-file', CLIP);
   await page.waitForFunction(() => { const S = window.__portal.state; return S.upload && S.farPrep; }, null, { timeout: 240000 * SLOW, polling: 100 });
   await P(() => window.__portal.editor.setTool('brush'));
-  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Far away'); b.click(); });   // (the Depth shape)
+  await P(() => { const b = [...document.querySelectorAll('.shapes button')].find((x) => x.getAttribute('aria-label') === 'Depth'); b.click(); });   // (the Depth shape)
   // click where the depth and "higher is farther" disagree most, so the redraw shows
   const AT = await P(() => {
     const R = window.__ref; let best = [0.5, 0.6], bd = -1;

@@ -1,12 +1,14 @@
 // The canvas editor: the hosted page's interface (artifact/page.html), around app.js's engine.
 //
 // The picture is a fixed canvas. Tools are icons in the top bar after the scene picker (Select, Paint,
-// Eraser; name and key on hover); the panel on the right follows the tool. Select is about what is already painted: the list of masks (hover one to see it on
-// the picture, click to open its settings as a dropdown under its row). Brush is about what to paint: its own
-// settings, then the worlds to pick from (or the mask it paints into). Eraser shows only its own settings.
-// The timeline plays and
-// scrubs the clip. A mask is a region with its own world and transition (Cut or Morph,
-// and in Morph its edge width); app.js paints each mask under its own key (paint.js).
+// Eraser; name and key on hover); the panel on the right follows the tool. Select is about what is already
+// there: the masks, then the objects (a click on a row, or on the thing in the picture, opens its settings
+// under its row: its world, edge and who steps in); a double-click on the picture gives what is under it
+// the next world. Paint is about what to paint: its shapes, the active shape's settings, then the worlds to
+// paint with. Eraser shows only its own settings. The timeline plays and scrubs the clip. A mask is a region
+// with its own world and edge (Sharp is a cut; softer, the world grows in); app.js paints each mask under
+// its own key (paint.js). The top bar's right side: undo and redo, Compare and Surprise me, How it works
+// (?) and Share (Copy link, Export video).
 //
 // Tools are modular: each declares its settings (TOOLS below) and the panel draws them. A new tool adds an
 // entry and its pointer behaviour; nothing else in the layout changes.
@@ -20,7 +22,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click anything: it becomes another world (click again, or scroll, for the next). Click a walker or a car to choose how it crosses. Drag to paint; Alt-drag to erase.', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click to select; double-click for another world.', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -35,7 +37,7 @@ const TOOLS = [
 const SHAPES = [
   { id: 'brush', name: 'Brush', hint: 'Drag to paint.',
     icon: 'M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-2.9-2.9zM9.1 11.9c-2.4 0-4.1 1.7-4.1 4.1 0 1.6-.8 2.9-2 3.5 1 .9 2.5 1.5 4 1.5 3 0 6-2 6-5.2' },
-  { id: 'object', name: 'Object', hint: 'Click an object (the sky, the grass, the buildings) or the people.',
+  { id: 'object', name: 'Object', hint: 'Click a thing in the picture.',
     icon: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9' },
   { id: 'line', name: 'Line', hint: 'Drag across the picture.',
     icon: 'M4 20L20 4' },
@@ -43,7 +45,7 @@ const SHAPES = [
     icon: 'M3 15a9 4 0 1 0 18 0a9 4 0 1 0-18 0' },
   { id: 'lens', name: 'Circle', hint: 'Drag out a circle.',
     icon: 'M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0' },
-  { id: 'depth', name: 'Far away', hint: 'Click a point: everything farther away than it.',
+  { id: 'depth', name: 'Depth', hint: 'Click where the world should start.',
     icon: 'M3 20h18M6 16h12M9 12h6M11 8h2' },
   { id: 'fill', name: 'Everything', hint: 'Click to fill the frame.', icon: 'M4 4h16v16H4z' },
 ];
@@ -345,14 +347,14 @@ export function createEditor(app) {
     const items = [...shown.filter(clicked).map((r) => `${r.obj}:${slug(r.world)}`),
                    ...shown.filter((r) => r.people).slice(0, 1).map((r) => `people:${slug(r.world)}`)];
     const left = shown.filter((r) => !clicked(r) && !(r.people && (n.get(r.id) || 0) === 0)).length;
-    if (!items.length) { app.toast('Click things in the picture first: the link carries what clicks made', 3500); return; }
+    if (!items.length) { app.toast(`${phone.matches ? 'Tap' : 'Double-click'} things in the picture first.`, 3000); return; }
     const url = `${location.origin}${location.pathname}${location.search}#scene=${encodeURIComponent(sc.id || sc.name)}`
       + `&w=${items.join(',')}`;
-    const note = left ? ` (not what was painted by hand, in ${left === 1 ? '1 mask' : `${left} masks`})` : '';
+    const note = left ? ' (without hand-painted masks)' : '';
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
       navigator.share({ title: 'Cross the Line', text: 'Walk into another world', url }).catch(() => {});
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(() => app.toast(`Link copied: it opens these worlds${note}`, 3500),
+      navigator.clipboard.writeText(url).then(() => app.toast(`Link copied${note}`, 2500),
         () => window.prompt('Copy this link:', url));
     } else window.prompt('Copy this link:', url);
   }
@@ -386,7 +388,6 @@ export function createEditor(app) {
     else if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
-    coach(true);
     changed(false);
   }
   // a stroke is about to start: it needs a mask to paint into
@@ -413,7 +414,7 @@ export function createEditor(app) {
     });
   }
   function stroked() {
-    rev++; coach(false);
+    rev++;
     const r = region(); if (r) delete r.fresh;
     const top = hist[hist.length - 1];
     if (made && top === made) { made.strokes = 1; made.after = snapshot(); } else hist.push({ kind: 'paint' });
@@ -428,28 +429,37 @@ export function createEditor(app) {
 
   // ---------------------------------------------------------------- tools
   function toolSet(id) {
-    if (id !== 'select') coach(false);                // (they found the tools)
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
     if (!t.select) { hovered = null; hoverObj = null; }
     app.canvas.style.cursor = t.select ? 'default' : 'crosshair';
     render(); outline();
   }
-  // Select: a click on a moving thing the Prepare pass found (a walker, a car) selects it, and its row says how it
-  // crosses; anywhere else, a click changes the world of what is under it (app.js magicAt), whose mask is then
-  // the selected one
+  // Select: a click selects what is under it (a moving object the Prepare pass found, else the top mask),
+  // and its settings open in the panel; a click on nothing selects nothing. A phone has no panel: a tap
+  // gives what it touches another world (app.js magicAt).
   function pick(x, y) {
-    coach(false);
-    const o = phone.matches ? null : objectAt(x, y);   // (a phone has no panel for an object: a tap gives it a world)
+    if (phone.matches) { app.magicAt(x, y); return; }
+    const o = objectAt(x, y);
     if (o) { if (o.id !== S.object) selectObject(o.id); return; }
-    if (!app.magicAt(x, y, { quiet: S.object != null }) && S.object != null) deselect();   // (a click on nothing: no object selected)
+    const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
+    if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
+    if (S.region || S.object != null) deselect();
   }
-  // the one line of help, over the picture until the first click or stroke (once per browser)
-  function coach(show) {
-    const c = $('coach'); if (!c) return;
-    let seen = false; try { seen = !!localStorage.getItem('cross-the-line:coached'); } catch { /* private window */ }
-    if (show) { c.hidden = seen; return; }
-    if (!c.hidden) { c.hidden = true; try { localStorage.setItem('cross-the-line:coached', '1'); } catch { /* not kept */ } }
+  // Select: a double-click gives what is under it the next world. A moving object carries it as its own; a
+  // mask painted by hand takes it; anything else (the sky, the road, the people) gets or changes its mask.
+  function roll(x, y) {
+    if (phone.matches || tool !== 'select' || S.layers || busy()) return;
+    const ord = app.visualOrder(), next = (w) => ord[(ord.indexOf(w) + 1) % ord.length];
+    const o = objectAt(x, y);
+    if (o) {
+      const cur = S.objSet.get(o.id) || {}, w = cur.mode === 'world' && cur.world >= 0 ? next(cur.world) : defaultWorld();
+      if (o.id !== S.object) selectObject(o.id);
+      setObj(o.id, { mode: 'world', world: w }); app.toast(`${objName(o)} → ${app.displayName(w)}`, 1500); return;
+    }
+    const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
+    if (r && !r.hidden && !r.obj && !r.people) { const w = next(r.world); setMaskWorld(r.id, w); app.toast(`${r.name} → ${app.displayName(w)}`, 1500); return; }
+    app.magicAt(x, y);
   }
   // Select: the mask under the pointer (or under a hovered row in the list) is outlined on the picture
   let hovered = null;
@@ -660,13 +670,21 @@ export function createEditor(app) {
     const kids = [grid];
     return kids;
   }
-  // one panel: the worlds on top (a click gives the selected thing that world, or starts painting one),
-  // and below them the things in the scene, the selected one opened up with its settings
+  // Paint's worlds: what the next stroke paints with. The selected mask's world is shown chosen; another
+  // world starts a new mask in it (a mask not yet painted just changes world). A mask's world is changed in
+  // its settings, under Select.
   function renderWorlds() {
     const box = $('world-grid'); if (!box) return;
-    const r = region(), o = !r && S.object != null ? objOf(S.object) : null, os = o ? (S.objSet.get(o.id) || {}) : null;
-    $('worlds-for').textContent = r ? `for ${r.name}` : o ? `for ${objName(o)}` : 'pick one, then paint';
-    box.replaceChildren(...gallery(r ? r.world : os && os.mode === 'world' ? os.world : -1, (i) => useWorld(i)));
+    const r = region();
+    $('worlds-for').textContent = r ? r.name : '';
+    box.replaceChildren(...gallery(r ? r.world : -1, paintWorld));
+  }
+  function paintWorld(i) {
+    if (busy()) return;
+    const r = region();
+    if (r && r.world === i) return;
+    if (r && r.fresh) { setRegion({ world: i }); app.setWorld(i, true); return; }
+    startMask(i);
   }
   // a phone has no panel: a strip of small tiles under the picture gives the selected thing a world (with
   // nothing selected the tiles wait for a tap on the picture). Drawn only when what it shows changes.
@@ -694,7 +712,7 @@ export function createEditor(app) {
   phone.addEventListener('change', renderStrip);   // (a window narrowed to a phone's width)
   // a mask's settings: who steps in, and its edge (sharp: a cut; softer: the world grows out of the scene)
   function maskProps(r) {
-    const kids = [];
+    const kids = [...gallery(r.world, (i) => setMaskWorld(r.id, i))];
     if (!r.people) {                                 // who steps in takes the world's colours, or stays as filmed
       const ps = el('div', { className: 'seg', role: 'group' });
       ps.setAttribute('aria-label', 'People who step in');
@@ -752,7 +770,7 @@ export function createEditor(app) {
   function renderMasks() {
     const box = $('mask-list'); if (!box) return;
     if (!S.regions.length) {
-      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Click anything in the picture.' })])); return;
+      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Double-click anything to give it a world.' })])); return;
     }
     box.replaceChildren(...[...S.regions].reverse().map((r) => {
       const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') + (r.id === hovered ? ' hot' : '') });
@@ -1023,29 +1041,42 @@ export function createEditor(app) {
     m.querySelector('button').focus();
   }
   function closeMenus() { const ms = document.querySelectorAll('.menu'); for (const m of ms) m.remove(); return ms.length > 0; }
-  addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu') && !e.target.closest('#scene-btn')) closeMenus(); });
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu') && !e.target.closest('#scene-btn, #b-share')) closeMenus(); });
 
   // ---------------------------------------------------------------- top bar
-  // Export: the video, or before/after stacked for phones; while one runs (or waits to be saved), the button
-  // stops (or saves) it as before
-  function exportMenu() {
+  // Share: Copy link (the worlds clicks made), or Export video (the video, before & after stacked for phones,
+  // or the crossing clip). While an export runs (or waits to be saved), the button stops (or saves) it.
+  function shareMenu() {
     if (S.exporting || S.unsaved || S.exportWait) { app.exportClip(); return; }   // (Stop, Save, or stop waiting for the objects)
-    if (document.querySelector('.menu')) { closeMenus(); return; }
-    const m = el('div', { className: 'menu', role: 'menu' });
-    // the crossing clip: 2 s before the first crossing seen to 4 s after, before & after (the moment to share)
-    const c = (S.crossLog || []).slice().sort((x, y) => x.t - y.t)[0], d = S.video && S.video.duration;
-    const clip = c && isFinite(d) ? { stack: true, start: Math.max(0, c.t - 2), end: Math.min(d, c.t + 4) } : null;
-    for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }],
-                                 [clip ? `Crossing clip: ${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after` : 'Crossing clip (play until someone crosses)', clip]]) {
+    const wasOpen = !!document.querySelector('.menu.share');
+    closeMenus(); if (wasOpen) return;
+    const m = el('div', { className: 'menu share', role: 'menu' });
+    const item = (label, fn, tip) => {
       const b = el('button', { type: 'button', role: 'menuitem', textContent: label });
-      if (!opts) { b.disabled = true; b.title = 'Once someone crosses into a world as the clip plays'; }
-      b.addEventListener('click', () => { closeMenus(); if (opts) app.exportClip(opts); });
-      m.append(b);
+      if (fn) b.addEventListener('click', fn); else { b.disabled = true; b.title = tip; }
+      m.append(b); return b;
+    };
+    const place = () => {
+      const r = $('b-share').getBoundingClientRect();
+      m.style.left = `${Math.max(8, r.right - m.getBoundingClientRect().width)}px`; m.style.top = `${r.bottom + 4}px`;
+      m.querySelector('button:not(:disabled)').focus();
+    };
+    item('Copy link', () => { closeMenus(); share(); });
+    if (app.canSave()) {
+      item('Export video…', () => {
+        // the crossing clip: 2 s before the first crossing seen to 4 s after, before & after (the moment to share)
+        const c = (S.crossLog || []).slice().sort((x, y) => x.t - y.t)[0], d = S.video && S.video.duration;
+        const clip = c && isFinite(d) ? { stack: true, start: Math.max(0, c.t - 2), end: Math.min(d, c.t + 4) } : null;
+        m.replaceChildren(el('p', { className: 'menu-label', textContent: 'Export video' }));
+        for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }],
+                                     [clip ? `Crossing clip: ${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after` : 'Crossing clip', clip]]) {
+          item(label, opts && (() => { closeMenus(); app.exportClip(opts); }), 'Once someone crosses into a world as the clip plays');
+        }
+        place();
+      });
     }
     document.body.append(m);
-    const r = $('b-export').getBoundingClientRect();
-    m.style.left = `${Math.max(8, r.right - 220)}px`; m.style.top = `${r.bottom + 4}px`;
-    m.querySelector('button').focus();
+    place();
   }
   function sceneMenu() {
     const btn = $('scene-btn');
@@ -1097,13 +1128,13 @@ export function createEditor(app) {
     const u = $('b-undo'), r = $('b-redo');
     if (u) u.disabled = !hist.length;
     if (r) r.disabled = !redos.length;
-    const x = $('b-export');
-    if (x) {
-      x.hidden = !app.canSave();
+    const x = $('b-share'), lbl = $('share-label');
+    if (x && lbl) {
       const small = phone.matches;                    // (a phone's header is narrow)
-      x.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
-        : S.unsaved ? (small ? 'Save' : 'Save video') : small ? 'Export' : 'Export video';
+      lbl.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
+        : S.unsaved ? (small ? 'Save' : 'Save video') : 'Share';
       x.setAttribute('aria-pressed', String(!!S.exporting));
+      x.setAttribute('aria-haspopup', S.exporting || S.unsaved ? 'false' : 'menu');
     }
     renderStatus();
   }
@@ -1208,21 +1239,25 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- render, bind, keys
   function render() {
     for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
-    if ($('objects-view')) $('objects-view').hidden = tool !== 'select';
-    renderTool(); renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip();
+    // the panel follows the tool: Select, the masks and the objects; Paint, its shapes and the worlds; Eraser,
+    // only its own settings
+    for (const [id, on] of [['masks-view', tool === 'select'], ['objects-view', tool === 'select'], ['worlds-view', tool === 'brush']]) {
+      if ($(id)) $(id).hidden = !on;
+    }
+    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip();
   }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
-    on('b-surprise', 'click', () => { coach(false); const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
-    on('b-export', 'click', exportMenu);
+    on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
+    on('b-share', 'click', shareMenu);
+    on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     // a button clicked with the mouse lets go of the focus, so Space plays and pauses again (the keyboard keeps it)
     addEventListener('pointerup', (e) => {
       const b = e.pointerType === 'mouse' && e.target.closest && e.target.closest('header button, #timeline button, .cross');
       if (b) setTimeout(() => b.blur());
     });
     on('b-compare', 'click', compare);
-    on('b-share', 'click', share);
     on('b-how', 'click', () => how());
     const knob = $('split') && $('split').querySelector('i');
     if (knob) {
@@ -1247,6 +1282,7 @@ export function createEditor(app) {
     buildTools();
     app.canvas.style.cursor = 'default';
     app.canvas.addEventListener('pointerleave', () => { setHover(null); setHoverObj(null); });
+    app.canvas.addEventListener('dblclick', (e) => { if (!document.querySelector('.menu')) roll(...app.toFrame(e)); });
     // scroll over the thing just clicked (the selected mask): its worlds one by one (down the next, up the one
     // before). A trackpad's stream of small steps adds up, at most ~6 a second.
     let wheel = 0, wheelT = 0;

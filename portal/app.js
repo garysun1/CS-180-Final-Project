@@ -1195,8 +1195,8 @@ async function saveExport(again = false) {
   return null;
 }
 function renderExportButton() {
-  const b = $('b-export'); if (!b) return;
   if (editor) { editor.renderTop(); return; }
+  const b = $('b-export'); if (!b) return;
   b.hidden = !canSave();                             // (a view that cannot save offers no Export)
   b.textContent = S.exporting ? `Exporting ${Math.round(100 * (S.exportProgress || 0))}% · stop` : S.unsaved ? 'Save video' : 'Export';
   b.setAttribute('aria-pressed', String(!!S.exporting));
@@ -1840,7 +1840,7 @@ function placeHover() {
   const at = S.brush.at || [0.5, 0.5];
   if (sel) {                                       // the magic click: what a click would make it
     const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));   // (what it is now, and what a click gives)
-    hoverTag.textContent = `${cap(h.name)}${r ? `: ${displayName(S.worlds[r.world])}` : ''} · click for ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
+    hoverTag.textContent = `${cap(h.name)}${r ? `: ${displayName(S.worlds[r.world])}` : ''} · ${editor && !editor.phone() ? 'double-click' : 'click'} for ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
   } else {
     const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
     hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
@@ -1876,7 +1876,7 @@ canvas.addEventListener('pointerdown', (e) => {
     else S.layer = tileAt(e);
     return;
   }
-  if (S.mode === 5 && editor && editor.tool === 'select') {   // the editor's Select: a click is the magic click, a drag paints
+  if (S.mode === 5 && editor && editor.tool === 'select') {   // the editor's Select: a click selects (a phone's tap: the magic click; its drag paints)
     if (press && press.id !== e.pointerId && canvas.hasPointerCapture(press.id)) return;
     try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic event */ }
     const [x, y] = toFrame(e);
@@ -1927,7 +1927,8 @@ canvas.addEventListener('pointermove', (e) => {
   const p = press;
   if (S.mode === 5) S.brush.at = toFrame(e);
   if (p && p.kind === 'shape' && e.pointerId === p.id) { editor.shapeMove(...toFrame(e)); return; }
-  if (p && p.kind === 'editor-tap' && e.pointerId === p.id && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) {
+  // (a phone's drag paints; on a computer Select only selects, and Paint paints)
+  if (p && p.kind === 'editor-tap' && e.pointerId === p.id && editor.phone() && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) {
     if (!p.erase && !regionOf(S.region)) {
       const used = new Set(S.regions.map((q) => q.world)), w = visualOrder().find((i) => !used.has(i)) ?? S.world;
       editor.makeMask({ world: w, name: 'Brush' });
