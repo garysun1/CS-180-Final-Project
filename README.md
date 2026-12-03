@@ -6,6 +6,10 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 ## Demo
 
+[![The demo video's opening: the filmed street at night on the left, the same street in Van Gogh on the right, with a play button](docs/media/demo_thumb.jpg)](docs/media/demo.mp4)
+
+**[Watch the 44-second demo video](docs/media/demo.mp4)** (MP4, with sound): someone walks across the line and is painted in, then how it works in four steps, painting a world by hand, sharing, a tracked car, your own video, and the Sweep.
+
 [Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · [a 6-second clip made with the page's own Export](docs/media/crossing.mp4): a ring opens on the ground and the painted worlds pour out of it, then two people cross the line into Van Gogh
 
 ![The editor on the filmed plaza: Van Gogh beyond the line and the buildings in Cyberpunk. A man has just stepped across the line and wears Van Gogh's colours, and two rings spread from his feet over the painted grass; the woman on this side of the line is as filmed. A dot on the timeline marks the crossing.](docs/media/interface.jpg)
