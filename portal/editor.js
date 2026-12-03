@@ -352,7 +352,7 @@ export function createEditor(app) {
       + `&w=${items.join(',')}`;
     const note = left ? ' (without hand-painted masks)' : '';
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: 'Cross the Line', text: 'Walk into another world', url }).catch(() => {});
+      navigator.share({ title: 'Worlds', text: 'Walk into another world', url }).catch(() => {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => app.toast(`Link copied${note}`, 2500),
         () => window.prompt('Copy this link:', url));
@@ -723,7 +723,7 @@ export function createEditor(app) {
         b.addEventListener('click', () => { if ((r.dress !== false) !== v) setRegion({ dress: v }); });
         ps.append(b);
       }
-      kids.push(field('People', ps, null));
+      kids.push(field('Objects', ps, null));
     }
     // one slider: at Sharp the mask is a cut; past it, a soft edge (Morph) that widens toward Soft
     const word = (v) => (v <= 0 ? 'Sharp' : v < 0.5 ? 'Soft' : 'Softer');
