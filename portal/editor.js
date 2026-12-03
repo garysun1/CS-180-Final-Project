@@ -414,6 +414,9 @@ export function createEditor(app) {
       hist.length = 0; redos.length = 0; S.region = null;
     }
     saveState = storeKey() ? 'saved' : 'tab';
+    // a phone's strip gives the selected thing a world, so on arrival the newest mask (the opening ground) is
+    // selected: its tiles work from the first tap
+    if (phone.matches) { const r = S.regions[S.regions.length - 1]; if (r) selectMask(r.id); }
     const sc = S.scenes[S.scene];
     // Select's hint says how to start on a computer; a phone has no panel, so its notice says it once
     if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${app.displayName(r.world)}`).join(', ')}.`, 7000);
