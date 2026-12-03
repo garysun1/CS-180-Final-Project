@@ -34,10 +34,25 @@
   #scene-meta { color: var(--ink-2); }
   .spacer { flex: 1; }
   #save-state { color: var(--ink-2); margin-right: 4px; }
-  .ib { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
+  .ib { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
   .ib:hover:not(:disabled) { background: var(--sel); }
-  #b-export { height: 30px; padding: 0 14px; border: 0; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  #b-export[aria-pressed=true] { background: #ffb347; }
+  header .ib[aria-pressed=true] { background: var(--sel); color: var(--accent); }
+  #layer-labels { inset: 0; }
+  .layer-label { position: absolute; left: 0; top: 0; padding: 3px 7px; border-radius: 3px; background: rgba(8, 10, 14, .74);
+    font: 600 12px/1.2 var(--ui); color: var(--ink); white-space: nowrap; }
+  .layer-label span { font-weight: 400; color: var(--ink-2); }
+  #split { position: absolute; pointer-events: none; }
+  #split[hidden] { display: none; }
+  #split span { position: absolute; top: 8px; padding: 2px 8px; border-radius: 3px; background: rgba(0, 0, 0, .6); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+  #split .l { left: 8px; } #split .r { right: 8px; }
+  #split i { position: absolute; top: 0; bottom: 0; width: 24px; margin-left: -12px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+  #split i::before { content: '‹ ›'; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, .5); display: grid; place-items: center; color: #111; font: 700 13px var(--ui); }
+  /* Share: a menu (Copy link, Export video); while an export runs it shows the progress and stops it */
+  #b-share { height: 30px; display: flex; align-items: center; gap: 6px; margin-left: 4px; padding: 0 10px 0 14px; border: 0; border-radius: 3px;
+    background: var(--accent); color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+  #b-share[aria-pressed=true] { background: #ffb347; }
+  #b-share[aria-pressed=true] svg { display: none; }
 
   /* tools: icons after the scene picker (names on hover); their settings are in the panel on the right */
   #tools { display: flex; align-items: center; gap: 2px; }
@@ -48,6 +63,7 @@
   [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; top: calc(100% + 6px);
     transform: translateX(-50%); z-index: 20; padding: 3px 8px; background: #151515; border: 1px solid var(--edge); border-radius: 3px;
     color: var(--ink); font-size: 12px; font-weight: 400; white-space: nowrap; pointer-events: none; }
+  header .end[data-tip]:hover::after, header .end[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
 
   /* the picture */
   #stage { grid-column: 1; grid-row: 2; position: relative; min-width: 0; min-height: 0; display: grid; place-items: center;
@@ -84,25 +100,46 @@
   .seg button + button { border-left: 1px solid var(--edge); }
   .seg button[aria-pressed=true] { background: var(--sel); color: #fff; box-shadow: inset 0 -2px 0 var(--accent); }
   .hint { margin: 0; color: var(--ink-2); }
-  #mask-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #mask-list { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 0; }
   #mask-list .hint { padding: 6px 10px; }
   .row { display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) auto 14px; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; cursor: default; }
   .row:hover { background: #3c3c3c; }
   .row.on { background: var(--sel); box-shadow: inset 2px 0 0 var(--accent); }
   .row.hot:not(.on) { background: #3c3c3c; }
   .f.wide { grid-template-columns: 72px minmax(0, 1fr); }
-  .shapes { display: flex; gap: 2px; }
-  .shapes .tool { width: 30px; }
+  .shapes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  .shapes .tool { width: auto; height: 28px; display: flex; gap: 7px; justify-content: flex-start; padding: 0 8px; font: inherit; color: var(--ink-2); }
+  .shapes .tool[aria-pressed="true"] { color: var(--ink); }
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
-  #masks-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #masks-view[hidden] { display: none; }
+  #objects-view { flex: 1 0 120px; min-height: 0; display: flex; flex-direction: column; }
+  #objects-view[hidden] { display: none; }
+  #obj-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #obj-list .empty { padding: 12px 10px; }
+  #obj-list .empty .hint { padding: 0; }
+  .row.obj { grid-template-columns: 40px minmax(0, 1fr) auto 14px; padding-left: 10px; }
+  .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .drop .seg button { white-space: nowrap; }
+  select.dd { height: 24px; min-width: 0; padding: 0 22px 0 6px; border: 1px solid var(--edge); border-radius: 2px;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23a9a9a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 5px center / 12px;
+    appearance: none; -webkit-appearance: none; cursor: pointer; }
+  select.dd:hover { border-color: #5a5a5a; }
+  select.dd option { background: var(--field); color: var(--ink); }
+  .f.pick { row-gap: 3px; }
+  .f.pick .desc { grid-column: 2; margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+  .obj-chip { position: absolute; z-index: 2; padding: 1px 6px; border-radius: 2px; font: 600 11px var(--ui); white-space: nowrap; pointer-events: none; }
+  .obj-chip.hot { background: rgba(20, 20, 20, .85); color: #fff; }
+  .obj-chip.on { background: var(--accent); color: var(--accent-ink); }
+  #obj-span { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: .85; pointer-events: none; }
   .drop { background: #262626; border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); }
   #mask-list .empty { padding: 12px 10px; }
   #mask-list .empty .hint { padding: 0; }
   .row.off .t, .row.off .n, .row.off .s { opacity: .45; }
   .row .t { width: 40px; height: 30px; background: var(--field); border: 1px solid var(--edge); }
+  .row img.t { object-fit: cover; }
   .row .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .row .s { display: flex; align-items: center; gap: 5px; color: var(--ink-2); white-space: nowrap; }
   .eye { width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 2px; background: none; color: var(--ink-2); }
@@ -110,8 +147,9 @@
   .rename { width: 100%; height: 22px; padding: 0 4px; border: 1px solid var(--accent); border-radius: 2px; background: var(--field); }
   .dot { width: 11px; height: 11px; flex: none; border: 1px solid rgba(0, 0, 0, .5); }
 
-  /* the world gallery: the default view, and the selected mask's world picker */
-  #worlds-view { flex: none; max-height: 62%; display: flex; flex-direction: column; min-height: 0; }
+  /* the world gallery: Paint's worlds, and the world picker in a mask's or an object's settings */
+  #worlds-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #worlds-view[hidden] { display: none; }
   #world-grid { overflow: auto; padding: 10px 0; }
   .gal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0 10px; }
   .pb .gal { padding: 0; }
@@ -125,7 +163,7 @@
   .sw.txt { display: grid; place-items: center; }
   .sw.txt span { position: static; background: none; color: var(--ink); text-align: center; font-size: 12px; }
   .sw.add { border-style: dashed; color: var(--ink-2); }
-  .sw .tag { position: absolute; left: 5px; top: 4px; font: 500 9px var(--ui); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); }
+  .sw .tag { position: absolute; left: 4px; top: 4px; padding: 1px 4px; border-radius: 2px; background: rgba(0, 0, 0, .62); font: 600 9px var(--ui); letter-spacing: .05em; text-transform: uppercase; color: #ddd; }
   .sw[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px; }
 
   /* timeline */
@@ -142,6 +180,8 @@
   #ruler span:first-child { transform: none; }
   #track { grid-row: 2; position: relative; border-top: 1px solid var(--line); cursor: ew-resize; padding: 0 14px; }
   #playhead-box { position: absolute; inset: 0 14px; }
+  #playhead-box .cross { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; padding: 0; border: 2px solid #fff; border-radius: 50%; cursor: pointer; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+  #playhead-box .cross:hover { transform: scale(1.4); }
   #playhead { position: absolute; top: -19px; bottom: 0; width: 0; border-left: 1px solid #ff5a5f; pointer-events: none; }
   #playhead::before { content: ""; position: absolute; top: 0; left: -5px; border: 5px solid transparent; border-top-color: #ff5a5f; }
 
@@ -151,37 +191,84 @@
   .menu button { text-align: left; padding: 6px 10px; border: 0; border-radius: 2px; background: none; }
   .menu button:hover, .menu button:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
   .menu button[aria-checked=true]::after { content: "✓"; float: right; }
+  .menu button.sub { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .menu button.sub::after { content: "›"; font-size: 15px; line-height: 1; color: var(--ink-2); }
+  .menu button.sub[aria-expanded=true] { background: var(--sel); }
+  .menu button:has(.len) { display: flex; justify-content: space-between; gap: 16px; }
+  .menu button .len { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .menu button:hover .len, .menu button.sub:hover::after { color: inherit; }
   .menu hr { width: 100%; border: 0; border-top: 1px solid var(--edge); margin: 4px 0; }
+  .menu .menu-label { margin: 6px 10px 2px; color: var(--ink-2); font-size: 11px; }
+  .menu button.recent { display: flex; align-items: center; gap: 8px; max-width: 300px; }
+  .menu button.recent img, .menu button.recent .thumb { width: 48px; height: 27px; object-fit: cover; flex: none; border-radius: 2px; background: #2a2a2a; }
+  .menu button.recent .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu button.recent .len { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .menu button.recent:hover .num, .menu button.recent:focus-visible .num { color: inherit; }
+  .menu button.recent[aria-checked=true]::after { content: none; }
+  .menu button.recent[aria-checked=true] .name { font-weight: 600; }
 
-  /* too small for the workspace */
-  #small { display: none; }
+  /* a phone: only the picture, Scene, Surprise me and Share; a tap turns what it touches into another world,
+     and the strip of worlds under the picture gives it the one you pick */
+  #strip { display: none; }
   @media (max-width: 900px), (max-height: 520px) {
-    .app { display: none; }
-    #small { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; }
-    #small p { max-width: 36ch; color: var(--ink-2); font-size: 14px; }
-    #small b { color: var(--ink); display: block; font-size: 16px; margin-bottom: 6px; }
+    .app { height: 100dvh; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr); }
+    header { grid-column: 1; }
+    #stage { --strip: 76px; padding: 8px 8px calc(var(--strip) + 16px); place-items: start center; }   /* (the picture at the top, under the thumb's reach of the buttons; room under it for the strip) */
+    #strip { position: absolute; left: 0; right: 0; top: calc(16px + var(--ch, 0px)); height: var(--strip); display: flex; flex-direction: column; gap: 4px; }
+    #strip-for { margin: 0; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #strip-for.idle { font-weight: 400; color: var(--ink-2); }
+    #strip-tiles { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 10px; }
+    #strip .gal { display: flex; gap: 6px; padding: 0; width: max-content; }
+    #strip .sw { flex: none; width: 64px; height: 48px; aspect-ratio: auto; }
+    #strip .sw span { padding: 1px 4px; font-size: 10px; }
+    #strip .sw .tag { left: 3px; top: 3px; font-size: 8px; }
+    aside, #timeline, #tools, .vsep, #save-state, #b-redo, #b-compare, #b-how { display: none; }   /* (undo stays: a wrong tap can be taken back) */
+    [data-tip]:hover::after { content: none; }
+    header { gap: 4px; padding: 0 6px 0 2px; }
+    header button { white-space: nowrap; }
+    header button, header .ib, #scene-btn, #b-share { height: 36px; min-width: 36px; }   /* (finger-sized) */
+    #scene-btn { padding: 0 4px; gap: 4px; }
+    #b-share { padding: 0 8px 0 10px; }
+    #toast { bottom: auto; top: calc(var(--ch, 76px) - 30px); }   /* (on the picture's foot, above the strip) */
   }
+
+  /* Present (P): the picture alone, edge to edge, for a projector; notices and layer captions large enough
+     for the back row (the canvas refits itself: fitCanvas watches #stage) */
+  body.present .app { grid-template-columns: minmax(0, 1fr) 0; grid-template-rows: 0 minmax(0, 1fr) 0; }
+  body.present :is(header, aside, #timeline, #strip) { display: none; }
+  body.present #stage { padding: 0; background: #000; }
+  body.present #stage canvas { box-shadow: none; }
+  body.present #toast { top: auto; bottom: 28px; padding: 10px 22px; font-size: 30px; }
+  body.present .layer-label { padding: 4px 9px; font-size: 15px; }   /* (the grid's tiles are a third as wide) */
+  body.present .one .layer-label { padding: 8px 16px; font-size: 30px; }
 </style>
 
 <div class="app">
   <header>
     <button type="button" id="scene-btn" aria-haspopup="menu" title="Scene">
-      <span id="scene-name">Loading…</span><span id="scene-meta"></span><span aria-hidden="true">▾</span>
+      <span id="scene-name">Loading…</span><span aria-hidden="true">▾</span>
     </button>
     <span class="vsep" aria-hidden="true"></span>
     <div id="tools" role="toolbar" aria-label="Tools"><span id="tool-buttons" style="display:flex;gap:2px"></span></div>
     <span class="spacer"></span>
     <span id="save-state" role="status"></span>
-    <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
-    <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" title="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" data-tip="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" data-tip="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
     <span class="vsep" aria-hidden="true"></span>
-    <button type="button" id="b-export" aria-pressed="false">Export video</button>
+    <button type="button" class="ib" id="b-compare" aria-pressed="false" aria-label="Compare (C)" data-tip="Compare (C)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
+    <button type="button" class="ib" id="b-surprise" aria-label="Surprise me" data-tip="Surprise me"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></button>
+    <span class="vsep" aria-hidden="true"></span>
+    <button type="button" class="ib end" id="b-how" aria-pressed="false" aria-label="How it works (H)" data-tip="How it works (H)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></svg></button>
+    <button type="button" id="b-share" aria-haspopup="menu" aria-pressed="false"><span id="share-label">Share</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
 
   <main id="stage">
-    <canvas id="view" width="768" height="576" aria-label="The scene, with people crossing into your painted worlds"></canvas>
+    <canvas id="view" width="768" height="576" aria-label="The scene, with things crossing into your painted worlds"></canvas>
+    <div id="layer-labels" class="overlay" hidden></div>
+    <div id="split" hidden><span class="l">Filmed</span><span class="r">Painted</span><i aria-label="Drag to compare" role="slider"></i></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
+    <section id="strip" aria-label="Worlds"><p id="strip-for"></p><div id="strip-tiles"></div></section>
   </main>
 
   <aside aria-label="Properties">
@@ -189,23 +276,22 @@
       <div class="ph"><span id="tool-name">Brush</span> <small id="tool-key"></small></div>
       <div class="pb" id="tool-props"></div>
     </div>
-    <div id="worlds-view">
-      <div class="ph">Worlds</div>
+    <div id="worlds-view" hidden>
+      <div class="ph">Worlds <small id="worlds-for"></small></div>
       <div id="world-grid"></div>
-    </div>
-    <div id="mask-view" hidden>
-      <div class="ph">Painting into <small id="mask-name"></small></div>
-      <div class="pb" id="mask-props"></div>
     </div>
     <div id="masks-view">
       <div class="ph">Masks</div>
       <div id="mask-list" role="listbox" aria-label="Masks"></div>
     </div>
+    <div id="objects-view">
+      <div class="ph">Objects <small id="obj-count"></small></div>
+      <div id="obj-list" role="listbox" aria-label="Objects"></div>
+    </div>
   </aside>
 
   <section id="timeline" aria-label="Timeline">
     <div class="ph">
-      Timeline
       <button type="button" class="ib" id="b-play" aria-label="Pause (Space)"></button>
       <span id="time">0:00.00 / 0:00.00</span>
       <span class="spacer"></span>
@@ -220,7 +306,6 @@
   </section>
 </div>
 
-<div id="small"><p><b>Cross the Line needs a bigger screen.</b>The editor is laid out for a laptop or desktop browser, 900 px wide or more.</p></div>
 
 <input type="file" id="video-file" accept="video/*" hidden>
 <input type="file" id="image-file" accept="image/*" hidden>

@@ -23,6 +23,7 @@
 // uFloodSq) opens from a press, over the rule, which it takes over as it opens (uFloodK 0 .. 1) and
 // gives back as it drains. People change by where their feet are (uPW). In Grow its front is a morph
 // band 160 px wide (uFloodBand, a fraction of the radius); in Cut a 3-px edge. Its rim is in px.
+// In Paint (the editor export's Reveal) it gates the paint instead: nothing changes outside the ring.
 //
 // Written for software renderers too (SwiftShader in tests): code costs time even where it does not
 // run, so compose() appears once (the glitch loops over it) and the ladder has four texture reads.
@@ -31,6 +32,7 @@ const VS = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
 
+const GREY_RAMP = new Float32Array(48).map((_, i) => Math.floor(i / 3) / 15);   // (no world: grey, dark to light)
 const FS = `#version 300 es
 precision highp float;
 precision highp int;
@@ -44,6 +46,8 @@ uniform ivec2 uAffN, uAffNPrev;
 uniform vec2 uP0, uN, uLens;
 uniform vec3 uPortal;
 uniform vec4 uGlitchBox;
+uniform float uSplit;                                    // compare: the filmed clip left of this x (0: off)
+uniform vec4 uRipple;                                    // a crossing's ring on the floor: centre px, radius px, strength
 uniform float uSquash, uLensR, uGlitch, uSeed, uFlash, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
 uniform float uHasFar, uTau, uWave, uWaveOn, uBurst, uBurstEdge;
 uniform float uBand, uLadN, uLadBase, uPrevN, uPrevBase, uForceRung, uBurstC;
@@ -52,6 +56,9 @@ uniform float uFloodOn, uFloodSq, uFloodBand, uFloodK;
 // uLayer 1: a painted world laid over the frame drawn so far (several worlds painted at once): the
 // output is this world's side, with its weight w as alpha (compose leaves w in gW)
 uniform float uLayer;
+// uMatch 1: the people in this pass were picked with Select, and wear the world (matched())
+uniform float uMatch;
+uniform vec3 uRamp[16];                // the world's colours, dark to light (app.js rampOf)
 out vec4 o;
 float gW;
 
@@ -83,31 +90,47 @@ vec3 inferno(float t) {
   return clamp(c0 + t * (c1 + t * (c2 + t * (c3 + t * (c4 + t * (c5 + t * c6))))), 0.0, 1.0);
 }
 
-// ---- filter worlds (GLSL ports of crossover/styles.py; RGB order) ----
-vec3 nightF(vec3 c, vec2 uv) {
-  vec3 f = pow(max(c, 0.0), vec3(1.7)) * 0.55;
-  f = 0.55 * f + 0.45 * luma(f);
-  return f * vec3(0.70, 0.95, 1.35) * vignette(uv, 0.55);
+// ---- filter worlds (RGB order). Each changes the texture of every surface, not just its colour, so
+// one object alone shows which world it is in: Sketch (graphite on paper), Pixel (big pixels, a small
+// palette), Glass (stained-glass cells and lead lines), Comic, Thermal, Neon, Blueprint, ASCII.
+float vnoise(vec2 px, float cell, uint seed);            // (defined with the morph, below)
+float hatch(vec2 px, float dark) {
+  float p = 5.0 * uS, wob = 0.5 * vnoise(px, 14.0 * uS, 7u);
+  float h1 = step(abs(fract((px.x + px.y) / p + wob) - 0.5), 0.16);
+  float h2 = step(abs(fract((px.x - px.y) / p + wob) - 0.5), 0.16);
+  return 1.0 - 0.4 * h1 * step(0.5, dark) - 0.4 * h2 * step(0.7, dark);
 }
-float grain(vec2 px) { return (hash(px) + hash(px + 17.1) + hash(px + 31.7) - 1.5) * 2.0; }
-vec3 centuryF(vec3 c, vec2 uv) {
-  float y = clamp((luma(c) - 0.5) * 1.15 + 0.5, 0.0, 1.0);
-  y = clamp(y + 0.035 * grain(floor(uv * uRes)), 0.0, 1.0);
-  return (0.06 + 0.88 * y * vec3(1.0, 0.84, 0.62)) * vignette(uv, 0.6);
+vec3 sketchF(vec3 c, float edge, vec2 px) {
+  float g = (1.0 - smoothstep(0.12, 0.42, edge)) * hatch(px, 1.0 - luma(c));
+  return vec3(0.97, 0.95, 0.90) * (0.97 + 0.06 * hash(floor(px))) * (0.12 + 0.88 * g);
 }
-vec3 winterGrade(vec3 c) {
-  vec3 f = 0.45 * c + 0.55 * luma(c);
-  f = pow(max(f, 0.0), vec3(0.9)) * vec3(0.93, 1.02, 1.10);
-  return 0.05 + 0.92 * f;
-}
-vec3 winterPlate(vec3 c, vec2 uv) {
+vec2 pixelUV(vec2 uv) { float cell = 6.0 * uS; return (floor(uv * uRes / cell) + 0.5) * cell / uRes; }
+vec3 pixelF(vec3 c) {
   vec3 h = rgb2hsv(c);
-  float hue = h.x * 360.0;
-  float grass = (hue > 56.0 && hue < 190.0 && h.y > 0.176) ? 1.0 : 0.0;
-  float ground = (h.y < 0.176 && h.z > 0.27 && h.z < 0.84) ? 1.0 : 0.0;
-  float cover = clamp(grass * 0.95 + ground * 0.22, 0.0, 1.0);
-  vec3 base = winterGrade(c) * (1.0 - 0.25 * ground);
-  return mix(base, vec3(0.96, 0.985, 1.0) * 0.95, cover) * vignette(uv, 0.25);
+  h.x = floor(h.x * 12.0 + 0.5) / 12.0;
+  h.y = floor(clamp(h.y * 1.4, 0.0, 1.0) * 3.0 + 0.5) / 3.0;
+  h.z = floor(h.z * 6.0 + 0.5) / 6.0;
+  return hsv2rgb(h);
+}
+// a stained-glass cell (Voronoi on a jittered grid): its seed (px), distance to its border (px) and
+// to its seed (in cells)
+vec4 glassCell(vec2 px) {
+  float cell = 13.0 * uS, d1 = 1e9, d2 = 1e9;
+  vec2 g = floor(px / cell), best = vec2(0.0);
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 q = g + vec2(float(i), float(j));
+    vec2 s = (q + 0.5 + 0.8 * (vec2(hash(q), hash(q + 17.3)) - 0.5)) * cell;
+    float d = length(px - s);
+    if (d < d1) { d2 = d1; d1 = d; best = s; } else if (d < d2) { d2 = d; }
+  }
+  return vec4(best, 0.5 * (d2 - d1), d1 / cell);
+}
+vec3 glassF(vec3 c, vec4 g, float edge) {
+  if (g.z < 1.1 * uS || edge > 0.5) return vec3(0.11, 0.10, 0.12);       // lead
+  vec3 h = rgb2hsv(c);
+  h.y = clamp(h.y * 2.2 + 0.16, 0.0, 1.0);
+  h.z = clamp(h.z * 0.85 + 0.2, 0.0, 1.0);
+  return hsv2rgb(h) * (1.12 - 0.35 * clamp(g.w, 0.0, 1.0));             // lit from behind
 }
 float halftone(vec2 px) {
   float cell = 5.0 * max(1.0, uRes.x / 768.0);
@@ -132,21 +155,47 @@ vec3 neonGrade(vec3 c) {
   return clamp(pow(y, 1.5) * 0.55 * (vec3(0.15, 0.75, 0.95) * (1.0 - y) + vec3(0.95, 0.25, 0.95) * y) * 1.4 + 0.02, 0.0, 1.0);
 }
 vec3 plateAt(vec2 uv) { return textureLod(uPlate, uv, 0.0).rgb; }
-vec2 sobel(vec2 uv, float s) {
+vec2 sobelOf(sampler2D tex, vec2 uv, float s) {
   vec2 t = s / uRes;
-  float a = luma(plateAt(uv + t * vec2(-1.0, -1.0))), b = luma(plateAt(uv + t * vec2(0.0, -1.0)));
-  float c = luma(plateAt(uv + t * vec2(1.0, -1.0))), d = luma(plateAt(uv + t * vec2(-1.0, 0.0)));
-  float f = luma(plateAt(uv + t * vec2(1.0, 0.0))), g = luma(plateAt(uv + t * vec2(-1.0, 1.0)));
-  float h = luma(plateAt(uv + t * vec2(0.0, 1.0))), i = luma(plateAt(uv + t * vec2(1.0, 1.0)));
+  float a = luma(textureLod(tex, uv + t * vec2(-1.0, -1.0), 0.0).rgb), b = luma(textureLod(tex, uv + t * vec2(0.0, -1.0), 0.0).rgb);
+  float c = luma(textureLod(tex, uv + t * vec2(1.0, -1.0), 0.0).rgb), d = luma(textureLod(tex, uv + t * vec2(-1.0, 0.0), 0.0).rgb);
+  float f = luma(textureLod(tex, uv + t * vec2(1.0, 0.0), 0.0).rgb), g = luma(textureLod(tex, uv + t * vec2(-1.0, 1.0), 0.0).rgb);
+  float h = luma(textureLod(tex, uv + t * vec2(0.0, 1.0), 0.0).rgb), i = luma(textureLod(tex, uv + t * vec2(1.0, 1.0), 0.0).rgb);
   return vec2((c + 2.0 * f + i) - (a + 2.0 * d + g), (g + 2.0 * h + i) - (a + 2.0 * b + c));
+}
+vec2 sobel(vec2 uv, float s) { return sobelOf(uPlate, uv, s); }
+// Blueprint: the scene's edges as white lines on blue drafting paper with a grid
+vec3 blueprintF(vec3 c, float edge, vec2 px) {
+  vec2 g = abs(fract(px / (24.0 * uS)) - 0.5);
+  vec3 paper = vec3(0.07, 0.22, 0.46) * (0.85 + 0.3 * luma(c)) + 0.12 * step(0.47, max(g.x, g.y));
+  return mix(paper, vec3(0.92, 0.96, 1.0), smoothstep(0.15, 0.45, edge));
+}
+// ASCII: one character per cell, darker to denser (" .:-=+*#%@" as 5x5 bitmaps), in the cell's colour
+const int GLYPH[10] = int[10](0, 4, 131200, 14336, 459200, 4357252, 22511061, 11512810, 27070835, 15261391);
+vec2 asciiCell() { return vec2(6.0, 9.0) * uS; }
+vec2 asciiUV(vec2 uv) { vec2 cell = asciiCell(); return (floor(uv * uRes / cell) + 0.5) * cell / uRes; }
+vec3 asciiF(vec3 c, vec2 px) {
+  vec2 g = (fract(px / asciiCell()) - vec2(0.1, 0.18)) / vec2(0.8, 0.64);
+  float ink = 0.0;
+  if (all(greaterThanEqual(g, vec2(0.0))) && all(lessThan(g, vec2(1.0)))) {
+    int bit = (4 - int(g.y * 5.0)) * 5 + (4 - int(g.x * 5.0));
+    float y = clamp((luma(c) - 0.06) / 0.55, 0.0, 1.0);             // stretched, so dark cells still have ink
+    ink = float((GLYPH[clamp(int(mix(0.22, 1.0, y) * 9.99), 2, 9)] >> bit) & 1);
+  }
+  vec3 h = rgb2hsv(c);
+  h.y = clamp(h.y * 1.5, 0.0, 1.0); h.z = clamp(h.z * 0.5 + 0.55, 0.0, 1.0);
+  return mix(vec3(0.02, 0.03, 0.025), hsv2rgb(h), ink);
 }
 vec3 filterPlate(int k, vec2 uv) {
   vec3 B = plateAt(uv);
-  if (k == 1) return nightF(B, uv);
-  if (k == 2) return centuryF(B, uv);
-  if (k == 3) return winterPlate(B, uv);
+  vec2 px = uv * uRes;
+  if (k == 1) return sketchF(B, length(sobel(uv, uS)), px);
+  if (k == 2) return pixelF(plateAt(pixelUV(uv)));
+  if (k == 3) { vec4 g = glassCell(px); return glassF(plateAt(g.xy / uRes), g, length(sobel(uv, 1.4 * uS))); }
   if (k == 4) return length(sobel(uv, 1.4 * uS)) > 0.38 ? vec3(0.08, 0.07, 0.08) : comicGrade(B, uv);
   if (k == 5) return thermalPlate(B);
+  if (k == 7) return blueprintF(B, length(sobel(uv, uS)), px);
+  if (k == 8) return asciiF(plateAt(asciiUV(uv)), px);
   vec3 base = neonGrade(B);
   vec2 g1 = sobel(uv, 1.0 * uS), g2 = sobel(uv, 3.0 * uS);
   float glow = clamp(smoothstep(0.2, 0.5, length(g1)) * 1.4 + smoothstep(0.15, 0.6, length(g2)) * 0.6, 0.0, 1.0);
@@ -228,14 +277,29 @@ void fieldAt(vec2 uv, bool prev, out vec4 A0, out vec4 A1, out vec4 A2) {
   A1 = mix(mix(affRow(i0.x, i0.y, 1), affRow(i1.x, i0.y, 1), f.x), mix(affRow(i0.x, i1.y, 1), affRow(i1.x, i1.y, 1), f.x), f.y);
   A2 = mix(mix(affRow(i0.x, i0.y, 2), affRow(i1.x, i0.y, 2), f.x), mix(affRow(i0.x, i1.y, 2), affRow(i1.x, i1.y, 2), f.x), f.y);
 }
+// A person picked into a generated world (Select): repainted along the world's colours by their own brightness
+// (a gradient map), stretched so that dark clothes reach its middle tones, with the world's fine detail (its
+// strokes, edges, grain) drawn over them. Nothing comes from what is behind them, so their look holds as they walk.
+vec3 rampAt(float y) { float f = clamp(y, 0.0, 1.0) * 15.0; int i = int(f); return mix(uRamp[i], uRamp[min(i + 1, 15)], f - float(i)); }
+vec3 matched(vec3 F, vec2 uv) {
+  vec2 d = 3.0 * uS / uRes;
+  vec3 W = texture(uWorld, uv).rgb;
+  vec3 Wb = 0.25 * (texture(uWorld, uv + vec2(d.x, 0.0)).rgb + texture(uWorld, uv - vec2(d.x, 0.0)).rgb
+                  + texture(uWorld, uv + vec2(0.0, d.y)).rgb + texture(uWorld, uv - vec2(0.0, d.y)).rgb);
+  float y = clamp((luma(F) - 0.03) / 0.6, 0.0, 1.0);
+  // (shaded by their own light and dark too, so a face, a coat and legs stay apart where the palette is one hue)
+  return clamp(rampAt(0.08 + 0.88 * y) * (0.55 + 0.9 * y) + 1.5 * (W - Wb), 0.0, 1.0);
+}
 vec3 person(int k, vec3 c, vec2 uv, vec4 A0, vec4 A1, vec4 A2) {
   if (k < 0) return c;
   if (k == 0) { vec4 x = vec4(c, 1.0); return clamp(vec3(dot(A0, x), dot(A1, x), dot(A2, x)), 0.0, 1.0); }
-  if (k == 1) return nightF(c, uv);
-  if (k == 2) return centuryF(c, uv);
-  if (k == 3) return winterGrade(c);
+  if (k == 1) return sketchF(c, length(sobelOf(uCam, uv, uS)), uv * uRes);
+  if (k == 2) return pixelF(c);
+  if (k == 3) return glassF(c, glassCell(uv * uRes), length(sobelOf(uCam, uv, 1.4 * uS)));
   if (k == 4) return comicGrade(c, uv);
   if (k == 5) return thermalPerson(c);
+  if (k == 7) return blueprintF(c, length(sobelOf(uCam, uv, uS)), uv * uRes);
+  if (k == 8) return asciiF(clamp(c * 1.6 + 0.12, 0.0, 1.0), uv * uRes);   // lifted: dark clothes still get ink
   return neonGrade(c);
 }
 
@@ -280,11 +344,16 @@ float floodIn(vec2 px) { return uFlood.z - length((px - uFlood.xy) * vec2(1.0, 1
 float growU(vec2 px, vec2 uv) {
   float u = ruleGrow(px, uv);
   if (uFloodOn < 0.5) return u;
+  if (uMode == 5) return u * clamp(floodIn(px) / max(uFloodBand * uFlood.z, 1e-3), 0.0, 1.0);   // the Reveal
   return max(clamp(floodIn(px) / max(uFloodBand * uFlood.z, 1e-3), 0.0, 1.0), (1.0 - uFloodK) * u);
 }
 // Cut's weight; with a flood, its 3-px edge over the rule's floor, and people by their feet (uPW)
 float cutWeight(vec2 px, float a, vec2 uv) {
   if (uFloodOn < 0.5) return modeWeight(px, a, uv);
+  if (uMode == 5) {                                       // the Reveal: the paint, inside the ring (people: uPW, gated)
+    float g = clamp(floodIn(px) / (3.0 * uS) + 0.5, 0.0, 1.0);
+    return a * texture(uPW, uv).r + (1.0 - a) * modeWeight(px, 0.0, uv) * g;
+  }
   float wf = max(clamp(floodIn(px) / (3.0 * uS) + 0.5, 0.0, 1.0), (1.0 - uFloodK) * modeWeight(px, 0.0, uv));
   return a * feetAt(uv, wf) + (1.0 - a) * wf;
 }
@@ -318,7 +387,8 @@ vec3 seamGlow(vec2 px, float a, vec2 uv, bool grow) {
   }
   if (uFloodOn > 0.5) {
     float t = floodIn(px) / (4.5 * uS);
-    g = g * (1.0 - uFloodK) + exp(-t * t) * 0.9 * (1.0 - a);   // on the floor, behind people
+    float keep = uMode == 5 ? clamp(t * 1.5 + 0.5, 0.0, 1.0) : 1.0 - uFloodK;   // (the Reveal: the paint's outline inside it)
+    g = g * keep + exp(-t * t) * 0.9 * (1.0 - a);         // on the floor, behind people
   }
   return g * vec3(0.75, 0.92, 1.0);
 }
@@ -378,6 +448,14 @@ vec3 compose(vec2 uv) {
   vec3 F = texture(uCam, uv).rgb;
   bool grow = uSeam == 1;
   if (uHasPlate < 0.5) return 1.0 - (1.0 - F) * (1.0 - seamGlow(px, 0.0, uv, false));
+  // Paint, Cut, the base pass: no paint here or at the outline's taps, and nobody's feet, so w = 0, no glow,
+  // no ripple: the camera's pixel (as Grow's filmed side below), without the work
+  if (uSeam == 0 && uMode == 5 && uLayer < 0.5 && uFloodOn < 0.5 && uDebug < 0.5 && !inGlitchBox(uv)
+      && texture(uPW, uv).r <= 0.0 && texture(uPaint, uv).r <= 0.0) {
+    vec2 t = 1.0 / vec2(textureSize(uPaint, 0));
+    if (texture(uPaint, uv + vec2(t.x, 0.0)).r <= 0.0 && texture(uPaint, uv - vec2(t.x, 0.0)).r <= 0.0 &&
+        texture(uPaint, uv + vec2(0.0, t.y)).r <= 0.0 && texture(uPaint, uv - vec2(0.0, t.y)).r <= 0.0) return F;
+  }
   bool flood = uFloodOn > 0.5;
   bool box = inGlitchBox(uv), feet = uMode == 1 || uMode == 4 || uMode == 5 || flood;   // feet: people change by where they stand
   float u = 1.0, up = 1.0;
@@ -420,7 +498,24 @@ vec3 compose(vec2 uv) {
     R = mix(Ro, R, smoothstep(0.0, 1.0, (f - uWave) / 0.05 + 0.5));
     R = 1.0 - (1.0 - R) * (1.0 - exp(-t * t) * 0.9 * vec3(1.0, 0.95, 0.85));
   }
-  vec3 P = person(per, F, uv, A0, A1, A2), Q = person(per, B, uv, A0, A1, A2);
+  bool cells = per == 2 || per == 8;                      // Pixel, ASCII: people come in the same cells
+  vec2 pu = per == 2 ? pixelUV(uv) : per == 8 ? asciiUV(uv) : uv;
+  vec3 P = person(per, cells ? texture(uCam, pu).rgb : F, uv, A0, A1, A2);
+  vec3 Q = person(per, cells ? plateAt(pu) * uGain : B, uv, A0, A1, A2);
+  if (uMatch > 0.5 && !box) {                             // picked with Select: themselves, redrawn, over the frame
+    if (per == 0) P = matched(F, uv);
+    // only the person: deep inside the mask, or a colour other than the empty scene's (brightness aside,
+    // so their shadow stays the camera's); the mask's soft margin stays the camera's too
+    vec2 e = 3.0 * uS / uRes;
+    float core = min(min(maskAt(uv + vec2(e.x, 0.0)), maskAt(uv - vec2(e.x, 0.0))), min(maskAt(uv + vec2(0.0, e.y)), maskAt(uv - vec2(0.0, e.y))));
+    float d = length(F - B * (luma(F) + 0.02) / (luma(B) + 0.02)) + 0.25 * abs(luma(F) - luma(B));
+    float m = smoothstep(0.45, 0.85, a) * texture(uPW, uv).r * max(step(0.5, core) * smoothstep(0.05, 0.1, d), smoothstep(0.08, 0.14, d));
+    // a thin ink outline just outside them, so a figure in the world's colours stands out from that world
+    float ink = (1.0 - m) * edgeAt(uv) * step(0.5, texture(uPW, uv).r);
+    gW = max(m, ink);
+    vec3 col = ink > 0.5 ? vec3(0.06, 0.05, 0.08) : clamp(P, 0.0, 1.0);
+    return mix(F, col, uLayer > 0.5 ? 1.0 : gW);
+  }
   float w;
   if (grow) {
     float cp = (a > 0.004 ? up : u) * side, pw = up;
@@ -434,6 +529,10 @@ vec3 compose(vec2 uv) {
   vec3 c = mix(F, clamp(rs, 0.0, 1.0), uLayer > 0.5 ? 1.0 : w);
   gW = w;
   c = 1.0 - (1.0 - c) * (1.0 - seamGlow(px, a, uv, grow));
+  if (uRipple.w > 0.0) {                                  // two rings spread from the crosser's feet, flat on the floor
+    float t = (uRipple.z - length((px - uRipple.xy) * vec2(1.0, 1.0 / 0.38))) / (2.5 * uS), t2 = t - 9.0;
+    c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.96, 0.88) * (exp(-t * t) + 0.5 * exp(-t2 * t2)) * uRipple.w * (1.0 - a) * w);   // (only on this world)
+  }
   if (box && a < 0.5) {                                   // ink outline; misregistered edges right after a switch
     if (edgeAt(uv) > 0.5) c = vec3(0.07, 0.06, 0.08);
     if (uBurstEdge > 0.5) {
@@ -495,6 +594,12 @@ void main() {
       vec3 ci = compose(uv + vec2(off * float(1 - i), 0.0));   // red from +off, green at 0, blue from -off
       if (n == 1) c = ci; else c[i] = ci[i];
     }
+  }
+  if (uSplit > 0.0 && uView == 0) {                       // compare: filmed on the left, a bright line at the handle
+    float dx = (uv.x - uSplit) * uRes.x / uS;
+    if (dx < 0.0) { c = texture(uCam, uv).rgb; gW = 0.0; }
+    float line = exp(-dx * dx / 2.0);
+    c = mix(c, vec3(1.0), line); gW = max(gW, line);
   }
   o = vec4(mix(c, vec3(1.0), uFlash), uLayer > 0.5 && uView == 0 ? gW : 1.0);
 }`;
@@ -644,12 +749,27 @@ export class Compositor {
   }
 
   // a paint mask (paint.js): its canvas's red channel, one byte per frame pixel
-  uploadPaint(t, canvas) {
-    const gl = this.gl;
+  // box: [x0, y0, x1, y1] px, the part that changed (a brush dab); the rest of the texture is as it was
+  uploadPaint(t, canvas, box = null) {
+    const gl = this.gl, W = canvas.width, H = canvas.height;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    if (box && t._w === W && t._h === H) {
+      const x0 = Math.max(0, box[0]), y0 = Math.max(0, box[1]), x1 = Math.min(W, box[2]), y1 = Math.min(H, box[3]);
+      const w = x1 - x0, h = y1 - y0;
+      if (w <= 0 || h <= 0) return;
+      if (w * h < W * H / 2) {
+        const d = canvas.getContext('2d').getImageData(x0, y0, w, h).data;
+        if (!this._pu8 || this._pu8.length < w * h) this._pu8 = new Uint8Array(W * H);
+        const u = this._pu8;
+        for (let i = 0; i < w * h; i++) u[i] = d[4 * i];
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RED, gl.UNSIGNED_BYTE, u);
+        return;
+      }
+    }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
+    t._w = W; t._h = H;
   }
 
   // two bytes per texel (the per-person weights: value, and 255 where a person is)
@@ -712,6 +832,8 @@ export class Compositor {
     const i1 = (n, v) => gl.uniform1i(this._u(n), v);
     gl.uniform2f(this._u('uRes'), W, H);
     gl.uniform4f(this._u('uVP'), vp[0], vp[1], vp[2], vp[3]);
+    f0('uMatch', p.match ? 1 : 0);
+    gl.uniform3fv(this._u('uRamp'), p.ramp || GREY_RAMP);
     i1('uBg', p.bg); i1('uPer', p.per); i1('uMode', p.mode); i1('uView', p.view || 0);
     i1('uBgPrev', p.prevKind == null ? 1 : p.prevKind); i1('uBurstPer', p.burstPer == null ? -1 : p.burstPer);
     gl.uniform2i(this._u('uAffN'), field.gx, field.gy);
@@ -723,6 +845,9 @@ export class Compositor {
     gl.uniform3f(this._u('uPortal'), p.portal[0], p.portal[1], p.portal[2]);
     const box = p.burstBox || [0, 0, 0, 0];
     gl.uniform4f(this._u('uGlitchBox'), box[0], box[1], box[2], box[3]);
+    f('uSplit', p.split || 0);
+    const rp = p.ripple || [0, 0, 0, 0];
+    gl.uniform4f(this._u('uRipple'), rp[0], rp[1], rp[2], rp[3]);
     f('uSquash', p.squash); f('uLensR', p.lensR); f('uGlitch', p.glitch); f('uSeed', p.seed);
     f('uFlash', p.flash); f('uMirror', p.mirror ? 1 : 0); f('uDebug', p.debug ? 1 : 0);
     f('uHasPlate', p.hasPlate ? 1 : 0); f('uDiff', p.diff ? 1 : 0); f('uGain', p.gain);

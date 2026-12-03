@@ -19,13 +19,13 @@ Images are float32 BGR; chain() returns 0-255. two_band() and Ladder are linear 
 0-1 floats (video_io.to_float) work the same.
 
     from crossover import morph
-    lad = morph.plaza_ladder("night")                  # plate, filter, n5, world (N = 3)
-    still = lad.at(1.5)                                # halfway from the filter to n5
+    lad = morph.plaza_ladder("ukiyoe")                 # plate, filter, n4, world (N = 3)
+    still = lad.at(1.5)                                # halfway from the filter to n4
     u = morph.grow_map(morph.plaza_farness(), 0.4)     # far pixels first
     frame_bg = lad.at(lad.n * u)                       # about 12-15 ms at 768x576
 
-Plaza chains after the eye check (EXCLUDE): night, 1920s, underwater and autumn plate, filter, n5,
-world; vangogh plate, filter, n7, world; winter and cyberpunk plate, filter, world.
+Plaza chains after the eye check (EXCLUDE): ukiyoe and lego plate, filter, n4, world; vangogh plate,
+filter, n7, world; cyberpunk plate, filter, world.
 exclude={} gives every SD rung back.
 
 API
@@ -68,8 +68,6 @@ EXCLUDE: dict[tuple[str, str], str] = {
                                            "n7 and the world do not have",
     ("out/clips/vtest/gen_ladder", "cyberpunkf_s0_k65"): "n5 adds a magenta blob on the lawn at (250, 336) that the filter and "
                                              "the world do not have; betweenness 1.33 (> 1.3)",
-    ("out/clips/vtest/gen", "winterf_s0_k60"): "n4 turns the rock on the lawn at (175, 262) bright red (mean RGB 121, 52, 54); "
-                                   "the filter has a grey rock there and the world a snow-capped dark one",
 }
 
 

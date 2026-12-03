@@ -16,8 +16,8 @@ scenes, your own video, the live-camera kiosk, and a 60-second trailer of the in
 - **AI worlds for your own video.** The page sends your empty scene to the kiosk's server
   (`crossover.portal_server` already does this for the camera) and gets Stable Diffusion worlds back,
   1–2 min each on a CPU.
-- **One command per scene.** `python -m crossover.scene clip.mp4 --styles winter,night` would run
-  `prepare` and `generate` and add the clip to the hosted page.
+- **One command per scene.** `python -m crossover.scene clip.mp4 --styles ukiyoe,lego` would run
+  `prepare`, `objects` and `generate` and add the clip to the hosted page.
 - **Better Depth and Morph.** A depth slider; the depth seam blended per frequency band (from the depth
   study); a middle image for the Crowd and Street worlds, so they grow in smoothly too.
 - **A moving camera (Meta Ray-Ban glasses).** When the head mostly turns, stitch the frames into one

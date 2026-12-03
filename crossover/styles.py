@@ -14,7 +14,8 @@ import numpy as np
 
 from .video_io import to_float, to_uint8
 
-STYLES = ("night", "century", "painting", "winter", "underwater", "neon", "autumn", "overgrown", "comic")
+STYLES = ("night", "century", "painting", "winter", "underwater", "neon", "autumn", "overgrown", "comic",
+          "woodblock", "bricks", "dots", "chalk")
 
 
 @lru_cache(maxsize=8)
@@ -264,8 +265,111 @@ def comic(img: np.ndarray, **_) -> np.ndarray:
 
 
 
+# ---- styles that read from one object: flat inks and outlines, bricks, dots, chalk -------------------------
+# A colour grade (night, sepia) only darkens or tints an object, so a car alone does not say which
+# world it is in. These change every surface's texture, so any single object shows its world.
+def _scale(img: np.ndarray) -> float:
+    return max(1.0, img.shape[1] / 768)
+
+
+def _lines(img: np.ndarray, lo: int = 50, hi: int = 130, width: int = 2) -> np.ndarray:
+    g = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (0, 0), 1.4 * _scale(img))
+    return cv2.dilate(cv2.Canny(g, lo, hi), np.ones((width, width), np.uint8)) > 0
+
+
+
+
+# woodblock print inks (BGR): Prussian blue, pale blue, washi, vermilion, ochre, sage, pine, rose brown
+_WOODBLOCK = np.array([[102, 61, 34], [160, 136, 96], [190, 220, 232], [44, 70, 200], [80, 160, 205],
+                       [95, 140, 110], [70, 90, 60], [95, 120, 170]], np.float32)
+
+
+def woodblock(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Ukiyo-e: flat areas in a few woodblock inks, black outlines, washi paper fibres."""
+    h, w = img.shape[:2]
+    d = max(5, int(round(9 * _scale(img))))
+    flat = _quantize(cv2.bilateralFilter(cv2.bilateralFilter(img, d, 50, 9), d, 50, 9), 9, seed)
+    lab = cv2.cvtColor(_saturate(flat, 1.5), cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+    inks = cv2.cvtColor(_WOODBLOCK[None].astype(np.uint8), cv2.COLOR_BGR2LAB)[0].astype(np.float32)
+    out = _WOODBLOCK[((lab[:, None, :] - inks[None]) ** 2).sum(-1).argmin(1)].reshape(h, w, 3)
+    rng = np.random.default_rng(seed)
+    fibre = cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), sigmaX=6 * _scale(img), sigmaY=0.8)
+    out = out * (1 + 0.05 * fibre / (fibre.std() + 1e-6))[..., None]
+    out[_lines(img, 40, 110)] = (38, 40, 45)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+
+
+
+
+def bricks(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Toy bricks: one flat plastic colour per stud, seams between them, each stud lit on its top-left rim."""
+    h, w = img.shape[:2]
+    cell = max(6, int(round(12 * _scale(img))))
+    small = cv2.resize(img, (-(-w // cell), -(-h // cell)), interpolation=cv2.INTER_AREA)
+    small = _saturate(_quantize(small, 12, seed), 1.7)
+    out = np.repeat(np.repeat(small, cell, 0), cell, 1)[:h, :w].astype(np.float32)
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    fx, fy = (xs % cell) / cell - 0.5, (ys % cell) / cell - 0.5
+    r = np.sqrt(fx * fx + fy * fy)
+    rim = (r < 0.32) & (r > 0.22)
+    shade = np.ones((h, w), np.float32)
+    shade[(np.abs(fx) > 0.44) | (np.abs(fy) > 0.44)] = 0.6                # seams
+    shade[rim & (fx + fy < 0)] = 1.35                                      # lit rim
+    shade[rim & (fx + fy >= 0)] = 0.7                                      # shadowed rim
+    return np.clip(out * shade[..., None], 0, 255).astype(np.uint8)
+
+
+def dots(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Pointillism: round dots of pure, saturated colour on pale canvas, a few of a neighbouring hue mixed in."""
+    h, w = img.shape[:2]
+    s = _scale(img)
+    rng = np.random.default_rng(seed)
+    out = np.full((h, w, 3), (215, 232, 240), np.uint8)                   # pale canvas (BGR)
+    src = _saturate(cv2.GaussianBlur(img, (0, 0), 1.5 * s), 1.9)
+    hsv = cv2.cvtColor(src, cv2.COLOR_BGR2HSV)
+    step, r = 4.0 * s, max(2, int(round(2.6 * s)))
+    ys, xs = np.mgrid[step / 2:h:step, step / 2:w:step]
+    pts = np.stack([ys.ravel(), xs.ravel()], 1) + rng.uniform(-0.5, 0.5, (ys.size, 2)) * step
+    pts = pts[rng.permutation(len(pts))].astype(int)
+    pts[:, 0] = np.clip(pts[:, 0], 0, h - 1); pts[:, 1] = np.clip(pts[:, 1], 0, w - 1)
+    shift = rng.choice([0, 0, 0, 0, 12, -12], len(pts))                   # some dots a neighbouring hue
+    for (y, x), dh in zip(pts, shift):
+        hh, ss, vv = hsv[y, x]
+        c = cv2.cvtColor(np.uint8([[[(int(hh) + dh) % 180, max(int(ss), 90), int(vv)]]]), cv2.COLOR_HSV2BGR)[0, 0]
+        cv2.circle(out, (int(x), int(y)), r, tuple(int(v) for v in c), -1, cv2.LINE_AA)
+    return out
+
+
+
+
+
+
+
+
+
+
+def chalk(img: np.ndarray, seed: int = 0, **_) -> np.ndarray:
+    """Chalk on a blackboard: pastel chalk lines along the scene's edges and light, on dark green slate."""
+    h, w = img.shape[:2]
+    s = _scale(img)
+    rng = np.random.default_rng(seed)
+    board = np.full((h, w, 3), (52, 64, 40), np.float32)                   # dark green slate (BGR)
+    board *= (1 + 0.06 * cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), 14 * s))[..., None]
+    pastel = _saturate(img, 1.3).astype(np.float32) * 0.45 + 140
+    line = cv2.GaussianBlur(_lines(img, 40, 120, 2).astype(np.float32), (0, 0), 0.8 * s)
+    light = np.clip((cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32) / 255 - 0.35) / 0.6, 0, 1)
+    grain = rng.random((h, w)).astype(np.float32)
+    strokes = (np.abs(((np.arange(w)[None] * 0.7 + np.arange(h)[:, None]) / (4 * s)) % 1 - 0.5) < 0.18)
+    cover = np.clip(line * 1.2 + light * 0.55 * strokes, 0, 1) * (grain > 0.25)  # chalk catches the board's grain
+    out = board * (1 - cover[..., None]) + pastel * cover[..., None]
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
 _FUNCS = {"night": night, "century": century, "painting": painting, "winter": winter, "underwater": underwater,
-          "neon": neon, "autumn": autumn, "overgrown": overgrown, "comic": comic}
+          "neon": neon, "autumn": autumn, "overgrown": overgrown, "comic": comic,
+          "woodblock": woodblock, "bricks": bricks, "dots": dots, "chalk": chalk}
 
 
 def apply_style(img: np.ndarray, name: str, seed: int = 0) -> np.ndarray:

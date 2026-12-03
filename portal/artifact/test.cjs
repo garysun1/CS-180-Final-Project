@@ -1,4 +1,5 @@
-// Test the hosted portal page in a CSP harness: no camera, recorded scenes, on-screen controls.
+// Test the hosted page (the editor) in a CSP harness: no camera, recorded scenes. The engine's own rules
+// (line, flood, layers, depth) are set by hook, as the kiosk sets them.
 //   python scripts/build_portal_artifact.py SITE --harness && (cd SITE && python -m http.server 8770) &
 //   node portal/artifact/test.cjs http://127.0.0.1:8770/harness.html some_fixed_camera_clip.mp4 OUT_DIR [CLIP_FPS]
 // Checks: errors and CSP; the opening crossing; colour parity of every generated world against the
@@ -8,9 +9,9 @@
 // with the video paused, the mouse gesture, a held full flood with the clip playing, its sound, a phone
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
-// a crossing onto it); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
+// a crossing onto it); Select (an object of the empty scene, the people, the peek); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
-// rate); phone.
+// rate); phone (a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +28,7 @@ function watch(page, errors) {
   page.on('console', (m) => {
     if (m.type() === 'error' && !/GL Driver Message/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`);
   });
-  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+  page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')));
   page.on('requestfailed', (r) => {
     const why = r.failure() && r.failure().errorText;
     // a video element aborts its own range request when it seeks or its blob is replaced: not an error
@@ -47,21 +48,29 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
   {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1,
       recordVideo: { dir: out, size: { width: 1280, height: 800 } } });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); page.setDefaultTimeout(120000);   // (software WebGL is slow)
     const errors = []; watch(page, errors);
     const t0 = Date.now();
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     report.secondsToScene = (Date.now() - t0) / 1000;
-    // the opening: the clip starts a few seconds before a walker crosses the line
+    // the opening: the editor on the plaza, Select on, one line across the scene with a world beyond it (the
+    // starter), so the picture is part camera, part world
     report.videoTimeAtReady = await page.evaluate(() => window.__portal.state.video.currentTime);
     check(report.videoTimeAtReady > 15, `opening at clip time ${report.videoTimeAtReady}`);
-    const tc = Date.now();
-    const crossed = await page.waitForFunction(() => window.__portal.state.crossings > 0, null, { timeout: 20000 }).then(() => true, () => false);
-    report.firstCrossingS = crossed ? (Date.now() - tc) / 1000 : null;
-    report.firstCrossingClipTime = await page.evaluate(() => window.__portal.state.video.currentTime);
-    check(crossed, 'no crossing within 20 s of the plaza opening');
     await sleep(1500);
+    report.editorOpening = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      s.video.pause(); await new Promise((r) => setTimeout(r, 400)); p.holdFrame(); p.renderNow();
+      const out = { editor: !!p.editor, tool: p.editor && p.editor.tool, masks: s.regions.length, camera: p.compare(0, 1),
+                    worlds: new Set(s.regions.map((r) => r.world)).size, saved: !!localStorage.getItem('cross-the-line:masks:plaza'),
+                    scene: document.getElementById('scene-name').textContent };
+      p.holdFrame(false); s.video.play().catch(() => {});
+      return out;
+    });
+    { const o = report.editorOpening;
+      check(o.editor && o.tool === 'select' && o.masks === 1 && o.camera > 8 && o.camera < 120 && !o.saved && o.scene === 'Plaza',
+            `editor opening ${JSON.stringify(o)}`); }
     await page.screenshot({ path: path.join(out, 'd1_opening.png') });
     report.opening = await page.evaluate(() => { const s = window.__portal.state;
       return { world: window.__portal.displayName(s.world), worlds: window.__portal.visualOrder().map((i) => window.__portal.displayName(i)),
@@ -94,18 +103,19 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       await new Promise((r) => setTimeout(r, 400));
       p.renderNow();
       const out = { real: p.compare(0.02, 0.45), other: p.compare(0.55, 0.98), live };
-      s.video.play(); s.autoGlitch = true;
+      s.video.play().catch(() => {}); s.autoGlitch = true;
       return out;
     });
     check(report.sides.real < 8 && report.sides.other > 2 * report.sides.real, `sides ${JSON.stringify(report.sides)}`);
 
-    // Grow, the default seam: video paused, Winter, line at 0.5, band 120 px; then the same frame in Cut
+    // Grow, the default seam: video paused, Van Gogh (its ladder rises steadily; a look-first filter like
+    // Ukiyo-e's is nearly the world already), line at 0.5, band 120 px; then the same frame in Cut
     report.grow = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      const winter = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter');
-      p.setWorld(winter, true); p.setMode(0); p.setLine(0.5); p.setBand(120);
+      const ref = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Van Gogh');
+      p.setWorld(ref, true); p.setMode(0); p.setLine(0.5); p.setBand(120);
       const bands = [[0.52, 0.56], [0.60, 0.66], [0.75, 0.98]];
       const look = (seam) => {
         p.setSeam(seam); p.renderNow();
@@ -122,7 +132,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         ladders[wj.name] = { n, want: refs.length - 1, diffs: [] };
         for (let k = 0; k <= n; k++) ladders[wj.name].diffs.push(+(await p.rungView(k, refs[k])).toFixed(3));
       }
-      p.setWorld(winter, true);
+      p.setWorld(ref, true);
       // depth ('AI fog') at tau 0.45: rows nearer than tau (by 0.05, all along the row) stay the camera's
       p.setMode(4); p.setTau(0.45); p.renderNow();
       const f = s.far, H = s.video.videoHeight;
@@ -134,7 +144,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         if (mx < 0.40) y0 = y; else break;
       }
       const depth = { fromRow: y0 / H, near: p.compareRows(y0 / H, 1), far: p.compareRows(0, 0.3) };
-      p.setMode(0); s.video.play(); s.autoGlitch = true;
+      p.setMode(0); s.video.play().catch(() => {}); s.autoGlitch = true;
       return { grow, cut, ladders, depth };
     });
     {
@@ -142,7 +152,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(g.grow.real === 0, `grow: the real side is not the camera (${g.grow.real})`);
       check(g.grow.step < 6, `grow: step across the line ${g.grow.step} (cut ${g.cut.step})`);
       // how far the world has formed: each band against the full world over the same columns (Cut),
-      // since columns differ in how much Winter changes them
+      // since columns differ in how much Van Gogh changes them
       g.formed = g.grow.bands.map((v, i) => +(v / Math.max(1e-6, g.cut.bands[i])).toFixed(3));
       check(g.formed[0] < g.formed[1] && g.formed[1] < g.formed[2] && g.formed[2] > 0.97, `grow: not rising into the band ${JSON.stringify(g.formed)}`);
       // every world has the rungs scenes.json lists (n = rungs + 1), and some have an SD middle rung
@@ -155,16 +165,18 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(g.cut.real < 8 && g.cut.other > 2 * g.cut.real && g.cut.step > 30, `cut sides ${JSON.stringify(g.cut)}`);
     }
 
-    // Paint, video paused, Winter, in Grow and in Cut: nothing painted is the camera; a stroke changes only
+    // Paint, video paused, Ukiyo-e, in Grow and in Cut: nothing painted is the camera; a stroke changes only
     // where it is painted (outside it the camera, exactly); erasing it gives the camera back, exactly
     report.paint = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
+      // (always the same frame: how much the stroke's box changes depends on who walks through it)
+      await new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = 8; });
       await new Promise((r) => setTimeout(r, 400));
       // a still of the video: a paused video can still swap in a late frame between drawing and comparing
       // (in this headless browser that gave 1.5-3 levels instead of 0 in some runs)
       p.holdFrame();
-      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter'), true);
+      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e'), true);
       p.setMode(5);
       const path = [[0.08, 0.75], [0.25, 0.8], [0.42, 0.72]], out = {};
       for (const seam of ['grow', 'cut']) {
@@ -183,15 +195,15 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       check(r.empty === 0 && r.stroke.outside === 0 && r.stroke.inside > 20 && r.stroke.at > 0.99 && r.erased === 0,
             `paint (${seam}) ${JSON.stringify(r)}`);
     }
-    // Several worlds at once, video paused, in Cut and Grow: Winter painted on the left lawn and Night on the
-    // right each look as they do painted alone; outside both the frame is the camera; Night painted over
-    // Winter takes that part over; undo brings Winter back; Clear gives the camera back, and undo the paint
+    // Several worlds at once, video paused, in Cut and Grow: Ukiyo-e painted on the left lawn and Toy bricks on the
+    // right each look as they do painted alone; outside both the frame is the camera; Toy bricks painted over
+    // Ukiyo-e takes that part over; undo brings Ukiyo-e back; Clear gives the camera back, and undo the paint
     report.paintMulti = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
       const idx = (n) => s.worlds.findIndex((w) => w.kind === 0 && w.name === n);
-      const W = idx('Winter'), N = idx('Night');
+      const W = idx('Ukiyo-e'), N = idx('Toy bricks');
       const L = [[0.05, 0.85], [0.3, 0.85]], R = [[0.6, 0.8], [0.9, 0.85]];
       const boxL = [0.1, 0.78, 0.25, 0.9], boxR = [0.65, 0.75, 0.85, 0.88];
       const mean = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
@@ -207,7 +219,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         p.paint([[0.1, 0.85], [0.2, 0.85]], { r: 50, world: N });
         const takenOver = p.paintWorldAt(0.15, 0.85) === N;
         p.undoPaint();
-        const undone = { winter: p.paintWorldAt(0.15, 0.85) === W, left: mean(p.regions(boxL).inside, refL) };
+        const undone = { first: p.paintWorldAt(0.15, 0.85) === W, left: mean(p.regions(boxL).inside, refL) };
         p.clearPaint(); p.renderNow();
         const cleared = p.compare(0, 1);
         p.undoPaint();
@@ -218,56 +230,144 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     });
     for (const [seam, m] of Object.entries(report.paintMulti)) {
       check(m.both.left < 1.5 && m.both.right < 1.5 && m.both.outside === 0 && m.both.worlds === 2 && m.takenOver &&
-            m.undone.winter && m.undone.left < 1.5 && m.cleared === 0 && m.afterUndoClear === 2,
+            m.undone.first && m.undone.left < 1.5 && m.cleared === 0 && m.afterUndoClear === 2,
             `paint, several worlds (${seam}) ${JSON.stringify(m)}`);
     }
-    // the Paint controls: the button, a mouse stroke, a right-drag erases, the wheel sizes the brush, the
-    // Eraser toggle, Clear; the brush tools hide again on another rule
+    // the editor's Paint: key B, a mouse stroke starts a mask; the wheel sizes the brush; key E erases;
+    // the top bar's undo and redo; key V (Select) hides the brush
     {
       const view = await page.locator('#view').boundingBox();
       const at = (x, y) => [view.x + x * view.width, view.y + y * view.height];
-      await page.click('[data-mode="5"]');
-      const tools = await page.evaluate(() => !document.getElementById('paint-tools').hidden);
+      await page.evaluate(() => { const p = window.__portal; p.clearPaint(); p.setMode(5); });
+      await page.keyboard.press('b'); await sleep(200);
+      const tool = await page.evaluate(() => window.__portal.editor.tool);
       await page.mouse.move(...at(0.45, 0.12)); await page.mouse.down();
       await page.mouse.move(...at(0.75, 0.15), { steps: 10 }); await page.mouse.up();
       const painted = await page.evaluate(() => window.__portal.paintAt(0.6, 0.135));
-      await page.mouse.move(...at(0.45, 0.13)); await page.mouse.down({ button: 'right' });
-      await page.mouse.move(...at(0.75, 0.14), { steps: 10 }); await page.mouse.up({ button: 'right' });
-      const erased = await page.evaluate(() => window.__portal.paintAt(0.6, 0.135));
+      const masks = await page.$$eval('#mask-list .row', (rs) => rs.length);
       const r0 = await page.evaluate(() => window.__portal.state.brush.r);
       await page.mouse.wheel(0, -100); await sleep(200);
       const r1 = await page.evaluate(() => window.__portal.state.brush.r);
-      await page.click('#b-erase');
-      const eraser = await page.getAttribute('#b-erase', 'aria-pressed');
-      await page.click('#b-erase');
-      await page.evaluate(() => window.__portal.paint([[0.2, 0.5], [0.8, 0.5]], { r: 60 }));
-      await page.click('#b-undo');
-      const undone = await page.evaluate(() => window.__portal.paintAt(0.5, 0.5));
-      await page.evaluate(() => window.__portal.paint([[0.2, 0.5], [0.8, 0.5]], { r: 60 }));
-      await page.click('#b-clear');
-      const cleared = await page.evaluate(() => { const p = window.__portal; p.renderNow(); return p.compare(0, 1); });
-      await page.click('[data-mode="0"]');
-      const hidden = await page.evaluate(() => document.getElementById('paint-tools').hidden);
-      report.paintUi = { tools, painted, erased, r0, r1, eraser, undone, cleared, hidden };
-      check(tools && painted > 0.99 && erased === 0 && r1 > r0 && eraser === 'true' && undone === 0 && cleared === 0 && hidden,
-            `paint controls ${JSON.stringify(report.paintUi)}`);
+      await page.keyboard.press('e'); await sleep(200);
+      const eraser = await page.evaluate(() => window.__portal.editor.tool);
+      await page.mouse.move(...at(0.45, 0.13)); await page.mouse.down();
+      await page.mouse.move(...at(0.75, 0.14), { steps: 10 }); await page.mouse.up();
+      const erased = await page.evaluate(() => window.__portal.paintAt(0.6, 0.135));
+      await page.click('#b-undo'); await sleep(200);
+      const undone = await page.evaluate(() => window.__portal.paintAt(0.6, 0.135));
+      await page.click('#b-redo'); await sleep(200);
+      const redone = await page.evaluate(() => window.__portal.paintAt(0.6, 0.135));
+      await page.keyboard.press('v'); await sleep(200);
+      const select = await page.evaluate(() => window.__portal.editor.tool);
+      await page.evaluate(() => window.__portal.clearPaint());
+      const cleared = await page.evaluate(() => { const p = window.__portal; p.renderNow(); return p.paintedWorlds().length; });
+      report.paintUi = { tool, painted, masks, r0, r1, eraser, erased, undone, redone, select, cleared };
+      check(tool === 'brush' && painted > 0.99 && masks >= 1 && r1 > r0 && eraser === 'eraser' && erased === 0 && undone > 0.99 &&
+            redone === 0 && select === 'select' && cleared === 0, `editor paint ${JSON.stringify(report.paintUi)}`);
     }
     // a walker steps onto painted ground and crosses into the world (as at the opening, the right half is
     // painted instead of the line drawn there)
+    // Select, video paused on a held frame: an object of the empty scene (the plaza's road) takes the world,
+    // and outside it the frame is the camera exactly; clicking it again takes it back. A walker picked
+    // into a world wears it alone: the rest of the frame stays the camera.
+    report.select = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      s.video.pause(); s.autoGlitch = false; s.burst = null;
+      await new Promise((r) => setTimeout(r, 400));
+      p.holdFrame(); p.clearPaint(); p.setMode(5, 'select');
+      p.reanalyse(2);                                 // (after setMode, which drops the tracks)
+      const vg = s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Van Gogh');
+      p.setWorld(vg, true);
+      const names = p.objects() ? Object.values(p.objects().names) : [];
+      let road = null, grass = null;                  // a point on the road and one on a lawn, away from people
+      for (let y = 0.95; y > 0.3 && !(road && grass); y -= 0.05) for (let x = 0.05; x < 0.95; x += 0.05) {
+        const h = p.pickAt(x, y);
+        if (h && h.kind === 'object' && h.name === 'road' && !road) road = [x, y];
+        if (h && h.kind === 'object' && h.name === 'grass' && !grass && y > 0.7) grass = [x, y];
+      }
+      const box = (q) => p.compareBox(q[0] - 0.03, q[0] + 0.03, q[1] - 0.03, q[1] + 0.03);
+      const hit = p.selectAt(...road); p.renderNow();
+      const on = { world: p.paintWorldAt(...road), road: box(road), grass: box(grass) };
+      const again = p.selectAt(...road); p.renderNow();
+      const back = { back: again && again.back, paint: p.paintAt(...road), all: p.compare(0, 1) };
+      // the people: clicking a walker gives everyone walking the world (step the clip on until there is a walker)
+      let t = null;
+      for (let i = 0; i < 6 && !t; i++) {
+        t = s.tracks.find((t) => t.box && t.hw > 1.3 && t.frac > 0.004);
+        if (t) break;
+        const seeked = new Promise((r) => s.video.addEventListener('seeked', r, { once: true }));
+        s.video.currentTime += 1.5; await seeked; await new Promise((r) => setTimeout(r, 300));
+        p.holdFrame(); p.reanalyse(2);
+      }
+      let walker = null;
+      if (t) {
+        const c = [(t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2];
+        const picked = p.selectAt(...c); p.reanalyse(1); p.renderNow();
+        const far = c[0] < 0.5 ? [0.9, 0.9] : [0.1, 0.9];
+        walker = { kind: picked && picked.kind, people: p.people(), inside: p.compareBox(t.box[0], t.box[2], t.box[1], t.box[3]), far: box(far) };
+      }
+      p.clearPaint(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play().catch(() => {}); s.autoGlitch = true;
+      return { names, road, grass, hit: hit && hit.name, on, back, walker, people: p.people() };
+    });
+    {
+      const r = report.select;
+      check(r.names.includes('road') && r.road && r.grass && r.hit === 'road' && r.on.world >= 0 && r.on.road > 8 &&
+            r.on.grass === 0 && r.back.back && r.back.paint === 0 && r.back.all === 0, `select object ${JSON.stringify(r)}`);
+      check(r.walker && r.walker.kind === 'people' && r.walker.people >= 0 && r.walker.inside > 3 && r.walker.far === 0 && r.people === null,
+            `select walker ${JSON.stringify(r.walker)}`);
+    }
+    // Peek: resting on the grass shows the plain highlight at once, then (after 300 ms) the grass in the world a
+    // click gives it with the walkers cut out; nothing redraws while the frame is still; Compare turns it off
+    report.peek = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const hoverEl = () => [...document.querySelectorAll('#stage div.overlay')].find((d) => /click for/.test(d.textContent)).previousElementSibling;   // (its tag follows it)
+      s.video.pause(); await wait(400); p.holdFrame(); p.setMode(5, 'select'); p.reanalyse(2); p.renderNow();   // (no hover yet)
+      let q = null;
+      for (let y = 0.85; y > 0.3 && !q; y -= 0.05) for (let x = 0.3; x < 0.8 && !q; x += 0.05) { const h = p.pickAt(x, y); if (h && h.name === 'grass') q = [x, y]; }
+      const look = () => {                           // the overlay over the grass: coloured share, and walkers cut out
+        const el = hoverEl();
+        const d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data, o = s.objects, m = s.mask;
+        let n = 0, coloured = 0, people = 0, cut = 0;
+        for (let y = 0; y < el.height; y += 3) for (let x = 0; x < el.width; x += 3) {
+          if (o.ids[Math.floor(y * o.h / el.height) * o.w + Math.floor(x * o.w / el.width)] !== s.hover.id) continue;
+          const i = 4 * (y * el.width + x); n++;
+          if (d[i + 3] > 200 && !(d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240)) coloured++;
+          if (m.data[Math.floor(y * m.h / el.height) * m.w + Math.floor(x * m.w / el.width)] > 0.8) { people++; if (d[i + 3] < 40) cut++; }
+        }
+        return { coloured: +(coloured / n).toFixed(2), cut: people ? +(cut / people).toFixed(2) : null };
+      };
+      s.brush.at = q; s.hover = p.pickAt(...q); p.renderNow();
+      const first = look();
+      await wait(400); p.renderNow();
+      const peek = look();
+      const x = hoverEl().getContext('2d'), draw = x.drawImage; let draws = 0;
+      x.drawImage = function (...a) { draws++; return draw.apply(this, a); };
+      for (let i = 0; i < 3; i++) p.renderNow();
+      delete x.drawImage;
+      s.split = 0.5; p.renderNow(); const compare = look(); s.split = null;
+      s.hover = null; p.renderNow(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play().catch(() => {});
+      return { grass: q, first, peek, stillDraws: draws, compare };
+    });
+    { const r = report.peek;
+      check(r.grass && r.first.coloured === 0 && r.peek.coloured > 0.8 && (r.peek.cut === null || r.peek.cut > 0.8) && r.stillDraws === 0 &&
+            r.compare.coloured === 0, `peek ${JSON.stringify(r)}`); }
+
     report.paintCross = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       p.setMode(5); p.clearPaint(); s.tracks = []; s.crossings = 0;
       for (const x of [0.6, 0.72, 0.84, 0.96]) p.paint([[x, 0], [x, 1]], { r: 60 });
-      s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play(); s.autoGlitch = true;
+      s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play().catch(() => {}); s.autoGlitch = true;
       const t0 = performance.now();
-      while (s.crossings === 0 && performance.now() - t0 < 25000) await new Promise((r) => setTimeout(r, 250));
+      // (60 s: the Prepare pass, objects.js, shares this slow machine's one CPU meanwhile)
+      while (s.crossings === 0 && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));
       const out = { crossings: s.crossings, seconds: (performance.now() - t0) / 1000 };
       p.clearPaint(); p.setMode(0);
       return out;
     });
     check(report.paintCross.crossings > 0, `paint: nobody crossed onto the paint ${JSON.stringify(report.paintCross)}`);
 
-    // drag the line (the handle takes no pointer events)
+    // drag the line (the kiosk's rule, still in the engine; the handle takes no pointer events)
+    await page.evaluate(() => window.__portal.setMode(0));
     const box = await page.locator('#view').boundingBox();
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.mouse.down(); await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5, { steps: 8 }); await page.mouse.up();
@@ -275,27 +375,23 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(Math.abs(report.lineAfterDrag - 0.3) < 0.02, 'line drag');
     await page.evaluate(() => window.__portal.setLine(0.5));
 
-    // the Morph chip and key E switch Grow and Cut; the wheel on the line widens the band
-    await page.click('#b-seam');
-    const afterChip = await page.evaluate(() => window.__portal.state.seam);
-    await page.keyboard.press('e');
-    const afterKey = await page.evaluate(() => window.__portal.state.seam);
+    // Grow and Cut; the wheel on the line widens the band
+    const afterCut = await page.evaluate(() => { const p = window.__portal; p.setSeam('cut'); return p.state.seam; });
+    const afterGrow = await page.evaluate(() => { const p = window.__portal; p.setSeam('grow'); return p.state.seam; });
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
     await page.mouse.wheel(0, -100); await sleep(300);
-    report.seamUi = { afterChip, afterKey, band: await page.evaluate(() => window.__portal.state.band),
-                      chipPressed: await page.getAttribute('#b-seam', 'aria-pressed') };
-    check(afterChip === 'cut' && afterKey === 'grow' && report.seamUi.band > 120 && report.seamUi.chipPressed === 'true',
-          `morph chip ${JSON.stringify(report.seamUi)}`);
+    report.seamUi = { afterCut, afterGrow, band: await page.evaluate(() => window.__portal.state.band) };
+    check(afterCut === 'cut' && afterGrow === 'grow' && report.seamUi.band > 120, `seam ${JSON.stringify(report.seamUi)}`);
     await page.evaluate(() => window.__portal.setBand(120));
 
-    // Hold to flood, held at phases (video paused, Winter, line at 0.5), in Grow and in Cut: a small flood
+    // Hold to flood, held at phases (video paused, Ukiyo-e, line at 0.5), in Grow and in Cut: a small flood
     // changes the ground around the press and leaves the far corner the camera's; a full one covers the
     // frame; let go, it drains back to the line (in Grow, the real side is the camera again, exactly)
     report.flood = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
       await new Promise((r) => setTimeout(r, 400));
-      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Winter'), true);
+      p.setWorld(s.worlds.findIndex((w) => w.kind === 0 && w.name === 'Ukiyo-e'), true);
       p.setMode(0); p.setLine(0.5);
       const out = {};
       for (const seam of ['grow', 'cut']) {
@@ -310,7 +406,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         p.renderNow();
         out[seam] = { early, full, drained, after: { real: p.compare(0.02, 0.45), other: p.compare(0.55, 0.98) } };
       }
-      p.setSeam('grow'); s.video.play(); s.autoGlitch = true;
+      p.setSeam('grow'); s.video.play().catch(() => {}); s.autoGlitch = true;
       return out;
     });
     {
@@ -333,7 +429,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.7);
     await page.mouse.down(); await sleep(700);
     const heldMouse = await page.waitForFunction(() => { const f = window.__portal.state.flood; return !!(f && f.held); },
-      null, { timeout: 3000, polling: 50 }).then(() => true, () => false);
+      null, { timeout: 10000, polling: 50 }).then(() => true, () => false);
     await page.mouse.up();
     await page.waitForFunction(() => window.__floodProbe.goneAt900 !== undefined, null, { timeout: 15000 });
     report.holdMouse = await page.evaluate((held) => ({ held, goneAt900: window.__floodProbe.goneAt900,
@@ -378,7 +474,6 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
 
     // the flood's sound (sound on, clip paused): a rush while it grows, which ends at full cover, so a
     // flood held full and kept is quiet (no hiss until the next tap), and quiet again once let go
-    await page.click('#b-sound'); await sleep(600);
     report.floodSound = await page.evaluate(() => {
       const p = window.__portal, s = p.state;
       s.video.pause(); s.autoGlitch = false; s.burst = null;
@@ -396,9 +491,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     Object.assign(report.floodSound, await page.evaluate(() => { const p = window.__portal, s = p.state;
       clearInterval(window.__rush.timer);
       const after = p.floodGain();
-      s.video.play(); s.autoGlitch = true; p.setLine(0.5);
+      s.video.play().catch(() => {}); s.autoGlitch = true; p.setLine(0.5);
       return { afterLetGo: after }; }));
-    await page.click('#b-sound'); await sleep(300);
     {
       const f = report.floodSound;
       check(f.state !== 'running' || (f.rising > 0.05 && f.kept && f.whileKept === 0 && f.letGo && f.afterLetGo === 0),
@@ -412,7 +506,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       s.video.pause();
       await new Promise((r) => setTimeout(r, 400));
       const b = p.crossNow({ ms: 5000, seed: 1 });
-      if (!b) { s.video.play(); return { ok: false, why: 'no track' }; }
+      if (!b) { s.video.play().catch(() => {}); return { ok: false, why: 'no track' }; }
       p.setLine(Math.max(0.01, b.box[0] - 0.05));          // the chosen person stands in the world
       await new Promise((r) => setTimeout(r, 100));
       const samples = [];
@@ -423,7 +517,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
         for (let i = 0; i < a.outside.length; i++) if (a.outside[i] !== c.outside[i]) { outsideSame = false; break; }
         for (let i = 0; i < a.inside.length; i++) if (a.inside[i] !== c.inside[i]) { insideChanged = true; break; }
       }
-      s.video.play(); p.setLine(0.5);
+      s.video.play().catch(() => {}); p.setLine(0.5);
       return { ok: true, box: b.box.map((v) => +v.toFixed(3)), outsideSame, insideChanged };
     });
     check(report.burst.ok && report.burst.outsideSame && report.burst.insideChanged, `burst ${JSON.stringify(report.burst)}`);
@@ -433,12 +527,11 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.screenshot({ path: path.join(out, 'd2_burst.png') });
     await sleep(3000);
 
-    // Layers: six labelled tiles; tap one to see it full size
-    await page.click('#b-layers'); await sleep(1200);
+    // Layers (How it works in the editor: five tiles, the kiosk has six); tap one to see it full size
+    await page.evaluate(() => window.__portal.setLayers(true)); await sleep(1200);
     await page.screenshot({ path: path.join(out, 'd3_layers.png') });
-    report.layers = await page.evaluate(() => ({ labels: document.querySelectorAll('.layer-label').length,
-      sdcard: !document.getElementById('sdcard').hidden, tiles: window.__portal.tiles() }));
-    check(report.layers.labels === 6, `layer labels ${report.layers.labels}`);
+    report.layers = await page.evaluate(() => ({ tiles: window.__portal.tiles() }));
+    check(report.layers.tiles.length === 5, `layer tiles ${report.layers.tiles.length}`);   // (the editor: no single rule tile)
     const t = report.layers.tiles[2], cw = await page.evaluate(() => document.getElementById('view').width);
     const sc = box.width / cw;
     await page.mouse.click(box.x + (t.x + t.w / 2) * sc, box.y + (t.y + t.h / 2) * sc); await sleep(800);
@@ -446,12 +539,12 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(report.layerAfterTap === 2, `layer tap ${report.layerAfterTap}`);
     await page.screenshot({ path: path.join(out, 'd4_layer_world.png') });
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await sleep(300);
-    await page.keyboard.press('Escape'); await sleep(300);
+    await page.evaluate(() => window.__portal.setLayers(false)); await sleep(300);
     report.layersOff = await page.evaluate(() => !window.__portal.state.layers);
     check(report.layersOff, 'layers did not close');
 
     // Depth: a tap sets the contour at that distance
-    await page.click('[data-mode="4"]');
+    await page.evaluate(() => window.__portal.setMode(4));
     await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3); await sleep(1500);
     report.depth = await page.evaluate(() => ({ mode: window.__portal.state.mode, tau: +window.__portal.state.tau.toFixed(3) }));
     check(report.depth.mode === 4 && report.depth.tau > 0.3, `depth ${JSON.stringify(report.depth)}`);
@@ -470,7 +563,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       p.setWave(null);
       await new Promise((r) => setTimeout(r, 1600));
       const B = p.bands();
-      s.video.play(); p.setMode(0);
+      s.video.play().catch(() => {}); p.setMode(0);
       const d = (x, y) => { let t = 0; for (let i = 0; i < x.length; i++) t += Math.abs(x[i] - y[i]); return t / x.length; };
       return { topMidVsNew: d(M.topPx, B.topPx), topMidVsOld: d(M.topPx, A.topPx), bottomMidVsOld: d(M.bottomPx, A.bottomPx),
                bottomMidVsNew: d(M.bottomPx, B.bottomPx), waveCleared: !s.wave };
@@ -483,20 +576,21 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     // pressing Export stops it. Saving through the hosted page's downloads capability (a stand-in here):
     // turned down, the file stays and the button offers it again; accepted, it goes.
     report.export = await page.evaluate(async () => {
-      const p = window.__portal, s = p.state, view = document.getElementById('view'), btn = document.getElementById('b-export');
+      const p = window.__portal, s = p.state, view = document.getElementById('view'), btn = document.getElementById('b-share');
       const res = await p.exportClip({ start: 20, end: 22 });
       const file = await p.probeExport();
       const after = { exporting: s.exporting, playing: !s.video.paused };
       const job = p.exportClip({ start: 0, end: 10 });
       await new Promise((r) => setTimeout(r, 1500));
       const label = btn.textContent;
-      const sel = document.getElementById('scene');
-      sel.value = '1'; sel.dispatchEvent(new Event('change'));
+      document.getElementById('scene-btn').click();
+      const item = [...document.querySelectorAll('.menu button')].find((b) => b.textContent === 'Crowd');
+      if (item) item.click();
       await new Promise((r) => setTimeout(r, 300));
-      const sceneKept = s.scene === 0 && sel.value === '0' && s.exporting;
+      const sceneKept = !!item && s.scene === 0 && s.exporting;
       const stop = await p.exportClip();
       const stopped = await job;
-      const idle = !s.exporting && btn.textContent === 'Export';
+      const idle = !s.exporting && btn.textContent === 'Share';
       const saves = [];
       window.claude = { use: async (name) => (name !== 'downloads' ? null : {
         save: async ({ filename, data }) => {
@@ -516,10 +610,10 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const e = report.export, want = 20;              // two seconds of the plaza, a 10 fps clip
       check(e.res.frames === want && e.file.frames === want && Math.abs(e.file.seconds - 2) < 0.15 &&
             e.file.width === e.size[0] && e.file.height === e.size[1] && !e.after.exporting && e.after.playing &&
-            /^Exporting \d+%/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
+            /^Exporting \d+% · Stop$/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
             `export ${JSON.stringify(e)}`);
       check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^cross-the-line-plaza-.+\.mp4$/.test(x.filename)) &&
-            e.offered === 'Save video' && e.afterSave === 'Export', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
+            e.offered === 'Save video' && e.afterSave === 'Share', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
     }
     // A world change late in an export keeps rolling in afterwards: times saved on the clip's clock move onto
     // the wall clock when the export ends (here the clip's clock lags far behind, so without that the wave
@@ -537,10 +631,89 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(report.exportClock.changed && report.exportClock.waveAgeMs != null && report.exportClock.waveAgeMs >= 0 &&
           report.exportClock.waveAgeMs < 1400, `export clock ${JSON.stringify(report.exportClock)}`);
 
+    // the editor's extras: a walker crossing from one mask straight into another (the clip stepped a tenth of a
+    // second at a time), Compare (C), How it works (H), scrolling over a mask to flip its world, and a shared
+    // link's masks
+    report.extras = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      s.video.pause(); p.holdFrame(false); p.setMode(5); p.clearPaint(); s.tracks = []; s.crossings = 0; s.autoGlitch = false;
+      const gen = s.worlds.map((w, i) => i).filter((i) => s.worlds[i].kind === 0);
+      for (const x of [0.53, 0.64, 0.76, 0.88, 0.97]) p.paint([[x, 0], [x, 1]], { r: 60, world: gen[0] });
+      for (const x of [0.03, 0.14, 0.26, 0.37, 0.47]) p.paint([[x, 0], [x, 1]], { r: 60, world: gen[1] });
+      const gapless = p.paintAt(0.5, 0.8) > 0.5 && p.paintAt(0.5, 0.3) > 0.5;
+      const seek = (t) => new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = t; });
+      for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.1) { await seek(t); p.reanalyse(1); }
+      return { gapless, crossings: s.crossings, log: (s.crossLog || []).length };
+    });
+    await page.keyboard.press('c');                  // (the handle sweeps in from the right to 0.35, a frame at a time)
+    await page.waitForFunction(() => window.__portal.state.split != null && window.__portal.state.split < 0.36, null, { timeout: 60000 }).catch(() => {});
+    report.extras.compare = await page.evaluate(() => { const p = window.__portal; p.holdFrame(); p.renderNow();
+      const out = { split: p.state.split, filmed: p.compare(0.02, 0.32), painted: p.compare(0.55, 0.98) };
+      p.holdFrame(false); return out; });            // (let go: a held frame would starve the upload's capture)
+    await page.keyboard.press('c');
+    await page.keyboard.press('h'); await sleep(300);
+    report.extras.how = await page.evaluate(() => ({ on: window.__portal.state.layers, tiles: window.__portal.tiles().length }));
+    // Present (P): the picture alone, as tall as the window; the arrow keys (a clicker's PageDown) step How it works
+    const presented = () => page.evaluate(() => ({ on: document.body.classList.contains('present'), layer: window.__portal.state.layer,
+      h: Math.round(document.getElementById('view').getBoundingClientRect().height), panel: document.querySelector('aside').offsetWidth }));
+    await page.keyboard.press('p'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('PageDown'); await sleep(500);
+    report.extras.present = await presented();
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    report.extras.present.back = (await presented()).layer;   // (from the first layer, back to the grid... and round to the last)
+    await page.keyboard.press('Escape');
+    report.extras.howOff = await page.evaluate(() => !window.__portal.state.layers && window.__portal.state.split == null);
+    await page.keyboard.press('Escape'); await sleep(500);
+    report.extras.present.off = await presented();
+    {
+      const vb = await page.locator('#view').boundingBox();
+      await page.keyboard.press('v');                // (Select: the wheel flips worlds)
+      const before = await page.evaluate(() => {         // (the wheel flips only the selected thing)
+        const p = window.__portal, w = p.paintWorldAt(0.8, 0.8), r = p.state.regions.find((q) => q.world === w);
+        if (r) p.editor.selectMask(r.id);
+        return w;
+      });
+      await page.mouse.move(vb.x + vb.width * 0.8, vb.y + vb.height * 0.8); await page.mouse.wheel(0, 120); await sleep(400);
+      report.extras.scroll = { before, after: await page.evaluate(() => window.__portal.paintWorldAt(0.8, 0.8)) };
+    }
+    report.extras.shared = await page.evaluate(async () => {
+      const p = window.__portal, s = p.state;
+      const grass = Object.entries(p.objects().names).find(([, n]) => n === 'grass')[0];
+      location.hash = `#scene=${s.scenes[s.scene].id}&w=o${grass}:pixel,line:van-gogh`;
+      await p.loadScene(s.scene);
+      s.video.play().catch(() => {});
+      return { masks: s.regions.map((r) => `${r.name}:${p.displayName(r.world)}`), hash: location.hash };
+    });
+    // the Sweep (W): the line's world grows over the whole frame (the filmed corner too); W again takes it back
+    {
+      const at = () => page.evaluate(() => { const p = window.__portal, l = p.state.regions.find((r) => r.obj === 'line');
+        return { line: p.displayName(l.world), corner: p.displayName(p.paintWorldAt(0.03, 0.97)), top: p.paintWorldAt(0.03, 0.03), masks: p.state.regions.length }; });
+      const before = await at();
+      await page.keyboard.press('w');
+      await page.waitForFunction(() => window.__portal.paintAt(0.03, 0.03) > 0.5, null, { timeout: 60000 }).catch(() => {});
+      await sleep(4000);                               // (~3 s, then one stroke)
+      const swept = await at();
+      await page.keyboard.press('w'); await sleep(300);
+      report.extras.sweep = { before, swept, back: await at() };
+    }
+    {
+      const x = report.extras;
+      check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
+      check(Math.abs(x.compare.split - 0.35) < 1e-6 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
+      check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
+      { const r = x.present; check(r.on && r.layer === 1 && r.h === 800 && r.panel === 0 && r.back === 4 && !r.off.on && r.off.h < 700 && r.off.panel > 0,
+              `present ${JSON.stringify(r)}`); }
+      check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
+      check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
+      const w = x.sweep;
+      check(w.swept.corner === w.swept.line && w.swept.top !== -1 && w.swept.masks === w.before.masks && JSON.stringify(w.back) === JSON.stringify(w.before),
+            `sweep ${JSON.stringify(w)}`);
+    }
+
     // the other scenes
     for (const [i, name] of [[1, 'crowd'], [2, 'street']]) {
       const ts = Date.now();
-      await page.selectOption('#scene', String(i));
+      await page.click('#scene-btn');
+      await page.click(`.menu button:text-is("${name[0].toUpperCase() + name.slice(1)}")`);
       await page.waitForFunction(ready, i, { timeout: 120000 });
       await sleep(3000);
       report[name] = await page.evaluate(() => { const p = window.__portal, s = p.state;
@@ -549,67 +722,62 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       await page.screenshot({ path: path.join(out, `d6_${name}.png`) });
     }
     // your own video
-    await page.setInputFiles('#file', upload);
-    await page.waitForFunction(() => { const s = window.__portal.state; return s.scene === -1 && s.plate && s.video.videoWidth === 640; }, null, { timeout: 120000 });
+    await page.setInputFiles('#video-file', upload);
+    await page.waitForFunction(() => { const s = window.__portal.state; return s.scene === -1 && s.plate && s.video.videoWidth === 640; }, null, { timeout: 300000 });
     await sleep(3000);
     report.upload = await page.evaluate(() => { const p = window.__portal, s = p.state;
-      return { worlds: s.worlds.length, mask: p.maskStats(), far: !!s.far, sceneLabel: document.querySelector('#scene').selectedOptions[0].textContent }; });
+      return { worlds: s.worlds.length, mask: p.maskStats(), far: !!s.far, sceneLabel: document.getElementById('scene-name').textContent }; });
     check(report.upload.mask && report.upload.mask.personFrac > 0, 'no people found in the uploaded video');
     // its export holds exactly the file's own frames (decoded in order): one second of them
     report.uploadExport = await page.evaluate(() => window.__portal.exportClip({ start: 0, end: 1 }));
     check(report.uploadExport && report.uploadExport.frames === Math.round(uploadFps),
           `upload export ${JSON.stringify(report.uploadExport)} (file: ${uploadFps} fps)`);
     await page.screenshot({ path: path.join(out, 'd7_upload.png') });
-    await page.click('#b-sound'); await sleep(400);
-    report.audio = await page.evaluate(() => ({ muted: window.__portal.state.muted, state: window.__portal.audioState() }));
-    await page.click('#b-help'); await sleep(300);
-    await page.screenshot({ path: path.join(out, 'd8_help.png') });
-    await page.keyboard.press('Escape');
-    report.helpClosed = await page.evaluate(() => document.getElementById('help').hidden);
+    check(report.upload.sceneLabel === 'fallback.mp4', `upload label ${report.upload.sceneLabel}`);   // (your own video: its file's name)
     report.desktopErrors = errors;
     check(errors.length === 0, 'desktop errors');
     await ctx.close();
   }
-  // ---------------- phone
+  // ---------------- phone: only the picture, the header and a strip of worlds; a tap turns what it touches into another world
   {
     const ctx = await browser.newContext({ ...devices['iPhone 13'] });
-    const page = await ctx.newPage();
+    const page = await ctx.newPage(); page.setDefaultTimeout(120000);
     const errors = []; watch(page, errors);
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
-    await sleep(3000);
+    await sleep(2000);
     await page.screenshot({ path: path.join(out, 'p1_phone.png') });
-    report.phone = await page.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, innerW: innerWidth,
-      scrollH: document.documentElement.scrollHeight, innerH: innerHeight, narrow: window.__portal.narrow() }));
-    check(report.phone.scrollW <= report.phone.innerW && report.phone.scrollH <= report.phone.innerH, 'phone overflow');
+    const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
+    report.phone = await page.evaluate((vis) => {
+      const v = eval(vis), c = document.getElementById('view').getBoundingClientRect();
+      return { canvasW: Math.round(c.width), panel: v('worlds-view'), timeline: v('timeline'), surprise: v('b-surprise'), share: v('b-share'),
+               masks: window.__portal.state.regions.length, scrollW: document.documentElement.scrollWidth, innerW: innerWidth };
+    }, vis.toString());
+    // a tap on the grass in the filmed half (the opening's world is beyond the line, on the right)
     const box = await page.locator('#view').boundingBox();
-    await page.touchscreen.tap(box.x + box.width * 0.7, box.y + box.height * 0.5);
-    report.phone.lineAfterTap = await page.evaluate(() => window.__portal.state.line.x);
-    check(Math.abs(report.phone.lineAfterTap - 0.7) < 0.02, `phone tap ${report.phone.lineAfterTap}`);
-    // a long press floods: a 700-ms touch (the browser's own touch input, so its pointer events, any
-    // context menu and selection are real; as above, it waits for the hold if 3 frames take longer); let
-    // go, it drains; the line stays; nothing on the page is selected
-    {
-      const cdp = await ctx.newCDPSession(page);
-      const tx = box.x + box.width * 0.4, ty = box.y + box.height * 0.75;
-      const n0 = await page.evaluate(() => window.__portal.state.floods);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tx, y: ty }] });
-      await sleep(700);
-      const held = await page.waitForFunction(() => { const f = window.__portal.state.flood; return !!(f && f.held); },
-        null, { timeout: 3000, polling: 50 }).then(() => true, () => false);
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      const drained = await page.waitForFunction(() => !window.__portal.state.flood, null, { timeout: 15000 }).then(() => true, () => false);
-      report.phone.flood = { held, drained, ...(await page.evaluate((n0) => { const sel = getSelection();
-        return { floods: window.__portal.state.floods - n0, line: window.__portal.state.line.x, selected: String(sel),
-                 collapsed: sel.rangeCount === 0 || sel.isCollapsed }; }, n0)) };
-      const f = report.phone.flood;
-      check(f.held && f.floods === 1 && f.drained && f.selected === '' && f.collapsed && Math.abs(f.line - 0.7) < 0.02,
-            `phone long press ${JSON.stringify(f)}`);
-    }
-    await page.tap('#b-layers'); await sleep(500);
-    await page.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * 0.5); await sleep(800);
-    report.phone.layer = await page.evaluate(() => window.__portal.state.layer);
-    await page.screenshot({ path: path.join(out, 'p2_phone_layers.png') });
+    await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.85);
+    await page.waitForFunction((n) => window.__portal.state.regions.length > n, report.phone.masks, { timeout: 60000 }).catch(() => {});
+    report.phone.afterTap = await page.evaluate(() => window.__portal.state.regions.map((r) => r.name));
+    const ph = report.phone;
+    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.share && ph.scrollW <= ph.innerW
+          && ph.afterTap.length === ph.masks + 1, `phone ${JSON.stringify(ph)}`);
+    // the strip under the picture names what the tap selected; a tap on another tile gives it that world
+    await page.waitForFunction(() => /: pick a world$/.test(document.getElementById('strip-for').textContent), 0, { timeout: 60000 }).catch(() => {});
+    const tile = page.locator('#strip-tiles .sw:not([aria-pressed=true])').nth(2);
+    await tile.scrollIntoViewIfNeeded();
+    const tb = await tile.boundingBox(), name = await tile.locator('span').textContent();   // (before the strip redraws)
+    const before = await page.evaluate(() => { const s = window.__portal.state; return { id: s.region, label: document.getElementById('strip-for').textContent }; });
+    await page.touchscreen.tap(tb.x + tb.width / 2, tb.y + tb.height / 2);
+    report.phone.strip = await page.evaluate(({ id, label }) => {
+      const p = window.__portal, r = p.state.regions.find((q) => q.id === id), s = document.getElementById('strip').getBoundingClientRect();
+      return { label, picked: r && p.state.worlds[r.world].name, pressed: document.querySelector('#strip-tiles .sw[aria-pressed=true] span').textContent,
+               below: s.top >= document.getElementById('view').getBoundingClientRect().bottom, inView: s.bottom <= innerHeight };
+    }, before);
+    report.phone.strip.tile = name;
+    const st = report.phone.strip;
+    check(st.label === `${ph.afterTap[ph.afterTap.length - 1]}: pick a world` && st.picked === st.tile && st.pressed === st.tile && st.below && st.inView,
+          `phone strip ${JSON.stringify(st)}`);
+    await page.screenshot({ path: path.join(out, 'p2_phone_strip.png') });
     report.phoneErrors = errors;
     check(errors.length === 0, 'phone errors');
     await ctx.close();

@@ -50,6 +50,14 @@ PROMPTS = {
              "clean lines, bright summer day",
     "comic": "the same campus plaza as a comic book panel, bold black ink outlines, halftone dots, Ben-Day dots, "
              "flat vivid colors, pop art, graphic novel",
+    "ukiyoe": "the same scene as a Japanese ukiyo-e woodblock print, Hokusai style, flat areas of color, bold black "
+              "outlines, stylised clouds, washi paper texture",
+    "lego": "the same scene built entirely from toy plastic bricks with studs, a brick-built model, bright primary "
+            "colors, toy photography",
+    "pointillism": "the same scene as a pointillist painting by Georges Seurat, made of countless small dots of pure "
+                   "color, neo-impressionism, dotted canvas",
+    "chalkboard": "the same scene as a chalk drawing on a blackboard, colored chalk lines on a dark green chalkboard, "
+                  "chalk dust, hand-drawn",
 }
 NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, text, watermark, frame"
 # --init filter: start img2img from our colour-filter version instead of the raw plate. The filter
@@ -57,7 +65,8 @@ NEGATIVE = "people, person, crowd, pedestrians, blurry, distorted, deformed, tex
 # sepia); diffusion then adds the real content (snow texture, lit windows, period details).
 INIT_FILTER = {"winter": "winter", "night": "night", "1920s": "century", "underwater": "underwater",
                "painting": "painting", "autumn": "autumn", "cyberpunk": "neon", "vangogh": "painting",
-               "anime": "painting", "overgrown": "overgrown", "comic": "comic"}
+               "anime": "painting", "overgrown": "overgrown", "comic": "comic",
+               "ukiyoe": "woodblock", "lego": "bricks", "pointillism": "dots", "chalkboard": "chalk"}
 
 
 def control_images(clean_bgr: np.ndarray, disparity: np.ndarray):
@@ -125,7 +134,8 @@ def restyle(pipe, clean_bgr: np.ndarray, depth_img, canny_img, prompt: str, seed
 
 
 # per-style settings found in the sweeps (README, round 3): Van Gogh needs more strength to paint
-STYLE_PARAMS = {"vangogh": dict(strength=0.95, guidance=2.0, steps=10)}
+STYLE_PARAMS = {"vangogh": dict(strength=0.95, guidance=2.0, steps=10),
+                **{k: dict(strength=0.7, guidance=1.5, steps=8) for k in ("ukiyoe", "lego", "pointillism", "chalkboard")}}
 DEFAULT_PARAMS = dict(strength=0.8, guidance=1.5, steps=8)
 
 

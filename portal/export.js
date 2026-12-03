@@ -19,23 +19,24 @@ const yieldToPage = () => new Promise((resolve) => {
   const c = new MessageChannel(); c.port1.onmessage = () => resolve(); c.port2.postMessage(0);
 });
 
-// Encode frames [start, end) seconds of the video `file` (a Blob). step(frame, t) draws `frame` (a canvas
-// holding the decoded frame, t seconds into the export) on `canvas`; onProgress(fraction) reports; an
-// aborted `signal` stops and returns null. Returns {blob, ext, frames}.
-export async function exportVideo({ canvas, file, start, end, step, onProgress, signal }) {
+// Encode frames [start, end) seconds of the video `file` (a Blob). step(frame, t, ts) draws `frame` (a canvas
+// holding the decoded frame at `canvas`'s size, t seconds into the export, ts its time in the clip); the
+// encoder takes `out` (by default `canvas` itself; the before/after export stacks two pictures on a taller
+// one). onProgress(fraction) reports; an aborted `signal` stops and returns null. Returns {blob, ext, frames}.
+export async function exportVideo({ canvas, out = canvas, file, start, end, step, onProgress, signal }) {
   const { Input, BlobSource, ALL_FORMATS, CanvasSink, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget,
           CanvasSource, QUALITY_HIGH, canEncodeVideo } = await loadEncoder();
   const track = await new Input({ formats: ALL_FORMATS, source: new BlobSource(file) }).getPrimaryVideoTrack();
   if (!track || !(await track.canDecode())) throw new Error('This browser cannot decode this video.');
-  const size = { width: canvas.width, height: canvas.height };
-  const frames = new CanvasSink(track, { ...size, fit: 'fill', poolSize: 2 });
+  const frames = new CanvasSink(track, { width: canvas.width, height: canvas.height, fit: 'fill', poolSize: 2 });
+  const size = { width: out.width, height: out.height };
   let codec = 'avc', ext = 'mp4', format = new Mp4OutputFormat({ fastStart: 'in-memory' });
   if (!(await canEncodeVideo('avc', size))) {
     if (!(await canEncodeVideo('vp9', size))) throw new Error('This browser cannot encode video (no WebCodecs).');
     codec = 'vp9'; ext = 'webm'; format = new WebMOutputFormat();
   }
   const output = new Output({ format, target: new BufferTarget() });
-  const source = new CanvasSource(canvas, { codec, bitrate: QUALITY_HIGH });
+  const source = new CanvasSource(out, { codec, bitrate: QUALITY_HIGH });
   output.addVideoTrack(source);
   await output.start();
   let n = 0, first = null;
@@ -44,7 +45,7 @@ export async function exportVideo({ canvas, file, start, end, step, onProgress, 
       if (signal && signal.aborted) { await output.cancel(); return null; }
       if (first == null) first = f.timestamp;
       const t = f.timestamp - first;                 // the export starts at 0
-      step(f.canvas, t);
+      step(f.canvas, t, f.timestamp);
       await source.add(t, f.duration);
       n++;
       if (onProgress) onProgress(Math.min(1, (f.timestamp + f.duration - start) / (end - start)));
