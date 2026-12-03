@@ -12,11 +12,10 @@ UC Berkeley CS180/280A final project, Fall 2026
 
 The hosted page is an editor. It opens on a filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you.
 
-- **Click anything** (the grass, the sky, the buildings, the people) and it becomes another world; click again (or scroll over it) for the next one. **Surprise me** makes a whole scene.
-- **Peek:** rest the mouse on the grass, a building, the road (any labelled thing) and it shows in the world a click would give it, with the real people still walking over it; move away and it goes back.
+- **Double-click anything** (the grass, the sky, the buildings, the people) and it becomes another world; double-click again (or scroll over it) for the next one. A single click selects it and opens its settings. **Surprise me** makes a whole scene.
 - **Compare** splits the picture at a handle you drag: filmed on one side, painted on the other. **How it works** shows each step side by side, live: the filmed frame with its person mask, the empty scene, one world, the people cut out, and the result.
-- **Objects:** anything that moves (people, cars) is found and named once per clip. Click one to choose how it behaves: it crosses into the worlds it enters (the default), stays real, or carries its own world everywhere.
-- **Drag** to paint a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
+- **Objects:** anything that moves (people, cars) is found and named once per clip. Select one to choose how it behaves: it crosses into the worlds it enters (the default), stays real, or carries its own world everywhere.
+- **Paint** a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
 - **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
 - **The Sweep** (press **W**): the line glides across the whole plaza in about 3 seconds, and each person it passes steps into its world in turn, like a stadium wave. W again (or Undo) takes it back.
 - **Present** (P) is for the projector: the picture alone, full screen and edge to edge, with large notices; in How it works the arrow keys (or a clicker's Page Down and Page Up) show one layer at a time with a large caption. P or Esc leaves it.
@@ -54,7 +53,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 
 ## Status
 
-- **Built:** the editor (click-to-world with Peek, Surprise me, the Sweep, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, Compare, How it works, Share links, Present mode, three exports with the Reveal, a phone layout, objects that move found and followed), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (remembered in this browser, depth found in the browser, filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a click can only pick the people), and a live-camera kiosk that makes worlds for the room in front of it.
+- **Built:** the editor (click-to-world, Surprise me, the Sweep, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, Compare, How it works, Share links, Present mode, three exports with the Reveal, a phone layout, objects that move found and followed), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (remembered in this browser, depth found in the browser, filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a click can only pick the people), and a live-camera kiosk that makes worlds for the room in front of it.
 - **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
 - **Later (after the course):** AI worlds and object labels for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).

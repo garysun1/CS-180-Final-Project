@@ -723,7 +723,7 @@ export function createEditor(app) {
         b.addEventListener('click', () => { if ((r.dress !== false) !== v) setRegion({ dress: v }); });
         ps.append(b);
       }
-      kids.push(field('People', ps, null));
+      kids.push(field('Objects', ps, null));
     }
     // one slider: at Sharp the mask is a cut; past it, a soft edge (Morph) that widens toward Soft
     const word = (v) => (v <= 0 ? 'Sharp' : v < 0.5 ? 'Soft' : 'Softer');
