@@ -1,51 +1,38 @@
 {
   "fps": 24,
   "take": 31.875,
-  "standin": true,
+  "standin": false,
   "source": "station/plain.mp4",
   "versions": {
     "plain": {
       "src": "station/plain.mp4"
     },
     "line": {
-      "src": "station/line.mp4",
-      "filter": "grayscale(1) contrast(1.9) brightness(1.15)"
+      "src": "station/line.mp4"
     },
     "portal": {
-      "src": "station/portal.mp4",
-      "filter": "sepia(0.7) hue-rotate(60deg) saturate(2)"
+      "src": "station/portal.mp4"
     },
     "depth": {
-      "src": "station/depth.mp4",
-      "filter": "saturate(0.3) brightness(1.5) contrast(0.85)"
-    },
-    "train": {
-      "src": "station/train.mp4",
-      "filter": "hue-rotate(200deg) saturate(1.8) contrast(1.2)"
+      "src": "station/depth.mp4"
     },
     "carried": {
-      "src": "station/carried.mp4",
-      "filter": "grayscale(1) invert(1) sepia(1) hue-rotate(170deg) saturate(3) brightness(0.85)"
+      "src": "station/carried.mp4"
     },
     "full_a": {
-      "src": "station/full_a.mp4",
-      "filter": "grayscale(1) contrast(1.9) brightness(1.15)"
+      "src": "station/full_a.mp4"
     },
     "full_b": {
-      "src": "station/full_b.mp4",
-      "filter": "sepia(0.7) hue-rotate(60deg) saturate(2)"
+      "src": "station/full_b.mp4"
     },
     "full_c": {
-      "src": "station/full_c.mp4",
-      "filter": "saturate(0.3) brightness(1.5) contrast(0.85)"
+      "src": "station/full_c.mp4"
     },
     "full_d": {
-      "src": "station/full_d.mp4",
-      "filter": "hue-rotate(200deg) saturate(1.8) contrast(1.2)"
+      "src": "station/full_d.mp4"
     },
     "full_e": {
-      "src": "station/full_e.mp4",
-      "filter": "grayscale(1) invert(1) sepia(1) hue-rotate(170deg) saturate(3) brightness(0.85)"
+      "src": "station/full_e.mp4"
     }
   },
   "segments": [
@@ -75,20 +62,35 @@
       }
     },
     {
-      "at": 17.4,
-      "version": "train"
+      "at": 17.17,
+      "version": "plain",
+      "enter": {
+        "type": "wipe",
+        "from": "left",
+        "frames": 31,
+        "linear": true,
+        "line": false
+      }
     },
     {
-      "at": 22.5,
-      "version": "carried",
+      "at": 19.75,
+      "version": "full_e",
       "enter": {
-        "type": "cut"
+        "type": "wipe",
+        "from": "left",
+        "frames": 43,
+        "linear": true,
+        "line": false
       }
+    },
+    {
+      "at": 22.0,
+      "version": "carried"
     }
   ],
   "flicker": {
     "from": 24.0,
-    "to": 28.6,
+    "to": 28.09,
     "versions": [
       "full_a",
       "full_b",
@@ -96,95 +98,56 @@
       "full_d",
       "full_e"
     ],
-    "every": 0.51,
-    "everyEnd": 0.13
+    "every": 0.5109,
+    "everyEnd": 0.128
   },
   "mosaic": {
-    "at": 28.6,
+    "at": 28.09,
     "stagger": 2,
     "strips": [
       {
         "x0": 0,
-        "x1": 0.045,
+        "x1": 0.175,
         "version": "full_a"
       },
       {
-        "x0": 0.045,
-        "x1": 0.31,
+        "x0": 0.175,
+        "x1": 0.349,
         "version": "full_b"
       },
       {
-        "x0": 0.31,
-        "x1": 0.5,
+        "x0": 0.349,
+        "x1": 0.56,
         "version": "full_c"
       },
       {
-        "x0": 0.5,
-        "x1": 0.69,
+        "x0": 0.56,
+        "x1": 0.78,
         "version": "full_d"
       },
       {
-        "x0": 0.69,
-        "x1": 0.955,
-        "version": "full_e"
-      },
-      {
-        "x0": 0.955,
+        "x0": 0.78,
         "x1": 1,
-        "version": "full_a"
+        "version": "full_e"
       }
     ]
   },
-  "snap": 30.1,
+  "snap": 30.13,
   "push": {
     "from": 1.0,
     "to": 1.07
-  },
-  "reveal": {
-    "rect": {
-      "x": 0.06,
-      "y": 0.11,
-      "w": 0.72,
-      "h": 0.72
-    },
-    "seconds": 5,
-    "shot": "station/ui/st_0.png",
-    "clips": [
-      {
-        "src": "station/ui/st_6.mp4",
-        "from": 0,
-        "to": 8,
-        "speed": 2,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
-      }
-    ]
   },
   "end": {
     "seconds": 5,
     "title": "Worlds",
     "url": "cs-180-final-project.vercel.app",
     "team": "Gary · Jonah · Kevin"
+  },
+  "music": {
+    "src": "audio/music_b.mp3",
+    "at": 0,
+    "from": 0.775,
+    "volume": 0.9
   },
   "cutaways": [
     {
@@ -197,31 +160,10 @@
       },
       "ui": {
         "src": "station/ui/st_1.mp4",
-        "from": 0,
-        "to": 6,
-        "speed": 3,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
+        "from": 0.3,
+        "to": 10.2,
+        "speed": 3.494,
+        "clicks": []
       },
       "label": "Line"
     },
@@ -235,31 +177,10 @@
       },
       "ui": {
         "src": "station/ui/st_2.mp4",
-        "from": 0,
-        "to": 6,
-        "speed": 3,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
+        "from": 1.0,
+        "to": 8.9,
+        "speed": 2.788,
+        "clicks": []
       },
       "label": "Portal"
     },
@@ -273,36 +194,15 @@
       },
       "ui": {
         "src": "station/ui/st_3.mp4",
-        "from": 0,
-        "to": 6,
-        "speed": 3,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
+        "from": 1.0,
+        "to": 7.9,
+        "speed": 2.435,
+        "clicks": []
       },
       "label": "Depth"
     },
     {
-      "at": 22.5,
+      "at": 22.0,
       "rect": {
         "x": 0.06,
         "y": 0.11,
@@ -311,31 +211,10 @@
       },
       "ui": {
         "src": "station/ui/st_4.mp4",
-        "from": 0,
-        "to": 6,
-        "speed": 3,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
+        "from": 0.3,
+        "to": 6.9,
+        "speed": 2.329,
+        "clicks": []
       },
       "label": "Own world"
     },
@@ -349,31 +228,10 @@
       },
       "ui": {
         "src": "station/ui/st_5.mp4",
-        "from": 0,
-        "to": 4,
-        "speed": 2,
-        "clicks": [
-          {
-            "t": 0.5,
-            "x": 0.2,
-            "y": 0.03
-          },
-          {
-            "t": 2.5,
-            "x": 0.3,
-            "y": 0.3
-          },
-          {
-            "t": 4.5,
-            "x": 0.3,
-            "y": 0.8
-          },
-          {
-            "t": 5.5,
-            "x": 0.9,
-            "y": 0.3
-          }
-        ]
+        "from": 0.3,
+        "to": 6.7,
+        "speed": 2.259,
+        "clicks": []
       },
       "label": "Surprise me"
     }

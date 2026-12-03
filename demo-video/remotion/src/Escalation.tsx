@@ -15,7 +15,7 @@ import planC from './escalation_c.json';
 const ease = Easing.bezier(0.33, 0, 0.15, 1);
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-type Enter = { type: 'cut' } | { type: 'wipe'; from: 'left' | 'right'; to?: number; frames: number; line?: boolean }
+type Enter = { type: 'cut' } | { type: 'wipe'; from: 'left' | 'right'; to?: number; frames: number; line?: boolean; linear?: boolean }
   | { type: 'iris'; x: number; y: number; frames: number } | { type: 'fade'; frames: number };
 type Seg = { at: number; version: string; enter?: Enter };          // at: seconds into the take
 type Strip = { x0: number; x1: number; version: string };           // 0..1 of frame width
@@ -63,7 +63,7 @@ function Entering({ enter, children }: { enter?: Enter; children: React.ReactNod
   // wipe: a hairline travels from one edge to `to` (default: the far edge), revealing the new version behind it
   const end = (enter.to ?? (enter.from === 'right' ? 0 : 1)) * 100;
   const start = enter.from === 'right' ? 100 : 0;
-  const x = interpolate(f, [0, enter.frames], [start, end], { ...clamp, easing: ease });
+  const x = interpolate(f, [0, enter.frames], [start, end], enter.linear ? clamp : { ...clamp, easing: ease });
   // once the hairline arrives the whole version shows: an export already holds the untouched side of its own line
   const clip = f >= enter.frames ? undefined : enter.from === 'right' ? `inset(0 0 0 ${x}%)` : `inset(0 ${100 - x}% 0 0)`;
   const glow = interpolate(f, [0, enter.frames, enter.frames + 8], [1, 1, 0], clamp);
