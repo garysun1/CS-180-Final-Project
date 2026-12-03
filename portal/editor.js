@@ -342,7 +342,8 @@ export function createEditor(app) {
     return items.length ? items : null;
   }
   function share() {
-    const sc = S.scenes[S.scene]; if (!sc) return;
+    const sc = S.scenes[S.scene];
+    if (!sc) { app.toast('Links work for the built-in scenes. Export video saves yours.', 3500); return; }   // (your video is never uploaded)
     // a clicked mask is in the link as it was clicked: one stroke (the object, the line), none for the people.
     // Anything painted, erased or cleared on it since, and masks painted by hand, are not.
     const n = new Map();
@@ -1110,8 +1111,9 @@ export function createEditor(app) {
   function surpriseMe() { if (busy()) return; const n = app.surprise(); if (n) app.toast('Surprise!', 1200); }
   function sceneMenu() {
     const btn = $('scene-btn');
-    if (document.querySelector('.menu')) { closeMenus(); return; }
-    const m = el('div', { className: 'menu', role: 'menu' });
+    const wasOpen = !!document.querySelector('.menu.scene');   // (its own menu toggles; another one just closes)
+    closeMenus(); if (wasOpen) return;
+    const m = el('div', { className: 'menu scene', role: 'menu' });
     S.scenes.forEach((sc, i) => {
       const b = el('button', { type: 'button', role: 'menuitemradio', textContent: sc.name });
       b.setAttribute('aria-checked', String(i === S.scene));
@@ -1164,9 +1166,9 @@ export function createEditor(app) {
     if (x && lbl) {
       const small = phone.matches;                    // (a phone's header is narrow)
       lbl.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
-        : S.unsaved ? (small ? 'Save' : 'Save video') : 'Share';
-      x.setAttribute('aria-pressed', String(!!S.exporting));
-      x.setAttribute('aria-haspopup', S.exporting || S.unsaved ? 'false' : 'menu');
+        : S.exportWait ? 'Waiting… · Stop' : S.unsaved ? (small ? 'Save' : 'Save video') : 'Share';
+      x.setAttribute('aria-pressed', String(frozen()));
+      x.setAttribute('aria-haspopup', frozen() || S.unsaved ? 'false' : 'menu');
     }
     renderStatus();
   }
@@ -1286,6 +1288,9 @@ export function createEditor(app) {
     on('b-surprise', 'click', surpriseMe);
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
+    // the last edit's save waits 400 ms: closing or leaving the tab writes it now
+    addEventListener('pagehide', flushSave);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
     // a button clicked with the mouse lets go of the focus, so Space plays and pauses again (the keyboard keeps it)
     addEventListener('pointerup', (e) => {
       const b = e.pointerType === 'mouse' && e.target.closest && e.target.closest('header button, #timeline button, .cross');
