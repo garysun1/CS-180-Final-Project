@@ -1,0 +1,11 @@
+{
+  "name": "worlds-cut-c-hyperframes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node gen.mjs",
+    "check": "hyperframes lint .",
+    "render": "node gen.mjs && hyperframes render -o out/worlds_cut_c_hf.mp4"
+  },
+  "dependencies": { "hyperframes": "0.10.9" }
+}
