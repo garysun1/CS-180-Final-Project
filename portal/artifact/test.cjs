@@ -576,13 +576,14 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     // pressing Export stops it. Saving through the hosted page's downloads capability (a stand-in here):
     // turned down, the file stays and the button offers it again; accepted, it goes.
     report.export = await page.evaluate(async () => {
-      const p = window.__portal, s = p.state, view = document.getElementById('view'), btn = document.getElementById('b-share');
+      const p = window.__portal, s = p.state, view = document.getElementById('view'), pane = () => document.getElementById('export-props'), go = () => pane().querySelector('.go');
+      p.editor.openExport(true);
       const res = await p.exportClip({ start: 20, end: 22 });
       const file = await p.probeExport();
       const after = { exporting: s.exporting, playing: !s.video.paused };
       const job = p.exportClip({ start: 0, end: 10 });
       await new Promise((r) => setTimeout(r, 1500));
-      const label = btn.textContent;
+      const label = pane().querySelector('.hint').textContent + ' ' + go().textContent;
       document.getElementById('scene-btn').click();
       const item = [...document.querySelectorAll('.menu button')].find((b) => b.textContent === 'Crowd');
       if (item) item.click();
@@ -590,7 +591,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const sceneKept = !!item && s.scene === 0 && s.exporting;
       const stop = await p.exportClip();
       const stopped = await job;
-      const idle = !s.exporting && btn.textContent === 'Share';
+      const idle = !s.exporting && go().textContent === 'Export';
       const saves = [];
       window.claude = { use: async (name) => (name !== 'downloads' ? null : {
         save: async ({ filename, data }) => {
@@ -599,21 +600,21 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
           return { status: 'saved' };
         } }) };
       await p.exportClip({ start: 5, end: 5.5, save: true });
-      const offered = btn.textContent;
-      btn.click();
+      const offered = go().textContent;
+      go().click();
       await new Promise((r) => setTimeout(r, 300));
       delete window.claude;
       return { res, file, after, label, sceneKept, stop, stopped, size: [view.width, view.height], idle,
-               saves, offered, afterSave: btn.textContent };
+               saves, offered, afterSave: go().textContent };
     });
     {
       const e = report.export, want = 20;              // two seconds of the plaza, a 10 fps clip
       check(e.res.frames === want && e.file.frames === want && Math.abs(e.file.seconds - 2) < 0.15 &&
             e.file.width === e.size[0] && e.file.height === e.size[1] && !e.after.exporting && e.after.playing &&
-            /^Exporting \d+% · Stop$/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
+            /^Exporting… \d+% Stop$/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
             `export ${JSON.stringify(e)}`);
       check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^cross-the-line-plaza-.+\.mp4$/.test(x.filename)) &&
-            e.offered === 'Save video' && e.afterSave === 'Share', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
+            e.offered === 'Save video' && e.afterSave === 'Export', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
     }
     // A world change late in an export keeps rolling in afterwards: times saved on the clip's clock move onto
     // the wall clock when the export ends (here the clip's clock lags far behind, so without that the wave

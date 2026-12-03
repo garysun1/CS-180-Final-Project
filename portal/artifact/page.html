@@ -147,6 +147,21 @@
   .rename { width: 100%; height: 22px; padding: 0 4px; border: 1px solid var(--accent); border-radius: 2px; background: var(--field); }
   .dot { width: 11px; height: 11px; flex: none; border: 1px solid rgba(0, 0, 0, .5); }
 
+  /* Export video: its own panel (Share > Export video), over the tool's until closed */
+  #export-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #export-view[hidden] { display: none; }
+  .ph .x { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; color: var(--ink-2); }
+  .ph .x:hover { color: var(--ink); }
+  .opts { display: flex; flex-direction: column; gap: 4px; }
+  .opt { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; text-align: left; border: 1px solid var(--edge); border-radius: 3px; background: var(--field); }
+  .opt small { color: var(--ink-2); }
+  .opt:hover:not(:disabled) { border-color: #5a5a5a; }
+  .opt[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
+  .go { height: 30px; border: 0; border-radius: 3px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .go.stop { background: none; border: 1px solid var(--edge); color: var(--ink); font-weight: 500; }
+  .bar { height: 6px; border-radius: 3px; background: var(--field); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+
   /* the world gallery: Paint's worlds, and the world picker in a mask's or an object's settings */
   #worlds-view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #worlds-view[hidden] { display: none; }
@@ -269,6 +284,10 @@
     <div id="tool-view" hidden>
       <div class="ph"><span id="tool-name">Brush</span> <small id="tool-key"></small></div>
       <div class="pb" id="tool-props"></div>
+    </div>
+    <div id="export-view" hidden>
+      <div class="ph">Export video <button type="button" id="export-close" class="x" aria-label="Close" title="Close (Esc)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="pb" id="export-props"></div>
     </div>
     <div id="worlds-view" hidden>
       <div class="ph">Worlds <small id="worlds-for"></small></div>
