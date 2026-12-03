@@ -2028,6 +2028,7 @@ addEventListener('keydown', (e) => {
   // typing in a field or a dropdown keeps its keys; a slider just used does not (P, Space and H still work)
   const t = e.target;
   if (t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type !== 'range')) return;
+  if (t instanceof HTMLInputElement && (e.key === 'Backspace' || e.key === 'Delete')) return;   // (not the selected mask)
   if (editor) { editor.key(e); return; }                // the editor has its own keys
   const k = e.key.toLowerCase();
   if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;   // the button's own click
