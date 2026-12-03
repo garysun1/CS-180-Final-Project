@@ -10,8 +10,9 @@
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
 // a crossing onto it); Select (an object of the empty scene, the people); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
-// stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
-// rate); phone (a tap, then a world from the strip).
+// stopping one, a declined save offered again); the editor with the mouse (a click selects, a double-click
+// gives a world, Share > Export video and keys frozen meanwhile, P after a slider); the other scenes; your
+// own video (and its export's frame rate); phone (the opening line selected, a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -64,12 +65,14 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       s.video.pause(); await new Promise((r) => setTimeout(r, 400)); p.holdFrame(); p.renderNow();
       const out = { editor: !!p.editor, tool: p.editor && p.editor.tool, masks: s.regions.length, camera: p.compare(0, 1),
                     worlds: new Set(s.regions.map((r) => r.world)).size, saved: !!localStorage.getItem('cross-the-line:masks:plaza'),
-                    scene: document.getElementById('scene-name').textContent };
+                    scene: document.getElementById('scene-name').textContent,
+                    hint: !document.getElementById('tool-view').hidden && (document.querySelector('#tool-props .hint') || {}).textContent };
       p.holdFrame(false); s.video.play().catch(() => {});
       return out;
     });
     { const o = report.editorOpening;
-      check(o.editor && o.tool === 'select' && o.masks === 1 && o.camera > 8 && o.camera < 120 && !o.saved && o.scene === 'Plaza',
+      check(o.editor && o.tool === 'select' && o.masks === 1 && o.camera > 8 && o.camera < 120 && !o.saved && o.scene === 'Plaza' &&
+            o.hint === 'Double-click anything to give it another world.',
             `editor opening ${JSON.stringify(o)}`); }
     await page.screenshot({ path: path.join(out, 'd1_opening.png') });
     report.opening = await page.evaluate(() => { const s = window.__portal.state;
@@ -674,6 +677,85 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
             `sweep ${JSON.stringify(w)}`);
     }
 
+    // Gary's model, with the real mouse and keys: a single click on scenery changes no world, a double-click
+    // gives it one; Share > Export video > Video starts an export, during which keys change nothing (the
+    // frame drawn is the same before and after H or C), and Stop stops it; after a click on a slider, P
+    // still toggles Present
+    {
+      const vb = await page.locator('#view').boundingBox();
+      const at = (q) => [vb.x + q[0] * vb.width, vb.y + q[1] * vb.height];
+      const masks = () => page.evaluate(() => JSON.stringify(window.__portal.state.regions.map((r) => [r.id, r.world])));
+      await page.keyboard.press('v');
+      const pt = await page.evaluate(() => {         // unpainted scenery on the filmed side, a building if there is one
+        const p = window.__portal, found = [];
+        for (let y = 0.04; y < 0.5; y += 0.04) for (let x = 0.04; x < 0.45; x += 0.04) {
+          const h = p.pickAt(x, y);
+          if (h && h.kind === 'object' && p.paintAt(x, y) < 0.5) found.push({ q: [x, y], name: h.name });
+        }
+        return (found.find((f) => f.name === 'building') || found[0] || {}).q || null;
+      });
+      const g = { pt };
+      if (pt) {
+        const m0 = await masks(), w0 = await page.evaluate((q) => window.__portal.paintWorldAt(...q), pt);
+        await page.mouse.click(...at(pt)); await sleep(1500);
+        g.click = { same: (await masks()) === m0, w0, world: await page.evaluate((q) => window.__portal.paintWorldAt(...q), pt) };
+        const n0 = JSON.parse(m0).length;
+        await page.mouse.dblclick(...at(pt));
+        await page.waitForFunction((n) => window.__portal.state.regions.length > n, n0, { timeout: 60000 }).catch(() => {});
+        g.dbl = await page.evaluate((q) => { const p = window.__portal, s = p.state, r = s.regions[s.regions.length - 1];
+          return { masks: s.regions.length, name: r.name, obj: r.obj || null, world: r.world, here: p.paintWorldAt(...q) }; }, pt);
+        g.dbl.added = g.dbl.masks - n0;
+      }
+      // Share > Export video > Video (once the objects are found: an export waits for them)
+      const tw = Date.now();
+      await page.waitForFunction(() => !!window.__portal.state.objs && !window.__portal.state.objPrep, null, { timeout: 900000 }).catch(() => {});
+      g.objectsWaitS = (Date.now() - tw) / 1000;
+      await page.click('#b-share');
+      await page.locator('.menu.share button', { hasText: 'Export video' }).click();
+      await page.locator('.menu button', { hasText: /^Video$/ }).click();
+      g.started = await page.waitForFunction(() => window.__portal.state.exporting && window.__portal.state.exportProgress > 0, null,
+        { timeout: 300000, polling: 200 }).then(() => true, () => false);
+      g.label = await page.textContent('#b-share');
+      // the same export frame drawn again after H and C, in one go (no export step in between): unchanged
+      g.frame = await page.evaluate(() => {
+        const p = window.__portal, all = [0, 0, 1, 1], mean = (a, b) => { let t = 0; for (let i = 0; i < a.length; i++) t += Math.abs(a[i] - b[i]); return t / a.length; };
+        const before = p.regions(all).inside;
+        for (const key of ['h', 'c']) dispatchEvent(new KeyboardEvent('keydown', { key }));
+        return { diff: +mean(before, p.regions(all).inside).toFixed(3), layers: p.state.layers, split: p.state.split };
+      });
+      const m1 = await masks();
+      for (const key of ['h', 'c', 'Delete', 'Control+z', 's', 'w']) await page.keyboard.press(key);
+      await sleep(500);
+      g.keys = await page.evaluate((m) => { const s = window.__portal.state;
+        return { exporting: s.exporting, layers: s.layers, split: s.split, masksSame: JSON.stringify(s.regions.map((r) => [r.id, r.world])) === m,
+                 present: document.body.classList.contains('present') }; }, m1);
+      await page.click('#b-share');                    // (Stop)
+      g.stopped = await page.waitForFunction(() => !window.__portal.state.exporting, null, { timeout: 60000 }).then(() => true, () => false);
+      await sleep(300);
+      g.after = await page.textContent('#b-share');
+      // a click on a mask's Edge slider, then P: Present on, P again: off (the mask the double-click made is
+      // still selected, its settings open; else open the top one's)
+      const slider = page.locator('#mask-list .drop input[type=range]').first();
+      if (!(await slider.count())) { await page.locator('#mask-list .row').first().click(); await sleep(500); }
+      if (await slider.count()) {
+        await slider.click(); await sleep(300);
+        g.focused = await page.evaluate(() => document.activeElement && document.activeElement.type);
+        await page.keyboard.press('p'); await sleep(800);
+        g.presentOn = await page.evaluate(() => document.body.classList.contains('present'));
+        await page.keyboard.press('p'); await sleep(800);
+        g.presentOff = await page.evaluate(() => !document.body.classList.contains('present'));
+      }
+      report.gary = g;
+      check(g.pt && g.click.same && g.click.world === g.click.w0, `a single click changed a world ${JSON.stringify(g)}`);
+      check(g.dbl && g.dbl.added === 1 && /^o\d+$/.test(g.dbl.obj) && g.dbl.world >= 0 && g.dbl.here === g.dbl.world,
+            `a double-click gives a mask a world ${JSON.stringify(g.dbl)}`);
+      check(g.started && /^Exporting \d+% · Stop$/.test(g.label), `Share > Export video > Video ${JSON.stringify(g)}`);
+      check(g.frame.diff < 0.5 && !g.frame.layers && g.frame.split == null, `keys changed the export's frame ${JSON.stringify(g.frame)}`);
+      check(g.keys.exporting && !g.keys.layers && g.keys.split == null && g.keys.masksSame && !g.keys.present, `keys during an export ${JSON.stringify(g.keys)}`);
+      check(g.stopped && g.after === 'Share', `Stop ${g.stopped} ${g.after}`);
+      check(g.focused === 'range' && g.presentOn && g.presentOff, `P after a slider ${JSON.stringify(g)}`);
+    }
+
     // the other scenes
     for (const [i, name] of [[1, 'crowd'], [2, 'street']]) {
       const ts = Date.now();
@@ -712,11 +794,16 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     await sleep(2000);
     await page.screenshot({ path: path.join(out, 'p1_phone.png') });
-    const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
+    const vis = (sel) => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0; };
+    // (the panel is the aside; the strip of worlds stands in for it, its tiles live from the start: the
+    // opening line is selected)
     report.phone = await page.evaluate((vis) => {
-      const v = eval(vis), c = document.getElementById('view').getBoundingClientRect();
-      return { canvasW: Math.round(c.width), panel: v('worlds-view'), timeline: v('timeline'), surprise: v('b-surprise'), share: v('b-share'),
-               masks: window.__portal.state.regions.length, scrollW: document.documentElement.scrollWidth, innerW: innerWidth };
+      const v = eval(vis), c = document.getElementById('view').getBoundingClientRect(), s = window.__portal.state;
+      return { canvasW: Math.round(c.width), panel: v('aside'), stripShown: v('#strip'), timeline: v('#timeline'), surprise: v('#b-surprise'),
+               surpriseLabel: v('#b-surprise .lbl'), share: v('#b-share'), masks: s.regions.length,
+               selected: (s.regions.find((r) => r.id === s.region) || {}).name || null,
+               tiles: [...document.querySelectorAll('#strip-tiles .sw')].filter((b) => !b.disabled).length,
+               scrollW: document.documentElement.scrollWidth, innerW: innerWidth };
     }, vis.toString());
     // a tap on the grass in the filmed half (the opening's world is beyond the line, on the right)
     const box = await page.locator('#view').boundingBox();
@@ -724,8 +811,9 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.waitForFunction((n) => window.__portal.state.regions.length > n, report.phone.masks, { timeout: 60000 }).catch(() => {});
     report.phone.afterTap = await page.evaluate(() => window.__portal.state.regions.map((r) => r.name));
     const ph = report.phone;
-    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && !ph.timeline && ph.surprise && ph.share && ph.scrollW <= ph.innerW
-          && ph.afterTap.length === ph.masks + 1, `phone ${JSON.stringify(ph)}`);
+    check(ph.canvasW > ph.innerW * 0.8 && !ph.panel && ph.stripShown && !ph.timeline && ph.surprise && ph.surpriseLabel && ph.share
+          && ph.scrollW <= ph.innerW && ph.selected === 'Beyond the line' && ph.tiles > 6 && ph.afterTap.length === ph.masks + 1,
+          `phone ${JSON.stringify(ph)}`);
     // the strip under the picture names what the tap selected; a tap on another tile gives it that world
     await page.waitForFunction(() => /: pick a world$/.test(document.getElementById('strip-for').textContent), 0, { timeout: 60000 }).catch(() => {});
     const tile = page.locator('#strip-tiles .sw:not([aria-pressed=true])').nth(2);
