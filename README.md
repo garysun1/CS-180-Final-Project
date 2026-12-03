@@ -21,7 +21,7 @@ The hosted page is an editor. It opens on a filmed plaza with one world beyond a
 - **Present** (P) is for the projector: the picture alone, full screen and edge to edge, with large notices; in How it works the arrow keys (or a clicker's Page Down and Page Up) show one layer at a time with a large caption. Double-click, the scroll and the keys still work (S for Surprise me); Share and the scene menu wait until you leave. P or Esc leaves it.
 - **Share > Copy link** copies a link (on a phone, opens the share sheet) that opens the same scene with the same worlds: it carries each double-clicked (or tapped) thing and its world, `#scene=plaza&w=o3:van-gogh,people:pixel`, not masks painted by hand. Links work for the built-in scenes.
 - **Share > Export video** saves *Video* (MP4, or WebM where the browser lacks H.264), which opens with a ring on the ground from a walker's feet that lets the worlds out; *Before & after*, phone-shaped; or *Crossing clip*, the six seconds around the first crossing (once someone has crossed while the clip plays). While it runs, the Share button shows the progress and stops it (so does Esc), and nothing else changes the picture.
-- **Keys:** V Select, B Paint, E Eraser, Space play, Ctrl+Z undo, C Compare, H How it works, S Surprise me, W the Sweep, P Present.
+- **Keys:** V Select, B Paint, E Eraser, Space play, Ctrl+Z undo, C Compare, H How it works, S Surprise me, W the Sweep, P Present, X the crossing glitch off or on.
 
 **Your own video** gets the same tools: its empty scene, objects and depth (Depth Anything V2, in the browser) are found once, and opening the same file again (it is never uploaded) brings its masks back; the scene menu lists recent ones.
 

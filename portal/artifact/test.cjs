@@ -663,9 +663,18 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       await page.keyboard.press('w'); await sleep(300);
       report.extras.sweep = { before, swept, back: await at() };
     }
+    // X: the crossing glitch (and the slow first crossing) off, then on again
+    {
+      const g = () => page.evaluate(() => window.__portal.state.autoGlitch);
+      const was = await g();
+      await page.keyboard.press('x'); const off = await g();
+      await page.keyboard.press('x');
+      report.extras.glitchKey = { was, off, back: await g() };
+    }
     {
       const x = report.extras;
       check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
+      { const g = x.glitchKey; check(g && g.off === !g.was && g.back === g.was, `X turns the crossing glitch off and on ${JSON.stringify(g)}`); }
       check(Math.abs(x.compare.split - 0.35) < 1e-6 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
       check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
       { const r = x.present; check(r.on && r.layer === 1 && r.h === 800 && r.panel === 0 && r.back === 4 && !r.off.on && r.off.h < 700 && r.off.panel > 0,

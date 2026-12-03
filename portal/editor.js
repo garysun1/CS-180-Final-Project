@@ -1368,6 +1368,8 @@ export function createEditor(app) {
     else if (k === 's') surpriseMe();
     else if (k === 'h') how();
     else if (k === 'p') present();
+    // the crossing glitch and the slow first crossing, off and on (as the kiosk's X): a calm picture for a talk
+    else if (k === 'x') { S.autoGlitch = !S.autoGlitch; app.toast(`Crossing glitch ${S.autoGlitch ? 'on' : 'off'}`, 2000); }
     else if (k === 'pagedown' && document.body.classList.contains('present')) togglePlay();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && S.region) deleteMask(S.region);
     else if (k >= '1' && k <= '9') { const o = app.visualOrder(); if (o[+k - 1] != null) useWorld(o[+k - 1]); }
