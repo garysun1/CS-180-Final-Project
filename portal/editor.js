@@ -161,6 +161,7 @@ export function createEditor(app) {
   }
   // Change the masks as one undoable step; strokes: how many paint strokes fn adds (a Clear)
   function edit(fn, strokes = 0) {
+    if (busy()) return null;                         // (an export draws the masks it began with)
     made = null;
     const before = snapshot();
     fn();
@@ -198,6 +199,7 @@ export function createEditor(app) {
   }
   // a mask a click made: its world, and its shape (an object, the opening line) painted in the same undo step
   function makeMask({ world, name, obj = null, people = false, shape = null }) {
+    if (busy()) return null;
     dropFresh();
     let r;
     // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
@@ -212,7 +214,10 @@ export function createEditor(app) {
     app.setWorld(world, true);
     return r;
   }
-  const busy = () => { const b = !!(S.exporting || S.exportWait); if (b) app.toast('Exporting: Stop it first to change the picture', 2000); return b; };
+  const frozen = () => !!(S.exporting || S.exportWait);
+  const busy = () => { const b = frozen(); if (b) app.toast('Exporting: Stop it first to change the picture', 2000); return b; };
+  // a mask's or an object's settings, greyed out while an export runs or waits (the panel redraws as it starts and ends)
+  const freeze = (box) => { if (frozen()) for (const c of box.querySelectorAll('button, input, select')) c.disabled = true; return box; };
   function setMaskWorld(id, w) {
     if (busy()) return; const r = app.regionOf(id); if (!r) return;
     if (S.timed && isObjMask(r)) { timedKey(r, w); return; }
@@ -221,7 +226,7 @@ export function createEditor(app) {
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; S.object = null; openObj = null; changed(false); }
   function deleteMask(id) {
-    const r = app.regionOf(id); if (!r) return;
+    const r = app.regionOf(id); if (!r || busy()) return;
     // (as if never painted: what it covered in the other masks comes back)
     edit(() => { app.dropPaint(id); S.regions = S.regions.filter((x) => x.id !== id); if (S.region === id) S.region = null; }, 1);
     app.toast(`Deleted ${r.name}`);
@@ -244,11 +249,13 @@ export function createEditor(app) {
     else { for (let k = 0; k < e.strokes; k++) app.redoPaint(); applyRegions(e.after); }
   }
   function undo() {
+    if (busy()) return;                              // (an export draws the masks it began with)
     const e = hist.pop();
     if (!e) { app.toast('Nothing to undo', 1000); return; }
     undoEntry(e); redos.push(e); changed();
   }
   function redo() {
+    if (busy()) return;
     const e = redos.pop();
     if (!e) { app.toast('Nothing to redo', 1000); return; }
     redoEntry(e); hist.push(e); changed();
@@ -468,7 +475,7 @@ export function createEditor(app) {
   // gives what it touches another world (app.js magicAt).
   function pick(x, y) {
     lastAt = { x, y, at: performance.now() };
-    if (phone.matches) { app.magicAt(x, y); return; }
+    if (phone.matches) { if (!busy()) app.magicAt(x, y); return; }
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
     if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
     if (S.region || S.object != null) deselect();
@@ -856,6 +863,7 @@ export function createEditor(app) {
                          : 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 15)]);
       eye.setAttribute('aria-label', `${r.hidden ? 'Show' : 'Hide'} ${r.name}`);
       eye.addEventListener('click', (e) => { e.stopPropagation(); edit(() => { r.hidden = !r.hidden; }); });
+      eye.disabled = frozen();
       let name;
       if (renaming === r.id) {
         name = el('input', { className: 'rename', value: r.name });
@@ -887,7 +895,7 @@ export function createEditor(app) {
       const del = el('button', { type: 'button', className: 'del', textContent: timedOff ? 'Back to filmed from here' : isObjMask(r) ? 'Back to filmed' : 'Delete' });
       del.addEventListener('click', () => (timedOff ? timedKey(r, -1) : deleteMask(r.id)));
       const drop = el('div', { className: 'drop pb' }, [...maskProps(r), del]);
-      return [row, drop];
+      return [row, freeze(drop)];
     }
   }
 
@@ -920,6 +928,7 @@ export function createEditor(app) {
     changed(false);
   }
   function objEdit(fn) {
+    if (busy()) return;
     const before = [...S.objSet].map(([k, v]) => [k, { ...v }]);
     fn();
     hist.push({ kind: 'objs', before, after: [...S.objSet].map(([k, v]) => [k, { ...v }]) }); redos.length = 0;
@@ -1010,7 +1019,7 @@ export function createEditor(app) {
       row.addEventListener('mouseleave', () => setHoverObj(null));
       row.addEventListener('dblclick', () => { objRenaming = o.id; renameText = null; render(); });
       if (!open) return [row];
-      return [row, el('div', { className: 'drop pb' }, objProps(o))];
+      return [row, freeze(el('div', { className: 'drop pb' }, objProps(o)))];
     }).flat());
   }
   // the hovered and selected objects, outlined on the picture while Select is on (their own pixels, this
@@ -1166,6 +1175,8 @@ export function createEditor(app) {
     document.body.append(m);
     place();
   }
+  // Surprise me: a whole scene, in one undo step
+  function surpriseMe() { if (busy()) return; const n = app.surprise(); if (n) app.toast('Surprise!', 1200); }
   function sceneMenu() {
     const btn = $('scene-btn');
     if (document.querySelector('.menu')) { closeMenus(); return; }
@@ -1216,6 +1227,8 @@ export function createEditor(app) {
     const u = $('b-undo'), r = $('b-redo');
     if (u) u.disabled = !hist.length;
     if (r) r.disabled = !redos.length;
+    if ($('b-compare')) $('b-compare').setAttribute('aria-pressed', String(S.split != null));
+    if ($('b-how')) $('b-how').setAttribute('aria-pressed', String(!!S.layers));   // (an export turns it off, then back on)
     const x = $('b-share'), lbl = $('share-label');
     if (x && lbl) {
       const small = phone.matches;                    // (a phone's header is narrow)
@@ -1293,6 +1306,7 @@ export function createEditor(app) {
   // (turned on, the handle sweeps in from the right edge, so the filmed clip is seen taking over)
   let sweep = 0;
   function compare() {
+    if (busy()) return;                               // (an export keeps the view it began with)
     const on = S.split == null;
     if (on && S.layers) how(false);
     $('b-compare').setAttribute('aria-pressed', String(on));
@@ -1308,6 +1322,7 @@ export function createEditor(app) {
   }
   // How it works: the filmed frame, the empty scene, one world, the people and the result, side by side
   function how(on) {
+    if (busy()) return;
     app.toggleLayers(on);
     if (S.layers && S.split != null) compare();       // (one view at a time)
     $('b-how').setAttribute('aria-pressed', String(!!S.layers));
@@ -1367,7 +1382,7 @@ export function createEditor(app) {
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
-    on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
+    on('b-surprise', 'click', surpriseMe);
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     on('b-timed', 'click', () => setTimed());
@@ -1406,7 +1421,7 @@ export function createEditor(app) {
     // before). A trackpad's stream of small steps adds up, at most ~6 a second.
     let wheel = 0, wheelT = 0;
     app.canvas.addEventListener('wheel', (e) => {
-      if (tool !== 'select' || S.exporting || S.layers) return;
+      if (tool !== 'select' || frozen() || S.layers) return;
       const [x, y] = app.toFrame(e), top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
       if (!r || r.hidden || r.id !== S.region) return;   // (only what was clicked: a stray scroll changes nothing)
       e.preventDefault();
@@ -1421,6 +1436,12 @@ export function createEditor(app) {
   function key(e) {
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;
+    // an export draws what is on screen: keys change nothing until it ends (a notice says why), and Esc stops it
+    if (frozen()) {
+      if (k === 'escape') { if (!closeMenus()) app.exportClip(); }
+      else if (mod ? k === 'z' || k === 'y' : k.length === 1 || /^(delete|backspace|page|arrow)/.test(k)) busy();
+      return;
+    }
     if (mod && k === 'z') { (e.shiftKey ? redo : undo)(); e.preventDefault(); return; }
     if (mod && k === 'y') { redo(); e.preventDefault(); return; }
     if (mod) return;
