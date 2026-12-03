@@ -1103,7 +1103,7 @@ export function createEditor(app) {
     document.body.append(m);
     place();
   }
-  // Surprise me: a whole scene, in one undo step
+  // Surprise me (S, also in Present): a whole scene, in one undo step
   function surpriseMe() { if (busy()) return; const n = app.surprise(); if (n) app.toast('Surprise!', 1200); }
   function sceneMenu() {
     const btn = $('scene-btn');
@@ -1356,6 +1356,7 @@ export function createEditor(app) {
     else if (k === 'n') addMask();
     else if (k === 'c') compare();
     else if (k === 'w') sweepLine();
+    else if (k === 's') surpriseMe();
     else if (k === 'h') how();
     else if (k === 'p') present();
     else if (k === 'pagedown' && document.body.classList.contains('present')) togglePlay();
