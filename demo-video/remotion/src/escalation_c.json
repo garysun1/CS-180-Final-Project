@@ -1,0 +1,381 @@
+{
+  "fps": 24,
+  "take": 31.875,
+  "standin": true,
+  "source": "station/plain.mp4",
+  "versions": {
+    "plain": {
+      "src": "station/plain.mp4"
+    },
+    "line": {
+      "src": "station/line.mp4",
+      "filter": "grayscale(1) contrast(1.9) brightness(1.15)"
+    },
+    "portal": {
+      "src": "station/portal.mp4",
+      "filter": "sepia(0.7) hue-rotate(60deg) saturate(2)"
+    },
+    "depth": {
+      "src": "station/depth.mp4",
+      "filter": "saturate(0.3) brightness(1.5) contrast(0.85)"
+    },
+    "train": {
+      "src": "station/train.mp4",
+      "filter": "hue-rotate(200deg) saturate(1.8) contrast(1.2)"
+    },
+    "carried": {
+      "src": "station/carried.mp4",
+      "filter": "grayscale(1) invert(1) sepia(1) hue-rotate(170deg) saturate(3) brightness(0.85)"
+    },
+    "full_a": {
+      "src": "station/full_a.mp4",
+      "filter": "grayscale(1) contrast(1.9) brightness(1.15)"
+    },
+    "full_b": {
+      "src": "station/full_b.mp4",
+      "filter": "sepia(0.7) hue-rotate(60deg) saturate(2)"
+    },
+    "full_c": {
+      "src": "station/full_c.mp4",
+      "filter": "saturate(0.3) brightness(1.5) contrast(0.85)"
+    },
+    "full_d": {
+      "src": "station/full_d.mp4",
+      "filter": "hue-rotate(200deg) saturate(1.8) contrast(1.2)"
+    },
+    "full_e": {
+      "src": "station/full_e.mp4",
+      "filter": "grayscale(1) invert(1) sepia(1) hue-rotate(170deg) saturate(3) brightness(0.85)"
+    }
+  },
+  "segments": [
+    {
+      "at": 0,
+      "version": "plain"
+    },
+    {
+      "at": 5.1,
+      "version": "line",
+      "enter": {
+        "type": "cut"
+      }
+    },
+    {
+      "at": 9.7,
+      "version": "portal",
+      "enter": {
+        "type": "cut"
+      }
+    },
+    {
+      "at": 13.3,
+      "version": "depth",
+      "enter": {
+        "type": "cut"
+      }
+    },
+    {
+      "at": 17.4,
+      "version": "train"
+    },
+    {
+      "at": 22.5,
+      "version": "carried",
+      "enter": {
+        "type": "cut"
+      }
+    }
+  ],
+  "flicker": {
+    "from": 24.0,
+    "to": 28.6,
+    "versions": [
+      "full_a",
+      "full_b",
+      "full_c",
+      "full_d",
+      "full_e"
+    ],
+    "every": 0.51,
+    "everyEnd": 0.13
+  },
+  "mosaic": {
+    "at": 28.6,
+    "stagger": 2,
+    "strips": [
+      {
+        "x0": 0,
+        "x1": 0.045,
+        "version": "full_a"
+      },
+      {
+        "x0": 0.045,
+        "x1": 0.31,
+        "version": "full_b"
+      },
+      {
+        "x0": 0.31,
+        "x1": 0.5,
+        "version": "full_c"
+      },
+      {
+        "x0": 0.5,
+        "x1": 0.69,
+        "version": "full_d"
+      },
+      {
+        "x0": 0.69,
+        "x1": 0.955,
+        "version": "full_e"
+      },
+      {
+        "x0": 0.955,
+        "x1": 1,
+        "version": "full_a"
+      }
+    ]
+  },
+  "snap": 30.1,
+  "push": {
+    "from": 1.0,
+    "to": 1.07
+  },
+  "reveal": {
+    "rect": {
+      "x": 0.06,
+      "y": 0.11,
+      "w": 0.72,
+      "h": 0.72
+    },
+    "seconds": 5,
+    "shot": "station/ui/st_0.png",
+    "clips": [
+      {
+        "src": "station/ui/st_6.mp4",
+        "from": 0,
+        "to": 8,
+        "speed": 2,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      }
+    ]
+  },
+  "end": {
+    "seconds": 5,
+    "title": "Worlds",
+    "url": "cs-180-final-project.vercel.app",
+    "team": "Gary · Jonah · Kevin"
+  },
+  "cutaways": [
+    {
+      "at": 5.1,
+      "rect": {
+        "x": 0.06,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.72
+      },
+      "ui": {
+        "src": "station/ui/st_1.mp4",
+        "from": 0,
+        "to": 6,
+        "speed": 3,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      },
+      "label": "Line"
+    },
+    {
+      "at": 9.7,
+      "rect": {
+        "x": 0.06,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.72
+      },
+      "ui": {
+        "src": "station/ui/st_2.mp4",
+        "from": 0,
+        "to": 6,
+        "speed": 3,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      },
+      "label": "Portal"
+    },
+    {
+      "at": 13.3,
+      "rect": {
+        "x": 0.06,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.72
+      },
+      "ui": {
+        "src": "station/ui/st_3.mp4",
+        "from": 0,
+        "to": 6,
+        "speed": 3,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      },
+      "label": "Depth"
+    },
+    {
+      "at": 22.5,
+      "rect": {
+        "x": 0.06,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.72
+      },
+      "ui": {
+        "src": "station/ui/st_4.mp4",
+        "from": 0,
+        "to": 6,
+        "speed": 3,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      },
+      "label": "Own world"
+    },
+    {
+      "at": 24.0,
+      "rect": {
+        "x": 0.06,
+        "y": 0.11,
+        "w": 0.72,
+        "h": 0.72
+      },
+      "ui": {
+        "src": "station/ui/st_5.mp4",
+        "from": 0,
+        "to": 4,
+        "speed": 2,
+        "clicks": [
+          {
+            "t": 0.5,
+            "x": 0.2,
+            "y": 0.03
+          },
+          {
+            "t": 2.5,
+            "x": 0.3,
+            "y": 0.3
+          },
+          {
+            "t": 4.5,
+            "x": 0.3,
+            "y": 0.8
+          },
+          {
+            "t": 5.5,
+            "x": 0.9,
+            "y": 0.3
+          }
+        ]
+      },
+      "label": "Surprise me"
+    }
+  ]
+}
