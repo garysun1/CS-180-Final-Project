@@ -732,17 +732,17 @@ export function createEditor(app) {
   let stripFor = '';
   function renderStrip() {
     const box = $('strip-tiles'); if (!box || !phone.matches) return;
-    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${r ? `${r.id}:${r.world}:${r.name}` : ''}`;
+    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${frozen()}:${r ? `${r.id}:${r.world}:${r.name}` : ''}`;
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
     label.textContent = r ? `${r.name}: pick a world` : 'Tap anything to give it another world';
     label.classList.toggle('idle', !r);
     const [grid] = gallery(r ? r.world : -1, (i) => {
-      const q = region(); if (!q || S.exporting) return;
+      const q = region(); if (!q || busy()) return;
       setMaskWorld(q.id, i); app.toast(`${q.name} → ${app.displayName(i)}`, 1500);
     });
-    for (const b of grid.children) b.disabled = !r || !!S.exporting;   // (nothing changes while exporting)
+    for (const b of grid.children) b.disabled = !r || frozen();   // (nothing changes while exporting)
     box.replaceChildren(grid);
     const on = grid.querySelector('[aria-pressed=true]');   // (its world in view)
     if (on && (on.offsetLeft < box.scrollLeft || on.offsetLeft + on.offsetWidth > box.scrollLeft + box.clientWidth)) {
@@ -876,7 +876,7 @@ export function createEditor(app) {
           if (renaming !== r.id) return;
           renaming = null;
           const v = name.value.trim();
-          if (keep && v && v !== r.name) edit(() => { r.name = v; }); else render();
+          if (!(keep && v && v !== r.name && edit(() => { r.name = v; }))) render();
         };
         name.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); e.stopPropagation(); });
         name.addEventListener('blur', () => done(true));
@@ -1338,6 +1338,7 @@ export function createEditor(app) {
     if (on === document.body.classList.contains('present')) return false;
     if (on && busy()) return false;                   // (it would hide the export's progress and Stop)
     document.body.classList.toggle('present', on);
+    if (on) S.spotlit = false;                         // (in Present the next crossing plays in slow motion again)
     if (on) { document.documentElement.requestFullscreen?.().catch(() => {}); app.toast('Present: P or Esc to leave', 1600); }
     else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     return true;
@@ -1404,9 +1405,9 @@ export function createEditor(app) {
     const knob = $('split') && $('split').querySelector('i');
     if (knob) {
       let drag = false;
-      knob.addEventListener('pointerdown', (e) => { drag = true; sweep++; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
+      knob.addEventListener('pointerdown', (e) => { if (busy()) return; drag = true; sweep++; knob.setPointerCapture(e.pointerId); e.preventDefault(); });
       knob.addEventListener('pointermove', (e) => {
-        if (!drag) return;
+        if (!drag || frozen()) return;
         const c = app.canvas.getBoundingClientRect();
         S.split = Math.min(0.98, Math.max(0.02, (e.clientX - c.left) / c.width));
       });
