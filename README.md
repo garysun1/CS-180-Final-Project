@@ -55,7 +55,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 ## Status
 
 - **Built:** the editor (double-click-to-world, Surprise me, the Sweep, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, Compare, How it works, Share with a link and three exports (the video with the Reveal), Present mode, a phone layout, objects that move found and followed), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (remembered in this browser, depth found in the browser, filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a double-click can only change the people and the moving objects), and a live-camera kiosk that makes worlds for the room in front of it.
-- **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
+- **Next:** the final demo video, the presentation (12/8–12/10) and the report (12/15). The whole team's work is on `main` (PRs #3, #4, #5).
 - **Later (after the course):** AI worlds and object labels for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).
 

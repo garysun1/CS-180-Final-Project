@@ -7,7 +7,8 @@ scenes, your own video, the live-camera kiosk, and a 60-second trailer of the in
 
 | When | What |
 |---|---|
-| By 12/6 | One `main` with the whole team's work; the final demo video |
+| Done 12/3 | One `main` with the whole team's work (PRs #3, #4 and #5) |
+| By 12/6 | The final demo video |
 | 12/8 or 12/10 | The 2-minute presentation ([the pitch](pitch.md)) |
 | 12/15 | The final report |
 
