@@ -22,7 +22,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'Click to select; double-click for another world.', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'double-click anything to give it another world', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -383,9 +383,10 @@ export function createEditor(app) {
     }
     saveState = storeKey() ? 'saved' : 'tab';
     const sc = S.scenes[S.scene];
-    // the Worlds subtitle already says how to start, so the toast only reports masks that came back
+    // Select's hint says how to start on a computer; a phone has no panel, so its notice says it once
     if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${app.displayName(r.world)}`).join(', ')}. People change as they walk in.`, 7000);
     else if (restored) app.toast('Masks restored', 3000);
+    else if (phone.matches) app.toast('Tap anything to give it another world', 5000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
     changed(false);
@@ -576,11 +577,12 @@ export function createEditor(app) {
     if (onchange) i.addEventListener('change', () => onchange(+i.value));
     return i;
   }
-  // the current tool's own section at the top of the panel: its settings, then its hint (none for Select)
+  // the current tool's own section at the top of the panel: its settings, then its hint (Select has only the
+  // hint: the one line on a computer that says how to start)
   function renderTool() {
     const box = $('tool-props'); if (!box) return;
     const t = TOOLS.find((x) => x.id === tool), kids = [];
-    $('tool-view').hidden = !t.settings.length;
+    $('tool-view').hidden = !t.settings.length && !t.hint;
     $('tool-name').textContent = t.name; $('tool-key').textContent = t.key;
     for (const st of t.settings) {
       if (st.shape && st.shape !== shape) continue;
@@ -614,7 +616,7 @@ export function createEditor(app) {
     }
     let hint = tool === 'brush' ? SHAPES.find((x) => x.id === shape).hint : t.hint && t.hint[0].toUpperCase() + t.hint.slice(1) + '.';
     if (tool === 'brush' && shape === 'depth' && S.farPrep) hint = `Finding depth… ${Math.round(100 * S.farPrep.f)}%`;
-    if (t.settings.length && hint) kids.push(el('p', { className: 'hint', textContent: hint }));
+    if (hint) kids.push(el('p', { className: 'hint', textContent: hint }));
     box.replaceChildren(...kids);
   }
   // ---------------------------------------------------------------- the world gallery
@@ -696,7 +698,7 @@ export function createEditor(app) {
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
-    label.textContent = r ? `${r.name}: pick a world` : 'Tap something in the picture first';
+    label.textContent = r ? `${r.name}: pick a world` : 'Tap anything to give it another world';
     label.classList.toggle('idle', !r);
     const [grid] = gallery(r ? r.world : -1, (i) => {
       const q = region(); if (!q || S.exporting) return;
@@ -770,7 +772,7 @@ export function createEditor(app) {
   function renderMasks() {
     const box = $('mask-list'); if (!box) return;
     if (!S.regions.length) {
-      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Double-click anything to give it a world.' })])); return;
+      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'No masks yet.' })])); return;
     }
     box.replaceChildren(...[...S.regions].reverse().map((r) => {
       const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') + (r.id === hovered ? ' hot' : '') });
