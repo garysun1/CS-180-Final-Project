@@ -1007,6 +1007,7 @@ function magicAt(x, y, { quiet = false } = {}) {
   else {
     const people = hit.kind === 'people';
     r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people, shape: people ? null : { kind: 'object', id: hit.id } });
+    if (!r) return null;
     if (!people && !S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
   }
   if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 2500);
@@ -1031,6 +1032,7 @@ function compose(pick) {
     const used = new Set(S.regions.map((q) => q.world)), order = worldsFor(hit).filter((w) => !used.has(w));
     if (!order.length) continue;
     const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
+    if (!r) break;
     if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 500 + 450 * n });   // one after another
     n++;
   }
@@ -1043,6 +1045,7 @@ function starter(world = S.world) {
   const l = S.line, d = [-Math.sin(l.angle), Math.cos(l.angle)];
   const r = editor.makeMask({ world, name: 'Beyond the line', obj: 'line',
     shape: { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' } });
+  if (!r) return 0;                                // (no new mask while an export runs or waits)
   if (!S.exporting) splashes.set(r.id, { x: l.x + 0.25 * Math.cos(l.angle), y: l.y, t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
   return 1;
@@ -1106,6 +1109,7 @@ function revealFrom() {
 async function exportClip({ start = 0, end = null, save = true, stack = false, reveal = !!editor && !stack } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
   if (save && S.unsaved) return saveExport(true);
+  S.preview = null; S.pwStale = true;              // (a world tried on from the tile under the pointer is not in the video)
   const v = S.video;
   if (!comp || !v || S.source !== 'clip' || !S.plate || switching || !isFinite(v.duration)) {
     toast('Export needs the empty scene first', 3000);
@@ -1128,8 +1132,9 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   exportJob = new AbortController();
   v.pause();
   S.exporting = true; S.exportProgress = 0;
-  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT, split: S.split };
+  const keep = { tracks: S.tracks, lost: lostTracks, at: lastFrameT, split: S.split, layers: S.layers, layer: S.layer };
   if (stack) S.split = null;                       // (before & after: the after half is all painted)
+  if (editor) S.layers = false;                    // (the editor's video is the result; How it works comes back after)
   reveal = reveal && S.mode === 5 && (painting.worlds().length > 0 || peopleKey() != null);   // (nothing painted: nothing to reveal)
   let from = null;                                 // where the Reveal opens, from the first frame's people
   resetTracks(); lastFrameT = start - 1e-3; S.mask = null; S.flood = null; S.ripple = null;
@@ -1163,12 +1168,17 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
   heldFrame = null; clockAt = null; S.frameT = null; S.exporting = false; exportJob = null; S.split = keep.split;
+  S.layers = keep.layers; S.layer = keep.layer;
   if (reveal) S.flood = null;                      // (stopped mid-Reveal)
   // the video resumes where it was, so do the tracks and picks
   S.tracks = keep.tracks; lostTracks = keep.lost; lastFrameT = keep.at;
   for (const t of [...S.tracks, ...lostTracks]) t.seen = performance.now();
   S.burst = null; S.lastCrossT = 0; S.lastBurstT = 0;
+  // the people as they are in the frame on screen, not in the export's last one (paused, no new frame
+  // would analyse it again, and its cut-outs would stay as ghosts)
+  S.mask = null;
   if (was.playing) v.play().catch(() => {});        // (the video itself never moved)
+  else onVideoFrame();
   renderControls();
   if (err) { log(`export: ${err.message || err}`); toast(`Export failed: ${err.message || err}`, 8000); return null; }
   if (!res) { toast('Export stopped'); return null; }
@@ -1271,6 +1281,7 @@ async function fetchBlob(src) {
 function freshScene() { S.spotlit = false; S.crossLog = []; S.ripple = null; maskWaves.clear(); maskWorlds.clear(); }
 async function loadScene(i) {
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
+  S.exportWait = null;                             // (an export waiting for the last clip's objects stops)
   const g = ++sceneGen;
   toast(`Loading ${sc.name}…`, 20000);
   try {
@@ -1313,6 +1324,7 @@ async function loadScene(i) {
 }
 async function useVideoFile(file) {
   if (exportBusy()) return;
+  S.exportWait = null;
   if (editor) editor.flushSave();
   const g = ++sceneGen;
   removeImageWorlds();
@@ -1845,7 +1857,7 @@ function tileAt(e) {                             // tiles are laid out on screen
 let press = null;                                // {id, sx, sy (client px), x, y (frame), t, f, kind, at}
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());     // a long press floods; no menu
 canvas.addEventListener('pointerdown', (e) => {
-  if (S.exporting) { toast('Exporting: Stop it first to change the picture', 2000); return; }
+  if (S.exporting || S.exportWait) { toast('Exporting: Stop it first to change the picture', 2000); return; }
   if (editor && document.querySelector('.menu')) return;   // (this click only closes the open menu)
   if (S.layers) {                                // tap a tile to see it full size; tap again to go back
     if (narrowStage()) S.layer = (S.layer + 1) % layersHere().length;
@@ -2186,7 +2198,7 @@ const editor = CFG.editor ? createEditor({
     return c;
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
-  preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
+  preview: (i) => { if (S.exporting || S.exportWait) return; S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
