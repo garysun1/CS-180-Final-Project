@@ -429,7 +429,6 @@ export function createEditor(app) {
 
   // ---------------------------------------------------------------- tools
   function toolSet(id) {
-    exportOpen = false;
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
     if (!t.select) { hovered = null; hoverObj = null; }
@@ -1048,10 +1047,7 @@ export function createEditor(app) {
   // Share: Copy link (the worlds clicks made), or Export video (the video, before & after stacked for phones,
   // or the crossing clip). While an export runs (or waits to be saved), the button stops (or saves) it.
   function shareMenu() {
-    if (S.exporting || S.unsaved || S.exportWait) {   // (a computer: the export's panel; a phone: Stop, Save, or stop waiting)
-      if (phone.matches) app.exportClip(); else openExport(true);
-      return;
-    }
+    if (S.exporting || S.unsaved || S.exportWait) { app.exportClip(); return; }   // (Stop, Save, or stop waiting for the objects)
     const wasOpen = !!document.querySelector('.menu.share');
     closeMenus(); if (wasOpen) return;
     const m = el('div', { className: 'menu share', role: 'menu' });
@@ -1067,71 +1063,36 @@ export function createEditor(app) {
     };
     item('Copy link', () => { closeMenus(); share(); });
     if (app.canSave()) {
-      item(phone.matches ? 'Export video…' : 'Export video', () => {
-        if (!phone.matches) { closeMenus(); openExport(true); return; }
+      // Export video: a flyout beside the menu (hover or click) with what to export; picking one starts it
+      const ex = item('Export video', () => fly(true));
+      ex.classList.add('sub'); ex.setAttribute('aria-haspopup', 'menu');
+      let f = null;
+      const fly = (on) => {
+        if (!on) { if (f) { f.remove(); f = null; ex.removeAttribute('aria-expanded'); } return; }
+        if (f) return;
         // the crossing clip: 2 s before the first crossing seen to 4 s after, before & after (the moment to share)
         const c = (S.crossLog || []).slice().sort((x, y) => x.t - y.t)[0], d = S.video && S.video.duration;
         const clip = c && isFinite(d) ? { stack: true, start: Math.max(0, c.t - 2), end: Math.min(d, c.t + 4) } : null;
-        m.replaceChildren(el('p', { className: 'menu-label', textContent: 'Export video' }));
-        for (const [label, opts] of [['Video', {}], ['Before & after (for phones)', { stack: true }],
-                                     [clip ? `Crossing clip: ${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after` : 'Crossing clip', clip]]) {
-          item(label, opts && (() => { closeMenus(); app.exportClip(opts); }), 'Once someone crosses into a world as the clip plays');
+        f = el('div', { className: 'menu', role: 'menu' });
+        for (const [label, opts, len] of [['Video', {}, ''], ['Before & after', { stack: true }, ''],
+                                          ['Crossing clip', clip, clip ? `${fmt(clip.start, false)}–${fmt(clip.end, false)}` : '']]) {
+          const b = el('button', { type: 'button', role: 'menuitem' }, [el('span', { textContent: label }), len ? el('span', { className: 'len', textContent: len }) : null]);
+          if (opts) b.addEventListener('click', () => { closeMenus(); app.exportClip(opts); });
+          else { b.disabled = true; b.title = 'Play until someone crosses.'; }
+          f.append(b);
         }
-        place();
-      });
+        document.body.append(f); ex.setAttribute('aria-expanded', 'true');
+        // to the left of the menu (Share is at the right edge), level with the item; below it when there is no room
+        const mr = m.getBoundingClientRect(), ir = ex.getBoundingClientRect(), fw = f.getBoundingClientRect().width;
+        if (mr.left - fw - 4 >= 8) { f.style.left = `${mr.left - fw - 4}px`; f.style.top = `${ir.top - 5}px`; }
+        else { f.style.left = `${Math.max(8, mr.right - fw)}px`; f.style.top = `${mr.bottom + 4}px`; }
+      };
+      ex.addEventListener('mouseenter', () => fly(true));
+      ex.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { fly(true); f.querySelector('button:not(:disabled)').focus(); e.preventDefault(); } });
+      for (const b of m.querySelectorAll('button')) if (b !== ex) b.addEventListener('mouseenter', () => fly(false));
     }
     document.body.append(m);
     place();
-  }
-  // Export video's own panel (a computer): what to export, then Export; while it runs, its progress and Stop;
-  // a finished one waiting to be saved, Save video. Closing it brings back the tool's panel.
-  let exportOpen = false, exportKind = 'video';
-  function openExport(on) { exportOpen = on; if ($('export-props')) delete $('export-props').dataset.key; render(); }
-  function crossingClip() {
-    const c = (S.crossLog || []).slice().sort((x, y) => x.t - y.t)[0], d = S.video && S.video.duration;
-    return c && isFinite(d) ? { stack: true, start: Math.max(0, c.t - 2), end: Math.min(d, c.t + 4) } : null;
-  }
-  function renderExport() {
-    const box = $('export-props'); if (!box || !exportOpen) return;
-    const clip = crossingClip(), busyNow = !!(S.exporting || S.exportWait);
-    const kinds = [['video', 'Video', 'The whole clip, painted.', {}],
-                   ['stack', 'Before & after', 'Filmed above, painted below. For phones.', { stack: true }],
-                   ['clip', 'Crossing clip', clip ? `${fmt(clip.start, false)}–${fmt(clip.end, false)}, before & after.` : 'Play until someone crosses.', clip]];
-    if (exportKind === 'clip' && !clip) exportKind = 'video';
-    const f = S.exportWait ? 0 : S.exportProgress || 0, msg = S.exportWait ? 'Waiting for the objects…' : `Exporting… ${Math.round(100 * f)}%`;
-    const key = `${exportKind}:${busyNow}:${!!S.unsaved}:${clip ? clip.start : ''}`;
-    if (key === box.dataset.key) {                     // (progress only: the bar and its line, not a new Stop button)
-      const i = box.querySelector('.bar i'), h = box.querySelector('.hint');
-      if (i) i.style.width = `${Math.round(100 * f)}%`; if (h && busyNow) h.textContent = msg;
-      return;
-    }
-    box.dataset.key = key;
-    const opts = el('div', { className: 'opts', role: 'radiogroup' });
-    opts.setAttribute('aria-label', 'What to export');
-    for (const [id, name, desc, o] of kinds) {
-      const b = el('button', { type: 'button', className: 'opt' }, [el('span', { textContent: name }), el('small', { textContent: desc })]);
-      b.setAttribute('aria-pressed', String(exportKind === id)); b.disabled = !o || busyNow || !!S.unsaved;
-      b.addEventListener('click', () => { exportKind = id; renderExport(); });
-      opts.append(b);
-    }
-    const kids = [opts];
-    if (busyNow) {
-      const bar = el('div', { className: 'bar' }, [el('i')]);
-      bar.firstChild.style.width = `${Math.round(100 * f)}%`;
-      kids.push(bar, el('p', { className: 'hint', textContent: msg }));
-      const stop = el('button', { type: 'button', className: 'go stop', textContent: 'Stop' });
-      stop.addEventListener('click', () => app.exportClip());
-      kids.push(stop);
-    } else if (S.unsaved) {
-      const save = el('button', { type: 'button', className: 'go', textContent: 'Save video' });
-      save.addEventListener('click', () => app.exportClip());
-      kids.push(el('p', { className: 'hint', textContent: 'Not saved yet.' }), save);
-    } else {
-      const go = el('button', { type: 'button', className: 'go', textContent: 'Export' });
-      go.addEventListener('click', () => app.exportClip(kinds.find(([id]) => id === exportKind)[3]));
-      kids.push(go);
-    }
-    box.replaceChildren(...kids);
   }
   function sceneMenu() {
     const btn = $('scene-btn');
@@ -1186,12 +1147,11 @@ export function createEditor(app) {
     const x = $('b-share'), lbl = $('share-label');
     if (x && lbl) {
       const small = phone.matches;                    // (a phone's header is narrow)
-      // (a phone has no panel: the button shows the export's progress and stops or saves it)
-      lbl.textContent = !small ? 'Share' : S.exporting ? `${Math.round(100 * (S.exportProgress || 0))}% · Stop` : S.unsaved ? 'Save' : 'Share';
-      x.setAttribute('aria-pressed', String(small && !!S.exporting));
-      x.setAttribute('aria-haspopup', small && (S.exporting || S.unsaved) ? 'false' : 'menu');
+      lbl.textContent = S.exporting ? `${small ? '' : 'Exporting '}${Math.round(100 * (S.exportProgress || 0))}% · Stop`
+        : S.unsaved ? (small ? 'Save' : 'Save video') : 'Share';
+      x.setAttribute('aria-pressed', String(!!S.exporting));
+      x.setAttribute('aria-haspopup', S.exporting || S.unsaved ? 'false' : 'menu');
     }
-    if (exportOpen && $('export-view') && !$('export-view').hidden) renderExport();
     renderStatus();
   }
 
@@ -1221,7 +1181,6 @@ export function createEditor(app) {
       b.addEventListener('click', (e) => { e.stopPropagation(); seek(c.t - 1.2); if (S.video.paused) S.video.play().catch(() => {}); });
       lane.append(b);
     }
-    if (exportOpen) renderExport();                    // (the crossing clip may be ready now)
   }
   function seek(t) { const v = S.video; if (v && isFinite(v.duration) && !S.exporting) v.currentTime = Math.min(v.duration, Math.max(0, t)); }
   function togglePlay() {
@@ -1298,19 +1257,16 @@ export function createEditor(app) {
     for (const b of document.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
     // the panel follows the tool: Select, the masks and the objects; Paint, its shapes and the worlds; Eraser,
     // only its own settings
-    const ex = exportOpen && !phone.matches;          // (Export video's own panel, over the tool's)
     for (const [id, on] of [['masks-view', tool === 'select'], ['objects-view', tool === 'select'], ['worlds-view', tool === 'brush']]) {
-      if ($(id)) $(id).hidden = ex || !on;
+      if ($(id)) $(id).hidden = !on;
     }
-    if ($('export-view')) $('export-view').hidden = !ex;
-    renderTool(); if (ex) { $('tool-view').hidden = true; renderExport(); } else if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip();
+    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip();
   }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-share', 'click', shareMenu);
-    on('export-close', 'click', () => openExport(false));
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     // a button clicked with the mouse lets go of the focus, so Space plays and pauses again (the keyboard keeps it)
     addEventListener('pointerup', (e) => {
@@ -1367,7 +1323,6 @@ export function createEditor(app) {
     if (mod) return;
     if (k === 'escape' && S.layers) { how(false); return; }
     if (k === 'escape' && S.split != null) { compare(); return; }
-    if (k === 'escape' && exportOpen && !closeMenus()) { openExport(false); return; }
     if (k === 'escape') { if (!closeMenus() && !present(false)) { toolSet('select'); if (S.region) deselect(); } return; }
     // How it works, one layer at a time (-1 the grid); a clicker sends PageDown and PageUp
     const step = { arrowright: 1, pagedown: 1, arrowleft: -1, pageup: -1 }[k], n = S.layers && app.layerCount() + 1;
@@ -1390,7 +1345,7 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    objectsReady, objectsChanged, openExport, depthChanged, selectObject, setObj,
+    objectsReady, objectsChanged, depthChanged, selectObject, setObj,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, sweep: sweepLine, present, phone: () => phone.matches, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
