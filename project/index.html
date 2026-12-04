@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Worlds · CS 180 Final Project</title>
+<meta name="description" content="Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next. A UC Berkeley CS 180 final project (Fall 2026).">
+<meta property="og:title" content="Worlds">
+<meta property="og:description" content="Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://cs-180-final-project.vercel.app/project/media/demo-poster.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1d21'/%3E%3Cpath d='M0 32 L16 0 L32 0 L32 32Z' fill='%237b5cd6'/%3E%3Ccircle cx='12' cy='13' r='3.2' fill='%23fbfaf7'/%3E%3Crect x='9.4' y='17' width='5.2' height='9' rx='2.4' fill='%23fbfaf7'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #fbfaf7; --bg-2: #f3f1eb; --bg-3: #e8e5dc; --ink: #1c1d21; --ink-2: #484a52; --ink-3: #6b6d76;
+    --rule: #dad6ca; --accent: #2f56c9; --accent-ink: #ffffff; --accent-soft: rgba(47, 86, 201, .09);
+    --world: #7b5cd6; --world-2: #e0822f; --world-soft: rgba(123, 92, 214, .16); --real: #3c4350;
+    --shadow: 0 1px 2px rgba(20, 20, 30, .06), 0 8px 28px rgba(20, 20, 30, .08);
+    --serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --measure: 40rem; --wide: 1080px; --gutter: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121317; --bg-2: #1a1c22; --bg-3: #252830; --ink: #ecebe6; --ink-2: #bdbcb5; --ink-3: #8f8e88;
+      --rule: #2e313a; --accent: #8db0ff; --accent-ink: #0b1430; --accent-soft: rgba(141, 176, 255, .12);
+      --world: #a98cff; --world-2: #ffa25c; --world-soft: rgba(169, 140, 255, .18); --real: #c9cdd6;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121317; --bg-2: #1a1c22; --bg-3: #252830; --ink: #ecebe6; --ink-2: #bdbcb5; --ink-3: #8f8e88;
+    --rule: #2e313a; --accent: #8db0ff; --accent-ink: #0b1430; --accent-soft: rgba(141, 176, 255, .12);
+    --world: #a98cff; --world-2: #ffa25c; --world-soft: rgba(169, 140, 255, .18); --real: #c9cdd6;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 28px rgba(0, 0, 0, .35);
+  }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 19px/1.62 var(--serif); }
+  img, video, svg { display: block; max-width: 100%; height: auto; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .skip { position: absolute; left: -9999px; top: 0; }
+  .skip:focus { left: 12px; top: 12px; z-index: 50; background: var(--bg); padding: 6px 10px; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--rule);
+    font-family: var(--sans); }
+  .bar-in { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); height: 52px; display: flex; align-items: center; gap: 14px; }
+  .mark { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-weight: 750; letter-spacing: -.01em; font-size: 17px; }
+  .mark svg { width: 22px; height: 22px; flex: none; }
+  .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: none; color: var(--ink-2); text-decoration: none; font-size: 14px; padding: 6px 9px; border-radius: 6px; white-space: nowrap; }
+  .nav a:hover { background: var(--bg-2); color: var(--ink); }
+  .nav a[aria-current="true"] { color: var(--ink); background: var(--bg-3); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font: 600 15px/1 var(--sans); text-decoration: none; border-radius: 999px;
+    padding: 11px 18px; border: 1px solid transparent; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ghost { border-color: var(--rule); color: var(--ink); background: transparent; }
+  .btn-ghost:hover { background: var(--bg-2); }
+  .bar .btn { padding: 8px 14px; font-size: 14px; }
+  .theme { flex: none; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--rule); background: transparent; color: var(--ink-2);
+    display: grid; place-items: center; cursor: pointer; }
+  .theme:hover { background: var(--bg-2); color: var(--ink); }
+
+  /* layout */
+  main { padding: 0 var(--gutter); }
+  section { max-width: var(--wide); margin: 0 auto; padding: 56px 0 8px; }
+  section + section { border-top: 1px solid var(--rule); margin-top: 40px; }
+  .prose { max-width: var(--measure); margin-left: auto; margin-right: auto; }
+  .prose > * + * { margin-top: 1em; }
+  p { margin: 0; }
+  h1, h2, h3, h4 { font-family: var(--sans); color: var(--ink); line-height: 1.18; letter-spacing: -.015em; margin: 0; }
+  h2 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.35rem); font-weight: 750; }
+  h3 { font-size: 1.28rem; font-weight: 700; margin-top: 2.2em !important; }
+  h4 { font-size: 1.02rem; font-weight: 700; margin-top: 1.6em !important; }
+  .kicker { font: 600 13px/1.2 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--world); margin-bottom: .7em !important; }
+  .lede { font-size: 1.16em; color: var(--ink-2); }
+  ul, ol { margin: 0; padding-left: 1.25em; }
+  li + li { margin-top: .45em; }
+  strong { font-weight: 700; }
+  em { font-style: italic; }
+  small, .small { font-size: .84em; }
+  code { font-family: var(--mono); font-size: .82em; background: var(--bg-2); padding: .1em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+  .note { font-family: var(--sans); font-size: 15.5px; line-height: 1.55; color: var(--ink-2); background: var(--bg-2);
+    border-left: 3px solid var(--world); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .note strong { color: var(--ink); }
+
+  /* figures */
+  figure { margin: 2em auto; }
+  figure.prose-w { max-width: var(--measure); }
+  figure img, figure video { border-radius: 8px; background: var(--bg-3); }
+  figcaption { font: 14.5px/1.5 var(--sans); color: var(--ink-3); margin-top: 10px; max-width: var(--measure); }
+  figure.wide figcaption, figure.prose-w figcaption { margin-left: auto; margin-right: auto; }
+  figcaption strong { color: var(--ink-2); font-weight: 650; }
+  .tag { display: inline-block; font: 600 11.5px/1 var(--sans); letter-spacing: .04em; text-transform: uppercase; padding: 4px 7px;
+    border-radius: 4px; background: var(--bg-3); color: var(--ink-2); vertical-align: 1px; }
+  .tag.ai { background: var(--world-soft); color: var(--world); }
+
+  /* hero */
+  .hero { max-width: 1160px; padding-top: 56px; text-align: center; }
+  .hero .kicker { color: var(--ink-3); }
+  .hero h1 { font-size: clamp(3.4rem, 2rem + 8vw, 6.6rem); font-weight: 820; letter-spacing: -.045em; line-height: .95; }
+  .hero h1 span { background: linear-gradient(100deg, var(--ink) 0 46%, var(--world) 54%, var(--world-2) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .one-liner { font-size: clamp(1.25rem, 1rem + 1.1vw, 1.7rem); line-height: 1.35; max-width: 34ch; margin: 22px auto 0; color: var(--ink); }
+  .hero .sub { font-size: 1.02em; color: var(--ink-2); max-width: 58ch; margin: 16px auto 0; }
+  .cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .film { margin: 36px auto 0; max-width: 1160px; }
+  .film video { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; box-shadow: var(--shadow); background: #000; }
+  .film figcaption { text-align: center; margin: 12px auto 0; }
+  .byline { font: 15px/1.5 var(--sans); color: var(--ink-3); margin-top: 18px; }
+
+  /* steps: a pipeline in two lanes */
+  .lanes { display: grid; gap: 14px; margin: 1.8em auto; max-width: var(--wide); font-family: var(--sans); }
+  .lane { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px 16px; background: var(--bg-2); }
+  .lane h4 { margin: 0 0 10px !important; font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; list-style: none; padding: 0; margin: 0; }
+  .flow li { margin: 0; display: flex; align-items: center; gap: 8px; }
+  .flow li + li::before { content: "→"; color: var(--ink-3); font-size: 18px; }
+  .chip { background: var(--bg); border: 1px solid var(--rule); border-radius: 9px; padding: 8px 11px; font-size: 14.5px; line-height: 1.3; }
+  .chip b { display: block; font-size: 15px; color: var(--ink); }
+  .chip span { color: var(--ink-3); font-size: 13px; }
+  .chip.w { border-color: color-mix(in srgb, var(--world) 45%, var(--rule)); }
+
+  .step { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px; max-width: var(--measure); margin: 2.6em auto 0; }
+  .step .n { font: 750 15px/1 var(--sans); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--world-soft); color: var(--world); margin-top: 2px; }
+  .step h3 { margin: 0 !important; padding-top: 4px; }
+  .step .body > * + * { margin-top: .9em; }
+  .step .body { grid-column: 2; }
+
+  .grid { display: grid; gap: 10px; }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .depth-pair { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); }
+  .tile { margin: 0; }
+  .tile img { border-radius: 6px; width: 100%; }
+  .tile figcaption { margin-top: 6px; font-size: 13.5px; }
+  .eq-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+  .eq-row .tile.out img { outline: 3px solid var(--world); outline-offset: 2px; }
+  .eq-row .op { font: 700 26px/1 var(--sans); color: var(--ink-3); text-align: center; }
+  .worlds-fig { display: grid; gap: 14px; }
+  .inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-bottom: 14px; border-bottom: 1px dashed var(--rule); }
+  .split { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; max-width: var(--wide); margin: 2em auto; }
+  .split figure { margin: 0; }
+
+  /* the composite */
+  .eq { font: 500 clamp(1.05rem, .8rem + 1.2vw, 1.55rem)/1.4 var(--serif); text-align: center; padding: 22px 12px; margin: 1.4em auto;
+    background: var(--bg-2); border-radius: 12px; border: 1px solid var(--rule); max-width: var(--measure); overflow-x: auto; }
+  .eq var { font-style: italic; font-weight: 600; }
+  .v-w { color: var(--world); } .v-f { color: var(--real); } .v-r { color: var(--world-2); } .v-a { color: var(--accent); }
+  dl.defs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; font-family: var(--sans); font-size: 15.5px; line-height: 1.45; max-width: var(--measure); margin: 0 auto; }
+  dl.defs dt { font: italic 600 17px/1.4 var(--serif); }
+  dl.defs dd { margin: 0; color: var(--ink-2); }
+
+  /* svg diagrams */
+  .diagram { max-width: 860px; margin: 2em auto; }
+  .diagram svg { width: 100%; }
+  .feet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 40px; max-width: 760px; }
+  .d-frame { fill: var(--bg-2); stroke: var(--ink-3); stroke-width: 1.5; }
+  .d-ground { fill: var(--bg-3); }
+  .d-world { fill: var(--world-soft); }
+  .d-tex { stroke: var(--world); stroke-width: 2.2; fill: none; stroke-linecap: round; opacity: .75; }
+  .d-real { fill: var(--real); }
+  .d-redrawn { fill: var(--world); }
+  .d-worldp { fill: var(--world); stroke: var(--ink); stroke-width: 2; }
+  .d-edge { stroke: var(--world); stroke-width: 2.5; stroke-dasharray: 7 6; fill: none; }
+  .d-feet { fill: var(--world-2); stroke: var(--bg); stroke-width: 2; }
+  .d-star { fill: var(--world-2); }
+  .d-h { font: 700 21px var(--sans); fill: var(--ink); }
+  .d-k { font: 500 18px var(--sans); fill: var(--ink-3); }
+  .d-l { font: 600 17px var(--sans); fill: var(--ink-2); }
+  .d-arrow { stroke: var(--ink-3); stroke-width: 2; fill: none; }
+  .d-hide-sm { }
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; font-family: var(--sans); font-size: 15.5px; line-height: 1.5;
+    max-width: 860px; margin: -0.6em auto 0; color: var(--ink-2); }
+  .two-col b { color: var(--ink); }
+
+  /* cards and tables */
+  .cards { display: grid; gap: 14px; margin: 1.6em auto; }
+  .c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card { border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px 18px; background: var(--bg-2); font-family: var(--sans); font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
+  .card h3 { font-size: 1.05rem; margin: 0 0 8px !important; color: var(--ink); }
+  .card ul { padding-left: 1.1em; }
+  .card li + li { margin-top: .55em; }
+  .card b { color: var(--ink); }
+  .card.ours { border-color: color-mix(in srgb, var(--world) 50%, var(--rule)); background: color-mix(in srgb, var(--world-soft) 55%, var(--bg-2)); }
+
+  .clips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 1.6em auto; font-family: var(--sans); }
+  .clip { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; border: 1px solid var(--rule); border-radius: 12px; padding: 12px; background: var(--bg-2); }
+  .clip img { border-radius: 6px; width: 132px; }
+  .clip h3 { font-size: 1rem; margin: 0 !important; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .clip p { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-top: 4px; }
+  .clip .meta { color: var(--ink-3); font-size: 13px; }
+
+  .tbl-wrap { max-width: 860px; margin: 0 auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 15px; line-height: 1.45; margin: 1.4em 0; }
+  .tbl th, .tbl td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+  .tbl th { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-weight: 650; }
+  .tbl td:first-child { font-weight: 650; color: var(--ink); }
+  .tbl td { color: var(--ink-2); }
+  .tbl .num { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
+  .todo { color: var(--world-2); font-weight: 650; }
+
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 1.8em auto; }
+  .gallery figure { margin: 0; }
+  .gallery img { width: 100%; }
+
+  /* timeline */
+  .timeline { list-style: none; padding: 0; margin: 1.6em auto; max-width: var(--measure); position: relative; }
+  .timeline::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--rule); }
+  .timeline li { position: relative; padding-left: 34px; margin: 0 0 1.3em; }
+  .timeline li::before { content: ""; position: absolute; left: 1px; top: .5em; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--ink-3); }
+  .timeline li.pivot::before { border-color: var(--world); background: var(--world); }
+  .timeline .when { display: block; font: 650 13px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); }
+  .timeline .what { display: block; font: 700 17.5px/1.35 var(--sans); color: var(--ink); margin: 2px 0 4px; }
+  .timeline .pivot .when { color: var(--world); }
+  .timeline p { font-size: .95em; color: var(--ink-2); }
+
+  .insights { counter-reset: ins; list-style: none; padding: 0; max-width: var(--measure); margin: 1.4em auto; }
+  .insights li { counter-increment: ins; position: relative; padding-left: 44px; margin-bottom: 1.1em; }
+  .insights li::before { content: counter(ins); position: absolute; left: 0; top: .1em; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font: 700 14px/1 var(--sans); background: var(--world-soft); color: var(--world); }
+
+  .film-notes { font-family: var(--sans); font-size: 15.5px; line-height: 1.55; color: var(--ink-2); }
+  .film-notes h3 { font-size: 1.05rem; margin-top: 1.8em !important; }
+  .film-notes li + li { margin-top: .5em; }
+
+  .team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 1.4em auto; max-width: var(--measure); font-family: var(--sans); }
+  .person { border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; background: var(--bg-2); }
+  .person b { display: block; font-size: 17px; color: var(--ink); }
+  .person span { font-size: 13.5px; color: var(--ink-3); line-height: 1.4; display: block; margin-top: 4px; }
+  .credits { font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+  .credits dt { font-weight: 700; color: var(--ink); margin-top: 1em; }
+  .credits dd { margin: 2px 0 0; }
+
+  footer { max-width: var(--wide); margin: 56px auto 0; padding: 26px var(--gutter) 48px; border-top: 1px solid var(--rule);
+    font: 14.5px/1.5 var(--sans); color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+  footer a { color: var(--ink-2); }
+
+  @media (max-width: 900px) {
+    .c3 { grid-template-columns: minmax(0, 1fr); }
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .clips { grid-template-columns: minmax(0, 1fr); }
+    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    body { font-size: 17.5px; }
+    section { padding-top: 40px; }
+    .bar .btn span.long { display: none; }
+    .eq-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .eq-row .op { display: none; }
+    .eq-row .tile:last-child { grid-column: 1 / -1; }
+    .g3.worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gallery { grid-template-columns: minmax(0, 1fr); }
+    .two-col { grid-template-columns: minmax(0, 1fr); }
+    .d1 .d-h { font-size: 34px; }
+    .d1 .d-k, .d1 .d-hide-sm { display: none; }
+    .feet { grid-template-columns: minmax(0, 1fr); }
+    .flow { flex-direction: column; align-items: flex-start; }
+    .flow li { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .flow li + li::before { content: "↓"; margin-left: 14px; }
+    .step { grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; }
+    .step .n { width: 28px; height: 28px; font-size: 13px; }
+    .tbl.stack thead { display: none; }
+    .tbl.stack tr { display: block; border-bottom: 1px solid var(--rule); padding: 10px 0; }
+    .tbl.stack td { display: block; border: 0; padding: 2px 0; }
+    .tbl.stack td[data-l]::before { content: attr(data-l) ": "; font-weight: 650; color: var(--ink-3); }
+    .clip { grid-template-columns: 104px minmax(0, 1fr); }
+    .clip img { width: 104px; }
+  }
+  @media (max-width: 560px) {
+    .nav { display: none; }
+    .bar-in { justify-content: space-between; }
+  }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="bar">
+  <div class="bar-in">
+    <a class="mark" href="#top" aria-label="Worlds, back to the top">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="currentColor" opacity=".9"/><path d="M0 32 L16 0 L32 0 L32 32Z" fill="#7b5cd6"/><circle cx="12" cy="13" r="3.2" fill="#fbfaf7"/><rect x="9.4" y="17" width="5.2" height="9" rx="2.4" fill="#fbfaf7"/></svg>
+      Worlds
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#method">How it works</a>
+      <a href="#data">Data</a>
+      <a href="#results">Results</a>
+      <a href="#related">Related work</a>
+      <a href="#process">Process</a>
+      <a href="#limits">Limits</a>
+      <a href="#film-notes">About the film</a>
+      <a href="#credits">Credits</a>
+    </nav>
+    <a class="btn btn-primary" href="https://cs-180-final-project.vercel.app">Try it <span class="long">in your browser</span></a>
+    <button class="theme" type="button" id="theme" aria-label="Switch between light and dark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ============================================================ HERO -->
+<section class="hero" id="top">
+  <p class="kicker">UC Berkeley · CS 180 · Fall 2026 · Final project</p>
+  <h1><span>Worlds</span></h1>
+  <p class="one-liner">Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next.</p>
+  <p class="sub">Each world is one picture, drawn once from the empty scene. The people are the camera's own pixels, and the ground under their feet decides which world they are in. It plays live in a web browser.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://cs-180-final-project.vercel.app">Try it in your browser →</a>
+    <a class="btn btn-ghost" href="#method">How it works</a>
+    <a class="btn btn-ghost" href="https://github.com/garysun1/CS-180-Final-Project">Code</a>
+  </div>
+  <p class="byline">Jonah, Gary, Kevin and Lucas</p>
+
+  <figure class="film">
+    <!-- TODO(final film): replace media/demo.mp4 and media/demo-poster.jpg with the new film, then update this
+         caption (its length) and the "About the demo film" section (#film-notes), which describes the current cut. -->
+    <video controls playsinline preload="metadata" poster="media/demo-poster.jpg" width="1280" height="720">
+      <source src="media/demo.mp4" type="video/mp4">
+      <a href="media/demo.mp4">Download the demo film (MP4)</a>
+    </video>
+    <figcaption>The demo film (38 s, with sound). Every shot of the app in it is a real render of the app; what the edit added, and what was cleaned up by hand, is listed in <a href="#film-notes">About the demo film</a>.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ PROBLEM -->
+<section id="problem">
+  <div class="prose">
+    <p class="kicker">The problem</p>
+    <h2>Video restylers redraw every frame</h2>
+    <p class="lede">Turning one photo into a painting is routine now. Video is harder, because a video is thousands of photos that have to agree with each other.</p>
+    <p>Most AI tools restyle a clip by generating a new picture for each frame. Three things follow from that:</p>
+    <ul>
+      <li><strong>Flicker.</strong> When frames are drawn one at a time (or live, frame by frame), neighbouring frames disagree, so textures crawl and buildings wobble. Recent offline video models are far more consistent, so we make this point only against per-frame and live tools.</li>
+      <li><strong>Cost.</strong> Every frame is a generation on a GPU, so clips are a few seconds long and longer videos are made in pieces.</li>
+      <li><strong>People get redrawn.</strong> Faces, clothes and motion are regenerated along with everything else, so the people in the video are no longer quite the people who were filmed.</li>
+    </ul>
+    <p><strong>Why a tripod changes the problem.</strong> If the camera never moves, the background is the same in every frame, and only the people change. A video problem becomes an image problem: draw the background once and keep the people as they were filmed. That much is a known idea (video-call backgrounds work this way). Our question was what it makes possible: what if one scene held several worlds at once, and people walked from one into the next?</p>
+  </div>
+
+  <figure class="diagram d1">
+    <svg viewBox="0 0 720 372" role="img" aria-labelledby="d1t d1d">
+      <title id="d1t">Restyling every frame versus drawing the world once</title>
+      <desc id="d1d">Top row: five frames, each with its own AI star, each with a slightly different texture and a redrawn person. Bottom row: one world tile with a single AI star, then four frames that share the same world texture and show the same real person walking.</desc>
+      <defs>
+        <clipPath id="fc"><rect width="128" height="96" rx="8"/></clipPath>
+        <path id="star" d="M0-12 C1.5-3 3-1.5 12 0 C3 1.5 1.5 3 0 12 C-1.5 3-3 1.5-12 0 C-3-1.5-1.5-3 0-12Z"/>
+        <g id="person"><circle cx="0" cy="-34" r="7"/><rect x="-7" y="-25" width="14" height="25" rx="6"/></g>
+      </defs>
+      <text class="d-h" x="0" y="24">Restyle every frame</text>
+      <text class="d-k" x="720" y="24" text-anchor="end">5 frames · 5 AI pictures</text>
+      <g transform="translate(0 44)">
+        <g><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#person" class="d-redrawn" x="64" y="86"/><use href="#star" class="d-star" x="116" y="12"/></g>
+        <g transform="translate(148 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 50 L60 -10 M0 90 L100 0 M40 110 L140 20 M90 110 L140 70"/></g><use href="#person" class="d-redrawn" x="70" y="86" transform="rotate(-3 70 70)"/><use href="#star" class="d-star" x="116" y="12"/></g>
+        <g transform="translate(296 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 20 L30 -10 M-10 70 L90 -10 M20 110 L130 0 M80 110 L140 50"/></g><use href="#person" class="d-redrawn" x="76" y="86"/><use href="#star" class="d-star" x="116" y="12"/></g>
+        <g transform="translate(444 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 40 L50 -10 M0 100 L110 -10 M50 110 L140 30"/></g><use href="#person" class="d-redrawn" x="82" y="86" transform="rotate(4 82 70)"/><use href="#star" class="d-star" x="116" y="12"/></g>
+        <g transform="translate(592 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 60 L70 -10 M10 110 L130 0 M60 110 L140 40"/></g><use href="#person" class="d-redrawn" x="88" y="86"/><use href="#star" class="d-star" x="116" y="12"/></g>
+      </g>
+      <text class="d-h" x="0" y="214">Worlds: draw once</text>
+      <text class="d-k" x="720" y="214" text-anchor="end">5 frames · 1 AI picture</text>
+      <g transform="translate(0 234)">
+        <g><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#star" class="d-star" x="116" y="12"/><text class="d-l" x="64" y="122" text-anchor="middle">the world</text></g>
+        <path class="d-arrow" d="M131 48 H143 M138 43 L144 48 L138 53"/>
+        <g transform="translate(148 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#person" class="d-real" x="34" y="86"/></g>
+        <g transform="translate(296 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#person" class="d-real" x="56" y="86"/></g>
+        <g transform="translate(444 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#person" class="d-real" x="78" y="86"/></g>
+        <g transform="translate(592 0)"><rect class="d-frame" width="128" height="96" rx="8"/><g clip-path="url(#fc)"><path class="d-tex" d="M-10 30 L40 -10 M10 60 L80 0 M30 96 L120 10 M70 110 L140 40"/></g><use href="#person" class="d-real" x="100" y="86"/></g>
+        <text class="d-l d-hide-sm" x="446" y="122" text-anchor="middle">every frame: the world under the camera's own people</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="two-col">
+    <p><b>Restyle every frame:</b> a new AI picture per frame, people included. Pictures made one at a time can disagree from frame to frame.</p>
+    <p><b>Worlds:</b> one AI picture per world, made from the empty scene before the clip plays. Every frame is then a blend of that picture with the people as filmed, so the world itself cannot flicker.</p>
+  </div>
+</section>
+
+<!-- ============================================================ METHOD -->
+<section id="method">
+  <div class="prose">
+    <p class="kicker">How it works</p>
+    <h2>Four simple ideas, then one blend per pixel</h2>
+    <p class="lede">Find the empty scene. Draw each world once. Keep the people as filmed. Let the ground under each person's feet choose their world.</p>
+    <p>The slow part (drawing the worlds) happens once, before the clip plays. The fast part (deciding every pixel of every frame) runs live in the browser on the computer's graphics chip, with WebGL.</p>
+  </div>
+
+  <div class="lanes" aria-label="The pipeline">
+    <div class="lane">
+      <h4>Once per clip, before it plays (offline, minutes)</h4>
+      <ol class="flow">
+        <li><span class="chip"><b>Tripod clip</b><span>a fixed camera</span></span></li>
+        <li><span class="chip"><b>Empty scene</b><span>per-pixel median</span></span></li>
+        <li><span class="chip"><b>Depth, edges, labels</b><span>of the empty scene</span></span></li>
+        <li><span class="chip w"><b>Worlds</b><span>AI, one picture each</span></span></li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h4>Every frame, as it plays (live, in your browser)</h4>
+      <ol class="flow">
+        <li><span class="chip"><b>Frame</b><span>the camera's pixels</span></span></li>
+        <li><span class="chip"><b>People</b><span>what differs from the empty scene</span></span></li>
+        <li><span class="chip w"><b>Feet read the mask</b><span>which world is each person in?</span></span></li>
+        <li><span class="chip"><b>One blend per pixel</b><span>WebGL shader</span></span></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- step 1 -->
+  <div class="step">
+    <span class="n">1</span><h3>The empty scene</h3>
+    <div class="body">
+      <p>The camera is on a tripod, so each pixel looks at the same patch of the world for the whole clip. People only pass through. So for each pixel we take its <strong>median</strong> (its middle value) over about 150 frames spread across the clip. Anyone who keeps moving drops out, and what is left is the scene with nobody in it. This is a classic background model, decades older than AI video.</p>
+    </div>
+  </div>
+  <figure class="wide">
+    <div class="eq-row">
+      <figure class="tile"><img src="media/median-1.jpg" width="480" height="360" alt="The plaza clip at 6 seconds: a few people on the path." loading="lazy" decoding="async"></figure>
+      <figure class="tile"><img src="media/median-2.jpg" width="480" height="360" alt="The plaza clip at 17 seconds: more people on the path and the grass." loading="lazy" decoding="async"></figure>
+      <figure class="tile"><img src="media/median-3.jpg" width="480" height="360" alt="The plaza clip at 31 seconds: other people, in other places." loading="lazy" decoding="async"></figure>
+      <span class="op" aria-hidden="true">→</span>
+      <figure class="tile out"><img src="media/plaza-empty.jpg" width="640" height="480" alt="The empty plaza: the same view with nobody in it." loading="lazy" decoding="async"></figure>
+    </div>
+    <figcaption><strong>Three moments of the Plaza clip, and the empty scene.</strong> The last image is the per-pixel median of 150 frames spread over the 40-second clip: the people are gone, and the tripod, the litter on the grass and the parked vans, which never move, stay.</figcaption>
+  </figure>
+
+  <!-- step 2 -->
+  <div class="step">
+    <span class="n">2</span><h3>Worlds, drawn once</h3>
+    <div class="body">
+      <p><strong>Stable Diffusion 1.5</strong> redraws the empty scene once per world. Two <strong>ControlNets</strong> hold the new picture to the scene's geometry: a depth map (from Depth Anything V2) and the scene's edges. <strong>LCM</strong> cuts the sampling to 8–10 steps, so one world took 78–158 seconds on an ordinary CPU, with no GPU.</p>
+      <p>Each world starts from a filtered copy of the scene that already has the look (flat woodblock inks, toy bricks, coloured dots, chalk lines), because from the raw photo the ControlNets pull the result back towards a photo. We picked worlds that change the <em>texture</em> of every surface, not only its colour, so that even one selected object shows which world it is in.</p>
+    </div>
+  </div>
+  <figure class="wide">
+    <div class="worlds-fig">
+      <div class="inputs">
+        <figure class="tile"><img src="media/plaza-empty.jpg" width="640" height="480" alt="The empty plaza." loading="lazy" decoding="async"><figcaption>empty scene</figcaption></figure>
+        <figure class="tile"><img src="media/control-depth.jpg" width="320" height="240" alt="A greyscale depth map of the plaza: near is bright, far is dark." loading="lazy" decoding="async"><figcaption>depth (ControlNet input)</figcaption></figure>
+        <figure class="tile"><img src="media/control-edges.jpg" width="320" height="240" alt="White edge lines of the plaza on black." loading="lazy" decoding="async"><figcaption>edges (ControlNet input)</figcaption></figure>
+      </div>
+      <div class="grid g3 worlds">
+        <figure class="tile"><img src="media/world-vangogh.jpg" width="384" height="288" alt="The plaza as a Van Gogh painting: swirling blue path and bright green grass." loading="lazy" decoding="async"><figcaption>Van Gogh</figcaption></figure>
+        <figure class="tile"><img src="media/world-cyberpunk.jpg" width="384" height="288" alt="The plaza in Cyberpunk: purple buildings and neon." loading="lazy" decoding="async"><figcaption>Cyberpunk</figcaption></figure>
+        <figure class="tile"><img src="media/world-ukiyoe.jpg" width="384" height="288" alt="The plaza as an ukiyo-e woodblock print with flat inks." loading="lazy" decoding="async"><figcaption>Ukiyo-e</figcaption></figure>
+        <figure class="tile"><img src="media/world-lego.jpg" width="384" height="288" alt="The plaza built of toy bricks." loading="lazy" decoding="async"><figcaption>Toy bricks</figcaption></figure>
+        <figure class="tile"><img src="media/world-pointillism.jpg" width="384" height="288" alt="The plaza in pointillist dots." loading="lazy" decoding="async"><figcaption>Pointillism</figcaption></figure>
+        <figure class="tile"><img src="media/world-chalkboard.jpg" width="384" height="288" alt="The plaza drawn in chalk on a blackboard." loading="lazy" decoding="async"><figcaption>Chalkboard</figcaption></figure>
+      </div>
+    </div>
+    <figcaption><strong>One empty scene, six AI worlds.</strong> Each is a single image made by Stable Diffusion 1.5 with two ControlNets (depth and edges) and LCM, from the plaza's empty scene, before the clip plays. The roads, the lamp post and the buildings stay where they are, which is what lets the worlds sit exactly under the filmed people.</figcaption>
+  </figure>
+
+  <div class="split">
+    <div class="prose">
+      <p><strong>Filter worlds are not AI.</strong> Eight more worlds, Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint and ASCII, are shaders: small programs that run on the graphics chip and redraw the empty scene and the people alike, every frame. They need no generation at all, which is why they also work on a video you open yourself. In the editor they carry a FILTER badge.</p>
+    </div>
+    <figure>
+      <img src="media/world-grid.jpg" width="330" height="412" alt="The editor's Worlds panel: six AI worlds (Van Gogh, Cyberpunk, Ukiyo-e, Toy bricks, Pointillism, Chalkboard) and eight filter worlds marked FILTER (Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII)." loading="lazy" decoding="async" style="max-width:330px">
+      <figcaption>The editor's Worlds panel on the plaza: six AI worlds, then eight filter worlds (shaders).</figcaption>
+    </figure>
+  </div>
+
+  <!-- step 3 -->
+  <div class="step">
+    <span class="n">3</span><h3>People are the camera's own pixels</h3>
+    <div class="body">
+      <p>A pixel belongs to a person if its colour differs enough from the empty scene. Brightness counts for less than colour, so shadows stay out of the mask. On a 320-pixel-wide grid, small specks are removed and bodies are filled in (a morphological open, then a close), and the moving pixels are grouped into blobs: one blob per person, or per car.</p>
+      <p>Nothing redraws the people. Their pixels come from the video. Inside a world they are <strong>tinted</strong> towards the world's colours, from its darks to its lights, with a thin ink outline so they stay visible on a busy painting; in a filter world, the filter applies to them too. Their shadows carry over: near a person, the frame is darker than the empty scene by some ratio, and the world is darkened by the same ratio.</p>
+    </div>
+  </div>
+  <figure class="wide">
+    <img src="media/how-it-works.jpg" width="944" height="472" alt="The editor's How it works view, five live tiles: the filmed frame with the people mask in red; the empty scene; the Van Gogh world; the people cut out on a checkerboard; the result, with the buildings in Van Gogh and the people as filmed." loading="lazy" decoding="async">
+    <figcaption><strong>The editor's own "How it works" view</strong> (press H in the app), on one frame of the plaza: the filmed frame with its people mask (red), the empty scene, one world, the people cut out, and the result (here only the buildings are in Van Gogh). All five tiles are drawn live by the same shader that draws the result.</figcaption>
+  </figure>
+
+  <!-- step 4 -->
+  <div class="step">
+    <span class="n">4</span><h3>The mask under their feet picks the world</h3>
+    <div class="body">
+      <p>You decide where each world shows. Each world has a <strong>mask</strong>: a grey image where 0 means the camera's pixel and 1 means the world. You can paint it with a brush, draw a shape (a line, a ring on the ground, a circle, everything farther than a point, the whole frame), or simply double-click a thing in the picture: the sky, the grass, the buildings.</p>
+      <p>Then the one rule that makes a crossing: <strong>each person takes the mask's value under their feet</strong> (the middle of the bottom of their blob), and their whole body takes that value. A world's edge never cuts anyone in half. They change world all at once, at the moment their feet cross, and the app marks the crossing with a short glitch on that person, rings spreading over the floor, and a dot on the timeline.</p>
+    </div>
+  </div>
+  <figure class="diagram feet">
+    <svg viewBox="0 0 340 330" role="img" aria-labelledby="tA dA">
+      <title id="tA">A mask alone cuts a person in half</title>
+      <desc id="dA">A person stands with their feet on the filmed side of a slanted world edge; their head and shoulders are inside the world region, so a pixel-by-pixel mask paints the upper half in the world and leaves the lower half filmed.</desc>
+      <defs>
+        <clipPath id="pcA"><rect width="340" height="250" rx="10"/></clipPath>
+        <clipPath id="wrA"><path d="M120 0 L340 0 L340 250 L200 250Z"/></clipPath>
+        <clipPath id="frA"><path d="M0 0 L120 0 L200 250 L0 250Z"/></clipPath>
+        <g id="pA"><circle cx="0" cy="-92" r="15"/><rect x="-17" y="-74" width="34" height="50" rx="13"/><rect x="-15" y="-30" width="12" height="30" rx="6"/><rect x="3" y="-30" width="12" height="30" rx="6"/></g>
+      </defs>
+      <text class="d-h" x="0" y="24">A mask alone</text>
+      <g transform="translate(0 40)">
+        <rect class="d-frame" width="340" height="250" rx="10"/>
+        <g clip-path="url(#pcA)">
+          <rect class="d-ground" x="0" y="150" width="340" height="100"/>
+          <path class="d-world" d="M120 0 L340 0 L340 250 L200 250Z"/>
+          <path class="d-tex" clip-path="url(#wrA)" d="M150 30 L340 -60 M140 110 L340 10 M160 180 L340 80 M180 250 L340 150 M240 260 L340 210"/>
+          <g clip-path="url(#frA)"><use href="#pA" class="d-real" x="166" y="212"/></g>
+          <g clip-path="url(#wrA)"><use href="#pA" class="d-redrawn" x="166" y="212"/></g>
+          <path class="d-edge" d="M120 0 L200 250"/>
+        </g>
+      </g>
+      <text class="d-k" x="170" y="318" text-anchor="middle">cut in half by the edge</text>
+    </svg>
+    <svg viewBox="0 0 340 330" role="img" aria-labelledby="tB dB">
+      <title id="tB">The feet rule keeps people whole</title>
+      <desc id="dB">The same person, whose feet are on the filmed side, stays fully filmed although their head is inside the world region; a second person, whose feet are in the world, is fully in the world's colours with an outline.</desc>
+      <defs>
+        <clipPath id="pcB"><rect width="340" height="250" rx="10"/></clipPath>
+        <clipPath id="wrB"><path d="M120 0 L340 0 L340 250 L200 250Z"/></clipPath>
+        <clipPath id="frB"><path d="M0 0 L120 0 L200 250 L0 250Z"/></clipPath>
+        <g id="pB"><circle cx="0" cy="-92" r="15"/><rect x="-17" y="-74" width="34" height="50" rx="13"/><rect x="-15" y="-30" width="12" height="30" rx="6"/><rect x="3" y="-30" width="12" height="30" rx="6"/></g>
+      </defs>
+      <text class="d-h" x="0" y="24">Worlds: by the feet</text>
+      <g transform="translate(0 40)">
+        <rect class="d-frame" width="340" height="250" rx="10"/>
+        <g clip-path="url(#pcB)">
+          <rect class="d-ground" x="0" y="150" width="340" height="100"/>
+          <path class="d-world" d="M120 0 L340 0 L340 250 L200 250Z"/>
+          <path class="d-tex" clip-path="url(#wrB)" d="M150 30 L340 -60 M140 110 L340 10 M160 180 L340 80 M180 250 L340 150 M240 260 L340 210"/>
+          <use href="#pB" class="d-real" x="166" y="212"/>
+          <use href="#pB" class="d-worldp" x="280" y="206"/>
+          <circle class="d-feet" cx="166" cy="212" r="7"/>
+          <circle class="d-feet" cx="280" cy="206" r="7"/>
+          <text class="d-l" x="122" y="238" text-anchor="middle">w = 0</text>
+          <text class="d-l" x="300" y="238" text-anchor="middle" style="fill:var(--ink)">w = 1</text>
+          <path class="d-edge" d="M120 0 L200 250"/>
+        </g>
+      </g>
+      <text class="d-k" x="170" y="318" text-anchor="middle">whole people; the feet decide</text>
+    </svg>
+  </figure>
+
+  <div class="split">
+    <div class="prose">
+      <p><strong>Double-click anything.</strong> Before you ever open the app, a segmentation model (<strong>Mask2Former</strong>, trained on the ADE20K dataset) labels every pixel of the empty scene once: grass, road, building, van, street lamp. A double-click turns everything with that label into a mask of its own, in the world that changes it most; another double-click gives it the next world. Because the label map is computed on the empty scene, people never get in the way.</p>
+    </div>
+    <figure>
+      <img src="media/plaza-labels.jpg" width="640" height="480" alt="The empty plaza coloured by label: grass green, road grey, building orange, van blue, street lamp yellow, with the names written on." loading="lazy" decoding="async">
+      <figcaption>The plaza's label map (Mask2Former on ADE20K), computed once on the empty scene. Each colour is one thing a double-click can turn into another world.</figcaption>
+    </figure>
+  </div>
+
+  <!-- step 5 -->
+  <div class="step">
+    <span class="n">5</span><h3>One blend per pixel</h3>
+    <div class="body">
+      <p>For every pixel of every frame, the shader computes:</p>
+    </div>
+  </div>
+  <div class="eq" role="math" aria-label="out equals one minus w, times F, plus w times the bracket: P plus one minus a, times R minus Q, times S">
+    out = (1 − <var class="v-w">w</var>) · <var class="v-f">F</var> + <var class="v-w">w</var> · [ <var>P</var> + (1 − <var class="v-a">a</var>) · (<var class="v-r">R</var> − <var>Q</var>) · <var>S</var> ]
+  </div>
+  <dl class="defs">
+    <dt class="v-f">F</dt><dd>the filmed frame, as the camera recorded it</dd>
+    <dt class="v-w">w</dt><dd>the mask: 0 for the camera, 1 for the world. On a person, it is the value under their feet.</dd>
+    <dt class="v-r">R</dt><dd>the world, one image drawn once</dd>
+    <dt class="v-a">a</dt><dd>the person mask (1 on a person, 0 elsewhere)</dd>
+    <dt>P, Q</dt><dd>the frame and the empty scene, tinted to the world's colours</dd>
+    <dt>S</dt><dd>the shadow ratio: how much darker the frame is than the empty scene, near people</dd>
+  </dl>
+  <div class="prose" style="margin-top:1.2em">
+    <p>Read it in three places. Where <var>w</var> = 0, the output is <em>exactly</em> the camera's pixel. Inside a world, away from people (<var>a</var> = 0), it is the world, darkened by any shadow that falls there (there <var>P</var> ≈ <var>Q</var>·<var>S</var>, so the bracket is <var>R</var>·<var>S</var>). On a person (<var>a</var> = 1), it is the person, tinted to the world. It is the matting equation, with the world slipped in under the people. Each world is a single texture, so a frame costs the same for a 10-second clip as for a 10-minute one.</p>
+  </div>
+
+  <!-- step 6 -->
+  <div class="step">
+    <span class="n">6</span><h3>Beyond a line: depth and objects</h3>
+    <div class="body">
+      <p><strong>Depth regions.</strong> Depth Anything V2 gives a farness map of the empty scene: offline for the built-in scenes, and inside the browser (ONNX Runtime Web) for a video you open yourself. The Depth shape makes a mask of everything at least as far away as the point you click, so only what is far away changes, and people change as they walk into the distance.</p>
+      <p><strong>Objects.</strong> Before you edit, the editor reads the clip once. It groups each frame's moving pixels into blobs and follows each blob from frame to frame by predicting where it goes (a constant-velocity Kalman filter) and matching predictions to blobs by box overlap (the Hungarian algorithm), as in SORT. A small detector (EfficientDet-Lite0, via MediaPipe) names each one: Person 2, Car 1. Each object then crosses into the worlds it enters (the default), stays real, or carries its own world everywhere.</p>
+    </div>
+  </div>
+  <div class="grid g2 depth-pair" style="max-width:var(--wide);margin:2em auto">
+    <figure class="tile"><img src="media/plaza-depth.jpg" width="384" height="288" alt="A blue farness map of the plaza: dark near the camera, pale far away; the lamp post stands out dark." loading="lazy" decoding="async" style="width:100%"><figcaption>The plaza's farness map (Depth Anything V2 Small): dark is near, pale is far.</figcaption></figure>
+    <figure class="tile"><img src="media/film-airport-depth.jpg" width="960" height="540" alt="An airport corridor: the far end has become a neon-lit world, the near floor and the nearest walkers are as filmed." loading="lazy" decoding="async"><figcaption>A Depth region in the demo film (Airport): only what is far away changes. Walkers take the far world as they walk into it.</figcaption></figure>
+  </div>
+
+  <div class="prose">
+    <h3>The editor around it</h3>
+    <p>All of this sits in an editor that opens on the filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you (in slow motion, the first time). <strong>Double-click</strong> anything for a world; <strong>Surprise me</strong> makes a whole scene; <strong>the Sweep</strong> (W) glides the line across the plaza so each person it passes steps into its world in turn; <strong>Compare</strong> (C) splits the picture into filmed and painted at a handle you drag; <strong>How it works</strong> (H) shows the layers above; <strong>Present</strong> (P) is for a projector. <strong>Share</strong> copies a link that rebuilds the same scene and worlds, or exports a video, frame by frame, with the browser's own encoder (WebCodecs, written to MP4 with Mediabunny). On a phone it becomes the picture and a strip of worlds to tap.</p>
+  </div>
+  <figure class="wide">
+    <img src="media/editor.jpg" width="1280" height="765" alt="The Worlds editor on the plaza: the buildings in Cyberpunk, Van Gogh beyond a line on the right. A man has just stepped across the line and wears Van Gogh's colours with an ink outline, rings spread from his feet; the woman on this side of the line is as filmed. The Worlds panel is on the right and a timeline below." loading="lazy" decoding="async">
+    <figcaption><strong>The editor at a crossing.</strong> Beyond the line is Van Gogh, and the buildings are in Cyberpunk. The man who has just crossed wears Van Gogh's colours as a whole, with an ink outline, and rings spread from his feet; the woman on this side is as filmed. A dot on the timeline marks the crossing.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ DATA -->
+<section id="data">
+  <div class="prose">
+    <p class="kicker">Data</p>
+    <h2>Seven fixed-camera clips</h2>
+    <p>Every scene is a clip from a camera that does not move. The hosted editor ships three public clips; the demo film adds four newer ones, run through a local build of the same editor. We did not film our own footage (we had planned to film Sather Gate and the Campanile; see <a href="#process">how the idea evolved</a>). One clip is AI-generated, and we say so wherever it appears.</p>
+    <p>From each clip the pipeline keeps its empty scene, a depth map (Depth Anything V2 Small), a label map (Mask2Former, ADE20K) and its worlds. The three hosted scenes have six AI worlds each: 18 images, 31 minutes of CPU time in all. Their assets, clips included, weigh about 15 MB.</p>
+  </div>
+
+  <div class="clips" style="max-width:var(--wide)">
+    <article class="clip">
+      <img src="media/clip-plaza.jpg" width="320" height="240" alt="The plaza clip: people walking on paths across grass, seen from above." loading="lazy" decoding="async">
+      <div><h3>Plaza <span class="tag">hosted editor</span></h3>
+        <p>OpenCV's sample clip <code>vtest.avi</code>, from the <a href="https://github.com/opencv/opencv/tree/4.x/samples/data">OpenCV repository's samples</a>. The OpenCV repository is Apache-2.0; we did not find a separate licence for this clip.</p>
+        <p class="meta">768×576 · 10 fps · 40 s · the opening scene</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-crowd.jpg" width="320" height="240" alt="The crowd clip: a busy pedestrian square at night, with lit signs." loading="lazy" decoding="async">
+      <div><h3>Crowd <span class="tag">hosted editor</span></h3>
+        <p><code>crowd04</code> from the <a href="https://huggingface.co/datasets/parsafaramarzi/Small-Crowd-and-Traffic-Video-Footages">Small Crowd and Traffic Video Footages</a> dataset on Hugging Face, listed under the MIT licence.</p>
+        <p class="meta">960×540 · 29.97 fps · 17.8 s</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-street.jpg" width="320" height="240" alt="The street clip: cars on a two-lane road beside trees." loading="lazy" decoding="async">
+      <div><h3>Street <span class="tag">hosted editor</span></h3>
+        <p><code>cartraffic01</code> from the same dataset, MIT licence.</p>
+        <p class="meta">960×540 · 25 fps · 24 s</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-park.jpg" width="320" height="240" alt="The park clip: a runner on grass under trees at sunset, a bridge in the distance." loading="lazy" decoding="async">
+      <div><h3>Park <span class="tag">demo film</span></h3>
+        <p><a href="https://mixkit.co/">Mixkit</a> clip 4831, under the Mixkit free licence. The raw clip is not redistributed (it is not in our repository).</p>
+        <p class="meta">1920×1080 · 23.976 fps · 8.3 s · graded, and interpolated to 60 fps for slow motion</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-paris.jpg" width="320" height="240" alt="The Paris clip: a street with parked bicycles in front, trees and apartment buildings, a man walking." loading="lazy" decoding="async">
+      <div><h3>Paris <span class="tag">demo film</span></h3>
+        <p>Mixkit clip 4348, under the Mixkit free licence; not redistributed.</p>
+        <p class="meta">1920×1080 · 25 fps · 22.1 s (21.8 s used) · graded, played 1.2× fast to make 30 fps</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-airport.jpg" width="320" height="240" alt="The airport clip: commuters walking down a long tiled underground corridor." loading="lazy" decoding="async">
+      <div><h3>Airport <span class="tag">demo film</span></h3>
+        <p><a href="https://pixabay.com/videos/airport-people-crowd-busy-36510/">"Airport, People, Crowd"</a>, Pixabay video 36510 by Joker911, under the Pixabay Content License.</p>
+        <p class="meta">1920×1080 · 30 fps · 11.0 s · graded</p></div>
+    </article>
+    <article class="clip">
+      <img src="media/clip-station.jpg" width="320" height="240" alt="The station clip: a subway platform with tiled columns, people waiting by a bench." loading="lazy" decoding="async">
+      <div><h3>Station <span class="tag ai">AI-generated</span></h3>
+        <p>An AI-generated video made by Gary: <strong>not filmed</strong>. In this scene "the camera's own pixels" does not hold, since there was no camera.</p>
+        <p class="meta">1920×1080 · 24 fps · 30.9 s (16 s used) · interpolated to 30 fps</p></div>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS -->
+<section id="results">
+  <div class="prose">
+    <p class="kicker">Results</p>
+    <h2>What it looks like, and what we measured</h2>
+    <p>The <a href="#top">demo film</a> is the best summary. These stills come from it. Each is a real render of the app; the film's notes say where pixels were cleaned up by hand.</p>
+  </div>
+  <div class="gallery" style="max-width:var(--wide)">
+    <figure><img src="media/film-park-crossing.jpg" width="960" height="540" alt="A runner in a park has just crossed from the filmed, sunlit park on the left into a drawn dusk park on the right; she wears the drawn world's colours with an ink outline." loading="lazy" decoding="async">
+      <figcaption><strong>Park, the crossing.</strong> A runner steps from the filmed park into a drawn one, and changes as a whole. (Swaying leaves picked up as "people" were cleaned up in post on this shot.)</figcaption></figure>
+    <figure><img src="media/film-paris-depth.jpg" width="960" height="540" alt="A Paris street: the parked bicycles in front are filmed; beyond them the street and buildings are a drawn yellow world; a man who has just walked in wears its colours, with rings at his feet." loading="lazy" decoding="async">
+      <figcaption><strong>Paris, a depth region.</strong> Beyond the parked bikes the street is a drawn world (AI); the bikes stay filmed. The man has just walked in.</figcaption></figure>
+    <figure><img src="media/film-airport-ring.jpg" width="960" height="540" alt="An airport corridor painted with concentric rings and wedges, each a different world; walkers take the world they stand in; some cut-outs on the right are blocky." loading="lazy" decoding="async">
+      <figcaption><strong>Airport, shapes on the floor.</strong> Rings and wedges, each its own world; each walker wears the world under their feet. The blocky cut-outs on the right show our person masks at their weakest.</figcaption></figure>
+    <figure><img src="media/film-paris-people.jpg" width="960" height="540" alt="The Paris street as filmed, except two cyclists, who glow yellow in a thermal-camera look." loading="lazy" decoding="async">
+      <figcaption><strong>Paris, only the people change.</strong> The street is filmed; everyone who moves is in Thermal (a filter world).</figcaption></figure>
+    <figure><img src="media/film-paris-sketch.jpg" width="960" height="540" alt="The Paris street split on a diagonal: a painted version on the left and a black-and-white pen-and-ink version on the right." loading="lazy" decoding="async">
+      <figcaption><strong>Two worlds on one street,</strong> meeting on a diagonal: a painted world and a pen-and-ink filter.</figcaption></figure>
+    <figure><img src="media/how-it-works.jpg" width="944" height="472" alt="The How it works view again: filmed frame with mask, empty scene, world, people cut out, result." loading="lazy" decoding="async">
+      <figcaption><strong>On the hosted editor</strong>, every step can be inspected live (H). Try the plaza, crowd and street scenes at <a href="https://cs-180-final-project.vercel.app">cs-180-final-project.vercel.app</a>.</figcaption></figure>
+  </div>
+
+  <div class="prose">
+    <h3>What works well</h3>
+    <ul>
+      <li><strong>The worlds hold still.</strong> Each world is one image, so the world itself cannot flicker, whatever the clip's length. (The people's cut-outs are recomputed every frame, and they can flicker at their edges.)</li>
+      <li><strong>Outside the worlds, nothing changes.</strong> Where no world is painted, the output equals the camera's frame exactly; the browser test checks it.</li>
+      <li><strong>People stay whole.</strong> With several worlds and many people, nobody is split by a world's edge, and each crossing is an event you can see.</li>
+      <li><strong>It is interactive.</strong> Worlds and masks change while the clip plays, since nothing is regenerated, and the same editor runs on a phone.</li>
+      <li><strong>The geometry holds.</strong> With depth and edge ControlNets, the AI worlds line up with the filmed scene closely enough to sit directly under the people.</li>
+    </ul>
+
+    <h3>Measurements</h3>
+    <p class="small" style="color:var(--ink-3)">All from our repository and our check-in reports. We have not yet measured the editor's frame rate on a laptop.</p>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl stack">
+      <thead><tr><th>What</th><th>Result</th><th>How</th></tr></thead>
+      <tbody>
+        <tr><td>Time to draw one AI world</td><td data-l="Result" class="num">78–158 s (median 95 s)</td><td data-l="How">Logged for all 18 worlds of the hosted scenes; SD 1.5 + 2 ControlNets + LCM on a CPU (4 cores), no GPU</td></tr>
+        <tr><td>Outside the painted worlds</td><td data-l="Result" class="num">identical to the camera frame</td><td data-l="How">Browser test of the editor</td></tr>
+        <tr><td>People put back onto the unedited empty scene</td><td data-l="Result" class="num">35 dB PSNR vs. the footage</td><td data-l="How">Prototype, check-in 2</td></tr>
+        <tr><td>Depth at a person's feet vs. their height in the frame</td><td data-l="Result" class="num">r = 0.80 (4,154 detections)</td><td data-l="How">Prototype, check-in 2: the feet give a person's depth</td></tr>
+        <tr><td>People-mask clean-up, per analysed frame</td><td data-l="Result" class="num">7.6 → 2.1 ms</td><td data-l="How">After a rewrite as a separable filter (Node, 320×240), identical output</td></tr>
+        <tr><td>Live frame rate in the browser</td><td data-l="Result" class="num todo">not yet measured</td><td data-l="How">To do: a laptop with integrated graphics, Chrome, each scene</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <h3>What does not work as well</h3>
+    <p>The person masks are the weak point. Leaves that sway in the wind are picked up as "people", dark clothes against a dark wall drop out, and the edges are blocky next to a learned matte. The editor's Prepare pass removes short-lived blobs such as leaves, but not all of them; for the demo film, some were removed by hand (see <a href="#film-notes">About the demo film</a>). <a href="#limits">Limits</a> has the full list.</p>
+  </div>
+</section>
+
+<!-- ============================================================ RELATED -->
+<section id="related">
+  <div class="prose">
+    <p class="kicker">Related work</p>
+    <h2>What exists, what we added, what we build on</h2>
+    <p>Most pieces of this idea exist. We surveyed papers, repositories, products and social posts (142 findings in a sweep on 27 November, and a check of the closest products on 4 December). Where a source could only be seen through search results, our notes say so.</p>
+  </div>
+
+  <div class="cards c3" style="max-width:var(--wide)">
+    <div class="card">
+      <h3>What exists</h3>
+      <ul>
+        <li><b>Whole-clip AI video restyling</b> (Runway Aleph, Luma Modify, Wan VACE): high fidelity, moving cameras and moving worlds; the people are redrawn too, on a GPU, in short clips.</li>
+        <li><b>Per-frame and live restylers</b> (Rerender-A-Video, TokenFlow, FRESCO; StreamDiffusion, Decart Mirage): any motion, any prompt; frames can flicker or drift, and faces change.</li>
+        <li><b>Real people over one AI background</b> (Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal): one world fills the whole background; there is nothing to cross.</li>
+        <li><b>A style per masked region</b> (LociArt, EditCtrl, Xia et al. 2020; Krita "Regions" for stills): a region restyles whoever stands in it.</li>
+        <li><b>"World jumping" edits</b> (Runway's tutorial after Martin Haerlin's viral post; Higgsfield's location swap): the world changes at a moment in time, not at a place.</li>
+        <li><b>Pro compositing</b> (DaVinci Resolve Studio, After Effects): an artist can build our shot by hand, with a matte per person and per shot.</li>
+      </ul>
+    </div>
+    <div class="card ours">
+      <h3>What we added</h3>
+      <ul>
+        <li><b>A mask per world, over worlds drawn once.</b> Paint several AI or filter worlds onto one tripod shot, and change them while it plays; everywhere else is the camera's own pixels.</li>
+        <li><b>People cross as a whole.</b> The mask under each person's feet decides their world, so the world changes in space, within one shot, and nobody is cut by an edge.</li>
+        <li><b>One blend per pixel.</b> Each world is a single image, so every frame is one shader pass: live in a browser, at any clip length, with no GPU generation per frame.</li>
+      </ul>
+      <p style="margin-top:.9em">We did not find a tool that does the crossing: people changing world as a whole by where they stand. By hand, effects artists would cut out each person frame by frame. "We did not find" is not "it does not exist".</p>
+    </div>
+    <div class="card">
+      <h3>What we build on</h3>
+      <ul>
+        <li><b>The empty scene:</b> the per-pixel median, a classic background model.</li>
+        <li><b>The worlds:</b> Stable Diffusion 1.5, ControlNet, LCM; Depth Anything V2.</li>
+        <li><b>Real people over a restyled scene:</b> Teams "Decorate your background" (2024), FXjutsu "Toon World".</li>
+        <li><b>Painting regions:</b> Interactive Digital Photomontage (2004), Cliplets (2012), LociArt.</li>
+        <li><b>Double-click a thing:</b> Mask2Former on ADE20K.</li>
+        <li><b>Following objects:</b> SORT (Kalman + Hungarian); EfficientDet-Lite0 via MediaPipe.</li>
+        <li><b>Shadows:</b> shadow matting and compositing (Chuang et al., 2003).</li>
+        <li><b>Painting under the players:</b> TV football's yellow first-down line (1998).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h3>The closest product: Teams' "Decorate your background"</h3>
+    <p>Microsoft's post describes AI image-to-image processing on a snapshot of your video feed: one new picture of your actual room in a theme, generated once and saved as a background, with you segmented live in front of it. That is our design for a single world, and it is the comparison most people already know from video calls. What Worlds adds is several worlds in one frame, and people switching between them by where they stand. Teams does better at much of the rest: a trained person matte with clean edges, any webcam, and no need for an empty-scene clip.</p>
+    <h4>Runners-up</h4>
+  </div>
+  <div class="tbl-wrap">
+    <table class="tbl stack">
+      <thead><tr><th>Product</th><th>What it does</th><th>How Worlds differs</th></tr></thead>
+      <tbody>
+        <tr><td>Beeble SwitchX</td><td data-l="What it does">The closest video-making product: keeps the subject's own pixels and generates a new world around them, with true relighting.</td><td data-l="How Worlds differs">One keep-or-generate mask; it generates every frame in the cloud and is not live. It relights; we only tint.</td></tr>
+        <tr><td>DaVinci Resolve Studio</td><td data-l="What it does">The closest toolkit: painted windows, a depth band, clean per-person mattes and relighting.</td><td data-l="How Worlds differs">No rule that gives a whole person to the region under their feet, and no shipping generative world.</td></tr>
+        <tr><td>FXjutsu "Toon World"</td><td data-l="What it does">Open source, the same order as ours: a clean plate, restyled, with the real people on top.</td><td data-l="How Worlds differs">One style over the whole background, nothing to cross; a video model on a large GPU. Its learned plate works where our median fails.</td></tr>
+        <tr><td>Adobe After Effects</td><td data-l="What it does">A skilled artist can hand-build our exact shot: a matte per person, a tracked point at the feet, an expression that swaps the look.</td><td data-l="How Worlds differs">We found no preset that does it, and it renders rather than plays live.</td></tr>
+        <tr><td>TikTok "Half Screen Sketch"</td><td data-l="What it does">The closest viewer experience: live on a phone, people step from the real half of the frame into a sketched half.</td><td data-l="How Worlds differs">One adjustable split with one filter, no AI world. (Seen through search results only.)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ PROCESS -->
+<section id="process">
+  <div class="prose">
+    <p class="kicker">Insights and the creative process</p>
+    <h2>How the idea evolved</h2>
+    <p>The project started as a campus video with one line in it, and ended as an editor in which anything can become a world. These are the turns it took, from our proposal, our check-in reports and the repository's history. The purple dots are pivots.</p>
+  </div>
+  <ol class="timeline">
+    <li><span class="when">13–18 November</span><span class="what">The proposal: a line through Berkeley</span>
+      <p>A video tour of Berkeley landmarks in which anyone crossing a line in the frame steps from the real campus into another season, into night, a century back, or into a painting. A tripod means one clean background to restyle, so the new world cannot flicker; the line doubles as a quality test, since any misalignment shows as a step where buildings cross it. The plan: large image editors (FLUX.2, Qwen-Image-Edit, SDXL) on a GPU, SAM 3 for the people, feature matching to re-align, and our own 4K footage of Sather Gate. A stretch goal: split by distance instead of a line.</p></li>
+    <li class="pivot"><span class="when">19 November</span><span class="what">A working prototype, on a CPU</span>
+      <p>The first prototype did the line, the depth split (near stays real, far is restyled) and a soft depth band blended per frequency band, with each person judged at their foot point. It used Stable Diffusion 1.5 with ControlNet and LCM on a CPU instead of the big editors on a GPU: a world is generated only once per video, so minutes do not matter. ControlNet held the geometry well enough that, by check-in 1, none of the 7 generated worlds needed the planned re-alignment. The same day: a live-camera kiosk, in which a laptop captures the empty room, draws worlds for it and composites the camera live.</p></li>
+    <li><span class="when">20–21 November</span><span class="what">Solid people, and a world that grows</span>
+      <p>The kiosk became a web page on recorded scenes. People became "solid": a person changes world as a whole instead of being cut by the line, the seed of the crossing. We also tried a world that grows in (Stable Diffusion's own partial results played in order) and cut an early trailer.</p></li>
+    <li class="pivot"><span class="when">23–24 November · check-in 1</span><span class="what">Someone already does the AI background</span>
+      <p>Positioning against prior work showed that real people in front of an AI version of their own room already ships (Teams' "Decorate your background"). The full prototype was archived on its own branch, and the repository was cut down to the interface and the pipeline it needs.</p></li>
+    <li class="pivot"><span class="when">25 November</span><span class="what">From one line to painting worlds</span>
+      <p>The line became one shape among many: paint where each world shows, several worlds at once, with undo. The reason: painted regions exist elsewhere, and what we did not find was people crossing between them, so the crossing needed more places to happen than one line.</p></li>
+    <li><span class="when">27 November</span><span class="what">The survey changes our claims</span>
+      <p>142 findings later we credited Teams and FXjutsu for real people over an AI scene, and Photomontage and LociArt for painted regions; we claim flicker only against per-frame tools, and never "first". The editor learned to export a video.</p></li>
+    <li><span class="when">28–29 November</span><span class="what">Kevin's sports experiments</span>
+      <p>Court Worlds splits a fixed-camera ping-pong or tennis video at the net: the home side stays real, the away side becomes a world, and the away player is redrawn as a character (SDXL keyframes carried across frames by EbSynth, or a video model, on cloud GPUs). It explored the opposite trade-off, redrawing the person at GPU cost, and stayed a separate experiment.</p></li>
+    <li class="pivot"><span class="when">1 December</span><span class="what">No new footage</span>
+      <p>We dropped the Sather Gate shoot and spent the remaining time on the editor and the demo, with public clips.</p></li>
+    <li class="pivot"><span class="when">2 December</span><span class="what">From a tool to a toy: double-click anything</span>
+      <p>The label map made one click enough to give the sky, the grass or the buildings a world. Night, winter and the 1920s gave way to worlds you can tell from one object (Van Gogh, Cyberpunk, Ukiyo-e, Toy bricks, Pointillism, Chalkboard), because a selected thing at night just looked darker. Gary put the editor on the web (Vercel) and turned it into a canvas editor; the opening line, the slow-motion first crossing, the rings, Compare, How it works, Share, the Sweep, Present and the phone layout were each built on their own branch and merged; Gary's objects and your-own-video work came in the same day.</p></li>
+    <li><span class="when">3–4 December</span><span class="what">Simpler, and a name</span>
+      <p>Gary's pass on the editor made a double-click change the world and put Copy link and Export behind one Share menu; a hover preview we had built was taken out for simplicity. The app got its name, Worlds; until then the project had been called "Cross the Line", after the single line it started with. The demo film took the montage form of Gary's cut, with four newer clips.</p></li>
+  </ol>
+  <figure class="wide">
+    <img src="media/process-line.jpg" width="1120" height="315" alt="Two frames from an early trailer: a woman on the plaza grass next to a glowing vertical line, and the same plaza as a snowy winter world." loading="lazy" decoding="async">
+    <figcaption><strong>Where it started</strong> (an early trailer, 20 November): one line on the plaza, and a photographic winter world beyond it. Photographic worlds read beautifully on a whole frame, but on a single object they look like a colour grade, which is one reason the final worlds are textured styles.</figcaption>
+  </figure>
+
+  <div class="prose">
+    <h3>What we learned</h3>
+  </div>
+  <ol class="insights">
+    <li><strong>A tripod turns a video problem into an image problem.</strong> Layered video editing (Layered Neural Atlases, CoDeF) edits one shared canvas and maps it back onto every frame, after learning that map per video. With a fixed camera the map is the identity, and the canvas is simply the per-pixel median. A decades-old trick lets an image model do a video model's job.</li>
+    <li><strong>Paint under people, never on them.</strong> Like TV football's yellow first-down line, the world goes behind the people. That keeps them as filmed and keeps the expensive part out of the frame loop.</li>
+    <li><strong>Feet, not pixels.</strong> A pixel-wise mask cuts people in half at a world's edge. One value per person, read at their feet, is the simplest rule that keeps them whole, and it turns a mask edge into an event: the moment someone steps into another world.</li>
+    <li><strong>Texture, not colour.</strong> A world has to be recognisable on one object. Night, winter and sepia look like a colour grade on a single bench; brush strokes and toy bricks read at a glance. That changed which worlds we generate.</li>
+    <li><strong>Slow once, fast forever.</strong> Spending a minute or two of CPU per world, once, buys a frame loop that is one blend per pixel. The generation's latency stops mattering.</li>
+    <li><strong>The survey shaped the product.</strong> Reading what exists told us what not to claim, and pointed at the part we did not find anywhere, the crossing, so our effort moved from image quality to interaction.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ LIMITS -->
+<section id="limits">
+  <div class="prose">
+    <p class="kicker">Limits and next steps</p>
+    <h2>What it cannot do yet</h2>
+    <ul>
+      <li><strong>Tripod only.</strong> A moving camera breaks the empty scene. Swaying trees, water, and anyone standing still for most of the clip end up in the empty scene, or are taken for people.</li>
+      <li><strong>Blocky people.</strong> Our person masks are a colour difference on a 320-pixel grid, cleaned up: blockier than learned mattes (Resolve's Magic Mask, SAM-based video mattes), with no hair detail. Dark clothes on dark ground drop out, and people who touch when they appear stay one object until they part.</li>
+      <li><strong>Tinted, not relit.</strong> People take the world's colours, but the light on them is the camera's: a sunlit person stays sunlit in a night world.</li>
+      <li><strong>Static worlds.</strong> Each world is one still image: no waves, no moving clouds, no fire.</li>
+      <li><strong>Image quality.</strong> Stable Diffusion 1.5 is the largest model we could run on a CPU. It sometimes invents changes, and some styles barely work.</li>
+      <li><strong>Your own video</strong> gets depth and the filter worlds in the browser, but not AI worlds or the double-click labels yet.</li>
+      <li><strong>Experiments we owe.</strong> The per-frame Stable Diffusion baseline from our proposal (to measure flicker the way recent papers do) has not been run, and neither has a frame-rate measurement on a laptop.</li>
+    </ul>
+    <h3>Next steps</h3>
+    <ul>
+      <li><strong>A matting model given the empty scene.</strong> Background matting uses exactly the clean plate we already have, and would give soft edges and hair.</li>
+      <li><strong>Offline high-quality mattes for the built-in scenes.</strong> Run a video matting model once per clip and store the mattes with the scene, so the hosted editor plays them back.</li>
+      <li><strong>AI worlds for your own video.</strong> The kiosk's server already draws worlds for a live camera; the editor could send it your empty scene.</li>
+      <li><strong>The flicker baseline</strong>, measured with frame-to-frame consistency on static pixels.</li>
+      <li><strong>A camera that turns.</strong> When the camera only rotates, stitch its frames into a panorama with homographies, draw the world once on the panorama, and warp it back into each frame.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ FILM NOTES -->
+<section id="film-notes">
+  <div class="prose">
+    <p class="kicker">Honesty notes</p>
+    <h2>About the demo film</h2>
+    <p>The current cut is 38 seconds long. This is what it is made of, and what was changed after the app drew it.</p>
+  </div>
+  <div class="prose film-notes">
+    <h3>How the shots were made</h3>
+    <ul>
+      <li>Every app shot is a real render of the app, captured <strong>frame by frame</strong> by a browser-automation script from the app's own page, not a real-time screen recording. "Played live in your browser" on the end card describes the hosted app.</li>
+      <li>In the fast montage of shapes (rings, wedges, bands, circles), the masks were <strong>set by the capture script</strong> through the editor's own functions, not drawn by hand in the interface.</li>
+      <li>The four newer scenes (Park, Paris, Airport, Station) were added to a local build of the editor for the film; the hosted editor has the Plaza, Crowd and Street scenes.</li>
+    </ul>
+    <h3>Source preparation (before the app)</h3>
+    <ul>
+      <li>All clips were colour-graded before they went into the app.</li>
+      <li>The park clip was motion-interpolated from 23.976 to 60 fps, so the app's slow motion is smooth. Most park frames in the film, including the frozen frame used to explain the people, are interpolated, not captured by the camera.</li>
+      <li>Paris was played 1.2× fast to make 30 fps; the station clip was interpolated from 24 to 30 fps.</li>
+      <li>No generative model touches the people. The station clip is AI-generated, so "the camera's own pixels" does not hold there; the end card says so.</li>
+    </ul>
+    <h3>Added by the edit</h3>
+    <ul>
+      <li>The title, the captions, the end card, and a dot placed by eye on the runner's front foot.</li>
+      <li>Framing only: a 1.5× punch-in at the crossing, a 1.12× scale on the opening shot, and slow push-ins; a dimmed empty scene behind the people card; a brightening of the airport shots (about +0.4 stop in the midtones); light film grain and a vignette.</li>
+      <li>The soundtrack, synthesized in code for the film.</li>
+    </ul>
+    <h3>Cleaned up in post</h3>
+    <ul>
+      <li><strong>The people card's cut-out was redrawn by hand.</strong> On that frozen frame the app's live mask was blocky (a square of sky on her head, her forward arm cut off), so the card uses a difference matte kept close to the app's, with her head an ellipse set by eye. The pixels inside are still the camera's.</li>
+      <li><strong>Leaves taken for people were removed.</strong> In the park's canopy and on the Paris trees, swaying leaves were picked up as moving blobs. On those shots a garbage matte restores the world as the app draws it (or the clip's own frame where the app shows the camera's pixels anyway). Two blobs on the grass by the line were replaced from clean neighbouring frames, and one leaf outline in the final shot's canopy was replaced (some fragments remain). There is no inpainting.</li>
+      <li>A few single frames were skipped or held, to remove a one-frame pop and a mask dropout.</li>
+    </ul>
+    <h3>Left as the app renders them</h3>
+    <ul>
+      <li>In the airport depth shot, dark clothing against the dark far wall drops out of the people mask. In "only the people change", one far walker drops out for about 0.4 s and a passing car is picked up.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ CREDITS -->
+<section id="credits">
+  <div class="prose">
+    <p class="kicker">Team and credits</p>
+    <h2>Who made it, and what it stands on</h2>
+  </div>
+  <!-- TODO(team): confirm these one-line roles (drafted from the repository's history) and add Lucas's. -->
+  <div class="team">
+    <div class="person"><b>Jonah</b><span>The main development line: pipeline, kiosk and editor; brought the editor to main</span></div>
+    <div class="person"><b>Gary</b><span>The first proposal; hosting; objects and your-own-video; the editor's redesign and its name; the station clip and the cut the film follows</span></div>
+    <div class="person"><b>Kevin</b><span>Sports-video experiments (Court Worlds)</span></div>
+    <div class="person"><b>Lucas</b><span>To be added</span></div>
+  </div>
+  <div class="prose credits">
+    <dl>
+      <dt>Models</dt>
+      <dd>Stable Diffusion 1.5; ControlNet 1.1 (depth and canny); LCM-LoRA for SD 1.5; Depth Anything V2 Small; Mask2Former (Swin-L, ADE20K); EfficientDet-Lite0 (MediaPipe).</dd>
+      <dt>Clips</dt>
+      <dd>OpenCV's <code>vtest.avi</code> (Plaza); <code>crowd04</code> and <code>cartraffic01</code> from the Small Crowd and Traffic Video Footages dataset (MIT); Mixkit 4831 (Park) and 4348 (Paris); Pixabay 36510 by Joker911 (Airport); the Station clip is AI-generated, by Gary. Details in <a href="#data">Data</a>.</dd>
+      <dt>Libraries</dt>
+      <dd>Offline: PyTorch, Diffusers, Transformers, ONNX Runtime, OpenCV, NumPy. In the browser: WebGL 2, WebCodecs, Mediabunny (video export), ONNX Runtime Web (depth), MediaPipe Tasks Vision (object names).</dd>
+      <dt>Ideas we build on</dt>
+      <dd>The per-pixel median background; Interactive Digital Photomontage; Cliplets; shadow matting (Chuang et al.); SORT; Teams' "Decorate your background" and FXjutsu's "Toon World"; the first-down line. See <a href="#related">Related work</a>.</dd>
+      <dt>The demo film</dt>
+      <dd>Montage form and shape cuts after Gary's cut. The soundtrack is synthesized in code.</dd>
+      <dt>How it was built</dt>
+      <dd>As the course encourages, much of the code was written with AI coding agents, directed and reviewed by the team.</dd>
+    </dl>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span>Worlds · UC Berkeley CS 180 · Fall 2026 · Jonah, Gary, Kevin and Lucas</span>
+  <span><a href="https://cs-180-final-project.vercel.app">Try it</a> · <a href="https://github.com/garysun1/CS-180-Final-Project">Code</a> · <a href="#top">Back to the top</a></span>
+</footer>
+
+<script>
+  // Light / dark: follows the system until the button is used; the choice is kept in this browser if it can be.
+  (function () {
+    var root = document.documentElement, btn = document.getElementById('theme'), saved = null;
+    try { saved = localStorage.getItem('worlds-theme'); } catch (e) {}
+    if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved);
+    btn.addEventListener('click', function () {
+      var cur = root.getAttribute('data-theme') ||
+        (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('worlds-theme', next); } catch (e) {}
+    });
+    // The section in view is marked in the top bar.
+    var links = {}, nav = document.querySelectorAll('.nav a');
+    nav.forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting || !links[e.target.id]) return;
+        nav.forEach(function (a) { a.removeAttribute('aria-current'); });
+        links[e.target.id].setAttribute('aria-current', 'true');
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    document.querySelectorAll('main section[id]').forEach(function (s) { io.observe(s); });
+  })();
+</script>
+</body>
+</html>
