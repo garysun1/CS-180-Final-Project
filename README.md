@@ -101,11 +101,11 @@ The browser tests drive Chromium with [Playwright](https://playwright.dev), whic
 ```bash
 mkdir -p portal/clips && ffmpeg -ss 40 -i data/sample/vtest.avi -vf scale=640:480 -c:v libx264 -pix_fmt yuv420p -an portal/clips/fallback.mp4
 node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fallback.mp4 out/test   # the editor, on the rebuilt demo served as above
-bash scripts/build_site.sh && python -m http.server -d dist 8123 &   # the hosted site, for the next two
+bash scripts/build_site.sh && (python -m http.server -d dist 8123 &)   # the hosted site, for the next two
 node portal/artifact/objects_e2e.cjs http://127.0.0.1:8123/ out/objects   # Objects
 node portal/artifact/uploads_e2e.cjs http://127.0.0.1:8123/ out/uploads   # your own videos (heavy: it runs the depth model in the browser)
 python -m crossover.portal_server --no-generate --port 8765 &            # the kiosk, with a clip as its camera
-ffmpeg -t 10 -i portal/clips/fallback.mp4 out/clip.y4m && node portal/smoke_test.cjs http://localhost:8765/ out/clip.y4m out/smoke
+mkdir -p out && ffmpeg -t 10 -i portal/clips/fallback.mp4 out/clip.y4m && node portal/smoke_test.cjs http://localhost:8765/ out/clip.y4m out/smoke
 ```
 
 On a slow machine, `E2E_SLOW=2` gives `objects_e2e` and `uploads_e2e` more time.
