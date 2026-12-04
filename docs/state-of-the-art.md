@@ -2,22 +2,11 @@
 
 *Sweep of 27 November 2026: 142 findings across social posts, shipping tools, repos, papers and smart glasses; the 28 most important were re-checked. **read** = the source was opened; **snippet** = search-result text only (social and product sites were blocked). The full notes are in the repository's history, at commit `66e0fb0` (`docs/research/`).*
 
-## What we added
+## What we added, and what we build on
 
-1. **A mask per world.** You paint where each pre-drawn world shows; everywhere else is the camera's own pixels.
-2. **People cross as a whole.** A person is whatever differs from the empty scene. We read the mask under their feet and show the whole person in that world, tinted to its light.
-3. **One blend per pixel.** Each world is a single image, so every frame is one blend per pixel: it runs live in a browser, on a laptop, at any clip length.
+Both are in [How it works](how-it-works.md): [what we added, in three sentences](how-it-works.md#what-we-added-in-three-sentences), and [what we build on](how-it-works.md#what-we-build-on).
 
 Like the yellow first-down line in football broadcasts ([1998](https://entertainment.howstuffworks.com/first-down-line.htm), snippet), the world is painted under the people, never on them.
-
-## What we build on
-
-| Piece | Built on |
-|---|---|
-| The empty scene | The per-pixel median, a classic background model |
-| The worlds | Stable Diffusion 1.5, ControlNet, LCM; Depth Anything V2 |
-| Real people over a restyled scene | Teams "Decorate your background" (2024); FXjutsu "Toon World" (2026) |
-| Painting regions | Interactive Digital Photomontage (2004); Cliplets (2012); LociArt (2026) |
 
 ## What exists
 
