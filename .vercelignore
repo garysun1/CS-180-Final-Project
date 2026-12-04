@@ -4,3 +4,5 @@ models
 site
 tests
 docs/media
+.claude
+dist
