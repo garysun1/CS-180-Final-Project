@@ -12,3 +12,10 @@ __pycache__/
 *.pyc
 /dist
 .vercel
+# local tools: Claude Code worktrees and settings, Node packages, Python venvs, secrets, macOS
+.claude/worktrees/
+.claude/settings.local.json
+node_modules/
+.venv/
+.env
+.DS_Store
