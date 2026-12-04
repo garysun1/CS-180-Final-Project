@@ -1,4 +1,4 @@
-// Cross the Line — live portal kiosk. See README.md.
+// Worlds — live portal kiosk. See README.md.
 // The same code runs the local kiosk (index.html: camera, server, segmenter) and the hosted demo
 // (artifact/page.html: recorded scenes with pre-made worlds), configured by window.PORTAL_CONFIG.
 import { Compositor, IDENTITY_FIELD } from './compositor.js';
@@ -1090,7 +1090,7 @@ function stackFrame(out, frame) {
     x.fillStyle = '#fff'; x.fillText(t, 22 * s, y + 21 * s);
   };
   label('Filmed', 12 * s);
-  label('Cross the Line', H + 12 * s);
+  label('Worlds', H + 12 * s);
 }
 // The Reveal: the editor's video opens on the filmed scene, and a glowing ring opens on the ground (a
 // flood, which in Paint gates the paint) from the feet of the walker nearest the middle, the painted worlds
@@ -1174,7 +1174,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   if (!res) { toast('Export stopped'); return null; }
   S.lastExport = res;
   const slug = (x) => String(x || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${stack ? 'before-after' : slug(displayName(currentWorld()))}.${res.ext}`;
+  const name = `worlds-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${stack ? 'before-after' : slug(displayName(currentWorld()))}.${res.ext}`;
   toast(`Exported (${(res.blob.size / 1e6).toFixed(1)} MB)`);
   if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
   return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };
@@ -1769,12 +1769,10 @@ function placeBrush() {
   brushEl.style.borderStyle = S.brush.erase || (press && press.erase) ? 'dashed' : 'solid';
 }
 
-// Select's highlight: the object under the pointer, tinted and outlined, with its name. With a mouse, resting
-// on an object peeks instead: it shows in the world a click gives it, with the people cut out on top of it.
-let hoverEl = null, hoverTag = null, hoverKey = '', hoverWhat = '', hoverSince = 0, hoverBlobs = null, peekCut = null, peekImg = null;
-const MOUSE = matchMedia('(hover: hover)');            // (phones have no hover, so no peek)
+// Select's highlight: the object under the pointer, tinted and outlined, with its name.
+let hoverEl = null, hoverTag = null, hoverKey = '';
 const outlines = new Map();                  // object id -> its tinted, outlined canvas
-function outlineOf(id, inner = 60) {                // inner: the inside's tint (0: the edge alone, for the peek)
+function outlineOf(id, inner = 60) {                // inner: the inside's tint (0: the edge alone)
   const ck = `${id}:${inner}`;
   if (outlines.has(ck)) return outlines.get(ck);
   const o = S.objects, c = document.createElement('canvas'); c.width = o.w; c.height = o.h;
@@ -1798,37 +1796,16 @@ function placeHover() {
     $('stage').append(hoverEl, hoverTag);
   }
   hoverEl.hidden = hoverTag.hidden = !h;
-  if (!h) { hoverKey = hoverWhat = ''; return; }
+  if (!h) { hoverKey = ''; return; }
   const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
   Object.assign(hoverEl.style, { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px`,
                                  transform: S.mirror ? 'scaleX(-1)' : '' });
-  // the peek: Select, a mouse resting 300 ms on one object (and its next world), not while exporting or comparing
-  const sel = editor && editor.tool === 'select', w = sel ? nextWorldFor(h) : -1;
-  const what = h.kind === 'object' ? `o${h.id}:${w}` : 'p';
-  if (what !== hoverWhat) { hoverWhat = what; hoverSince = performance.now(); }
-  const peek = h.kind === 'object' && sel && MOUSE.matches && !S.exporting && S.split == null && S.worlds[w] && S.worlds[w].img
-    && performance.now() - hoverSince > 300;
-  const key = h.kind === 'object' ? `o${h.id}${peek ? `:${w}` : ''}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
-  if (key !== hoverKey || (peek && hoverBlobs !== lastBlobs)) {      // (the peek redraws once per analysed frame)
-    if (peek && key !== hoverKey && !REDUCED) hoverEl.animate([{ opacity: 0 }, { opacity: 1 }], 150);
-    hoverKey = key; hoverBlobs = lastBlobs;
+  const sel = editor && editor.tool === 'select';
+  const key = h.kind === 'object' ? `o${h.id}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
+  if (key !== hoverKey) {
+    hoverKey = key;
     const x = hoverEl.getContext('2d');
-    if (peek) {
-      const W = canvas.width, H = canvas.height, m = S.mask; hoverEl.width = W; hoverEl.height = H;
-      x.drawImage(S.worlds[w].img, 0, 0, W, H);
-      x.globalCompositeOperation = 'destination-in'; x.drawImage(objectRegion(h.id).white, 0, 0, W, H);
-      x.globalCompositeOperation = 'source-over'; x.drawImage(outlineOf(h.id, 0), 0, 0, W, H);   // (the world's own colours inside)
-      if (m) {                                        // the people stay real: the person mask cuts them out
-        if (!peekCut || peekCut.width !== m.w || peekCut.height !== m.h) {
-          peekCut = document.createElement('canvas'); peekCut.width = m.w; peekCut.height = m.h;
-          peekImg = peekCut.getContext('2d').createImageData(m.w, m.h);   // (kept: the peek redraws per analysed frame)
-        }
-        const cx = peekCut.getContext('2d'), img = peekImg;
-        for (let i = 0; i < m.u8.length; i++) img.data[4 * i + 3] = Math.min(255, 2 * m.u8[i]);   // (a soft edge: cut generously)
-        cx.putImageData(img, 0, 0);
-        x.globalCompositeOperation = 'destination-out'; x.drawImage(peekCut, 0, 0, W, H);
-      }
-    } else if (h.kind === 'object') {
+    if (h.kind === 'object') {
       const c = outlineOf(h.id); hoverEl.width = c.width; hoverEl.height = c.height; x.drawImage(c, 0, 0);
     } else {
       hoverEl.width = canvas.width; hoverEl.height = canvas.height; x.clearRect(0, 0, hoverEl.width, hoverEl.height);
@@ -1838,9 +1815,9 @@ function placeHover() {
     }
   }
   const at = S.brush.at || [0.5, 0.5];
-  if (sel) {                                       // the magic click: what a click would make it
-    const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));   // (what it is now, and what a click gives)
-    hoverTag.textContent = `${cap(h.name)}${r ? `: ${displayName(S.worlds[r.world])}` : ''} · ${editor && !editor.phone() ? 'double-click' : 'click'} for ${S.worlds[w] ? displayName(S.worlds[w]) : ''}`;
+  if (sel) {                                       // what it is, and its world if it has one
+    const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));
+    hoverTag.textContent = `${cap(h.name)}${r ? ` · ${displayName(S.worlds[r.world])}` : ''}`;
   } else {
     const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
     hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
