@@ -39,7 +39,6 @@ function watch(page, errors) {
     (e) => console.error(`CSP blocked ${e.blockedURI} (${e.violatedDirective})`)));
 }
 const ready = (sc) => { const s = window.__portal && window.__portal.state; return !!(s && s.plate && s.scene === sc && s.worlds.length > 6); };
-const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
 
 (async () => {
   const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
