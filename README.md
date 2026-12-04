@@ -2,7 +2,7 @@
 
 **Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next. Each world is drawn once, so it cannot flicker.**
 
-UC Berkeley CS180/280A final project, Fall 2026
+UC Berkeley CS 180 final project, Fall 2026
 
 ## Demo
 
@@ -59,7 +59,7 @@ Evidence (the ten closest works, with links, and what we could not check): [docs
 ## Status
 
 - **Built:** the editor (double-click-to-world, Surprise me, the Sweep, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, Compare, How it works, Share with a link and three exports (the video with the Reveal), Present mode, a phone layout, objects that move found and followed), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (remembered in this browser, depth found in the browser, filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a double-click can only change the people and the moving objects), and a live-camera kiosk that makes worlds for the room in front of it.
-- **Next:** the final demo video, the presentation (12/8–12/10) and the report (12/15). The whole team's work is on `main` (PRs #3, #4, #5).
+- **Next:** the presentation (Thursday 12/10) and the final deliverable (Tuesday 12/15). The 44-second demo video above is done; a new demo film is in progress. The whole team's work is on `main` (PRs #3, #4, #5).
 - **Later (after the course):** AI worlds and object labels for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
 - **Plan:** [docs/roadmap.md](docs/roadmap.md).
 
@@ -75,7 +75,7 @@ bash portal/fetch_vendor.sh && bash scripts/fetch_depth_model.sh
 python -m crossover.portal_server          # open http://localhost:8000
 ```
 
-**Rebuild the hosted demo from the clips.** This takes 1–2 h on a CPU, almost all of it generating worlds.
+**Rebuild the hosted demo from the clips.** This takes 1–2 h on a CPU, almost all of it generating worlds, and needs `ffmpeg`.
 
 ```bash
 bash scripts/fetch_sample.sh && bash scripts/fetch_clips.sh && bash scripts/fetch_depth_model.sh
@@ -89,22 +89,38 @@ python scripts/build_portal_artifact.py site --harness && python -m http.server 
 bash scripts/build_site.sh --refresh-assets site   # copy the scenes into portal/hosted/ (committed; Vercel serves them)
 ```
 
-**Tests.** The browser test runs against the rebuilt demo served as above:
+**Tests.** The quick ones need no browser:
 
 ```bash
-python -m pytest tests
-node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fallback.mp4 out/test
+python -m pytest tests                     # the plaza checks run only where out/clips/vtest exists, else they are skipped
+node portal/objects_test.mjs && node portal/depth_test.mjs   # the object tracker and depth post-processing
 ```
+
+The browser tests drive Chromium with [Playwright](https://playwright.dev), which is not in a package.json here. Install it outside the repository and point Node at it: `npm install --prefix ~/pw playwright && ~/pw/node_modules/.bin/playwright install chromium && export NODE_PATH=~/pw/node_modules`. The editor test and the kiosk test also play `portal/clips/fallback.mp4` (the kiosk's recorded clip, key B), which is not in git; the first command below makes it from the sample clip (`scripts/fetch_sample.sh`).
+
+```bash
+mkdir -p portal/clips && ffmpeg -ss 40 -i data/sample/vtest.avi -vf scale=640:480 -c:v libx264 -pix_fmt yuv420p -an portal/clips/fallback.mp4
+node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fallback.mp4 out/test   # the editor, on the rebuilt demo served as above
+bash scripts/build_site.sh && python -m http.server -d dist 8123 &   # the hosted site, for the next two
+node portal/artifact/objects_e2e.cjs http://127.0.0.1:8123/ out/objects   # Objects
+node portal/artifact/uploads_e2e.cjs http://127.0.0.1:8123/ out/uploads   # your own videos (heavy: it runs the depth model in the browser)
+python -m crossover.portal_server --no-generate --port 8765 &            # the kiosk, with a clip as its camera
+ffmpeg -t 10 -i portal/clips/fallback.mp4 out/clip.y4m && node portal/smoke_test.cjs http://localhost:8765/ out/clip.y4m out/smoke
+```
+
+On a slow machine, `E2E_SLOW=2` gives `objects_e2e` and `uploads_e2e` more time.
 
 ## Layout
 
 ```
 portal/        the interface (browser, WebGL): app.js the engine, editor.js the hosted editor
-  artifact/    the hosted page and its browser test
+  artifact/    the hosted page and its browser tests
   hosted/      the recorded scenes the hosted page plays (from build_portal_artifact.py)
   index.html   the live-camera kiosk
 crossover/     Python: empty scene, depth, worlds, colour fields, the kiosk's server
 scripts/       fetch clips and models; build the hosted page (build_site.sh: the Vercel site)
 tests/         unit tests
-docs/          how it works, the pitch, state of the art, roadmap, the course proposal
+docs/          how it works, the pitch, state of the art, roadmap, the course proposal and guidelines
+vercel.json    the Vercel build: scripts/build_site.sh into dist/
+CLAUDE.md      notes for Claude: the course's dates and rules
 ```
