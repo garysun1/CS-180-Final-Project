@@ -358,7 +358,7 @@ export function createEditor(app) {
       + `&w=${items.join(',')}`;
     const note = left ? ' (without hand-painted masks)' : '';
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      navigator.share({ title: 'Cross the Line', text: 'Walk into another world', url }).catch(() => {});
+      navigator.share({ title: 'Worlds', text: 'Walk into another world', url }).catch(() => {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(() => app.toast(`Link copied${note}`, 2500),
         () => window.prompt('Copy this link:', url));

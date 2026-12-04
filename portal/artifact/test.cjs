@@ -579,7 +579,7 @@ const ready = (sc) => { const s = window.__portal && window.__portal.state; retu
             e.file.width === e.size[0] && e.file.height === e.size[1] && !e.after.exporting && e.after.playing &&
             /^Exporting \d+% · Stop$/.test(e.label) && e.sceneKept && e.stop === null && e.stopped === null && e.idle,
             `export ${JSON.stringify(e)}`);
-      check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^cross-the-line-plaza-.+\.mp4$/.test(x.filename)) &&
+      check(e.saves.length === 2 && e.saves.every((x) => x.blob && x.bytes > 0 && /^worlds-plaza-.+\.mp4$/.test(x.filename)) &&
             e.offered === 'Save video' && e.afterSave === 'Share', `export save ${JSON.stringify(e.saves)} ${e.offered} ${e.afterSave}`);
     }
     // A world change late in an export keeps rolling in afterwards: times saved on the clip's clock move onto

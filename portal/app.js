@@ -1,4 +1,4 @@
-// Cross the Line — live portal kiosk. See README.md.
+// Worlds — live portal kiosk. See README.md.
 // The same code runs the local kiosk (index.html: camera, server, segmenter) and the hosted demo
 // (artifact/page.html: recorded scenes with pre-made worlds), configured by window.PORTAL_CONFIG.
 import { Compositor, IDENTITY_FIELD } from './compositor.js';
@@ -1093,7 +1093,7 @@ function stackFrame(out, frame) {
     x.fillStyle = '#fff'; x.fillText(t, 22 * s, y + 21 * s);
   };
   label('Filmed', 12 * s);
-  label('Cross the Line', H + 12 * s);
+  label('Worlds', H + 12 * s);
 }
 // The Reveal: the editor's video opens on the filmed scene, and a glowing ring opens on the ground (a
 // flood, which in Paint gates the paint) from the feet of the walker nearest the middle, the painted worlds
@@ -1184,7 +1184,7 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   if (!res) { toast('Export stopped'); return null; }
   S.lastExport = res;
   const slug = (x) => String(x || 'clip').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const name = `cross-the-line-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${stack ? 'before-after' : slug(displayName(currentWorld()))}.${res.ext}`;
+  const name = `worlds-${slug(S.scenes[S.scene] ? S.scenes[S.scene].name : 'your-video')}-${stack ? 'before-after' : slug(displayName(currentWorld()))}.${res.ext}`;
   toast(`Exported (${(res.blob.size / 1e6).toFixed(1)} MB)`);
   if (save) { S.unsaved = { blob: res.blob, name }; await saveExport(); }
   return { ext: res.ext, frames: res.frames, bytes: res.blob.size, name };
