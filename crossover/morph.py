@@ -411,7 +411,7 @@ def _main() -> None:
             print(f"    {labels[i]:7s} d(prev)={b['d_prev']:5.1f} d(next)={b['d_next']:5.1f} "
                   f"d(span)={b['d_span']:5.1f} ratio={b['ratio']:.2f}  d(plate)={blur_dist(rungs[0], rungs[i]):5.1f}")
     far = plaza_farness()
-    for lad in (plaza_ladder("night"), plaza_ladder("vangogh", exclude={})):           # N = 3, and N = 5
+    for lad in (plaza_ladder("ukiyoe"), plaza_ladder("vangogh", exclude={})):          # N = 3, and N = 5
         r = lad.n * grow_map(far, 0.5)
         lad.at(r)
         t = time.perf_counter()
