@@ -320,7 +320,9 @@ async function loadMatte(m) {
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) {    // (a server may have unzipped it already)
     bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   }
-  return { ...m, data: bytes, n: Math.floor(bytes.length / (m.w * m.h)) };
+  // (a file of another size, e.g. an older matte a cache still holds, is refused: the live mask stands in)
+  if (!bytes.length || bytes.length % (m.w * m.h)) throw new Error(`matte ${m.src}: not ${m.w}x${m.h} frames`);
+  return { ...m, data: bytes, n: bytes.length / (m.w * m.h) };
 }
 function matteFrame(t) {
   const m = S.matte, px = m.w * m.h, i = Math.min(m.n - 1, Math.max(0, Math.round(t * m.fps)));
