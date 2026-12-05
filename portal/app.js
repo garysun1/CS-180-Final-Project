@@ -9,6 +9,7 @@ import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.
 import { createEditor } from './editor.js';
 import { GW, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
 import { fileId, remember, thumbOf } from './uploads.js';
+import { bake, evenNoise, loadBank, mix, mixName, mixWeights, parseMix, rawPixels, sceneShading } from './bank.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -231,6 +232,7 @@ function setPlate(image) {
   $('count').hidden = true;
   // worlds made on the spot are matched to this plate; worlds built offline keep their baked field
   for (const w of S.worlds) if (w.kind === 0 && w.img && !w.baked) setField(w, fitColourField(S.plateData, toImageData(w.img, canvas.width, canvas.height)));
+  bakeBank();                                     // (an upload's bank styles take on its scene's shading)
 }
 function finishPlate() {
   const { image, neverEmpty } = S.capture.result();
@@ -281,12 +283,16 @@ function onVideoFrame() {
   const v = frameSource();
   if (!comp || !v || (v.videoWidth || v.width) !== canvas.width) return;
   const t0 = performance.now();
-  const res = seg ? segmentFrame(seg, v, t0) : null;     // without the segmenter, the background difference alone
-  if (seg && !res) return;
-  const comb = combineMasks(res, v);
+  // a scene with its own matte (scenes.json: matte) takes this frame's mask from it, as it is
+  const pre = S.matte ? matteFrame(heldFrame && S.frameT != null ? S.frameT : (S.video ? S.video.currentTime : 0)) : null;
+  const res = !pre && seg ? segmentFrame(seg, v, t0) : null;     // without the segmenter, the background difference alone
+  if (!pre && seg && !res) return;
+  const comb = pre || combineMasks(res, v);
   S.segMs = 0.9 * S.segMs + 0.1 * (performance.now() - t0);
   if (!S.mask || S.mask.w !== comb.w || S.mask.h !== comb.h) {
     S.mask = { data: comb.data, w: comb.w, h: comb.h, u8: new Uint8Array(comb.w * comb.h) };
+  } else if (pre) {
+    S.mask.data.set(pre.data);                     // (made for every frame already: no fade, so no trail behind a runner)
   } else {
     // rise at once (a walker's leading edge is solid), fade over a few frames (no flicker at the edges)
     const m = S.mask.data, d = comb.data;
@@ -305,6 +311,24 @@ function onVideoFrame() {
   }
   analysePeople();
   checkCameraMoved();
+}
+// ------------------------------------------------------------------ a scene's own matte
+// Some recorded scenes carry their person matte, made offline for every frame (a video segmenter tracked
+// over the whole clip, with the edges cleaned against the empty scene): far steadier and tighter than the
+// live mask. scenes.json: matte = {src, w, h, fps}; src holds the frames one after another, 8 bits a pixel,
+// gzipped.
+async function loadMatte(m) {
+  let bytes = new Uint8Array(await (await fetchBlob(m.src)).arrayBuffer());
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {    // (a server may have unzipped it already)
+    bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  }
+  return { ...m, data: bytes, n: Math.floor(bytes.length / (m.w * m.h)) };
+}
+function matteFrame(t) {
+  const m = S.matte, px = m.w * m.h, i = Math.min(m.n - 1, Math.max(0, Math.round(t * m.fps)));
+  const src = m.data.subarray(i * px, (i + 1) * px), out = new Float32Array(px);
+  for (let k = 0; k < px; k++) out[k] = src[k] / 255;
+  return { data: out, w: m.w, h: m.h };
 }
 // ------------------------------------------------------------------ background difference (quarter res)
 // The selfie model finds people near the camera; a fixed camera also lets us find anyone who differs
@@ -716,20 +740,120 @@ function burstState(now) {
 
 // ------------------------------------------------------------------ worlds
 function currentWorld() { return S.worlds[S.world]; }
-const groupOf = (w) => (w.kind !== 0 ? 'filter' : w.group === 'yours' ? 'yours' : 'generated');
+const groupOf = (w) => (w.kind !== 0 ? 'filter' : ['yours', 'bank', 'mix'].includes(w.group) ? w.group : 'generated');
 function displayName(w) {
+  if (w.group === 'mix') return mixLabel(w);
   if (w.kind === 0) return w.name;
   const clash = S.worlds.some((o) => o.kind === 0 && o.name.toLowerCase() === w.name.toLowerCase());
   return clash ? `${w.name} (filter)` : w.name;
 }
 function worldLabel(w) {
   const g = groupOf(w);
-  return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image` : `${displayName(w)} · filter`;
+  return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image`
+    : g === 'bank' ? `${w.name} · style bank` : g === 'mix' ? `${displayName(w)} · mixed on the style map` : `${displayName(w)} · filter`;
 }
-// generated worlds first, then your images, then the filters: the chips, keys 1-9, N and auto-cycle agree
+// generated worlds first, then the style bank, your images, the filters: the chips, keys 1-9, N and
+// auto-cycle agree. Mixes are not in it: they are made on the style map, for the thing being styled.
 function visualOrder() {
-  const rank = { generated: 0, yours: 1, filter: 2 };
-  return S.worlds.map((w, i) => i).sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
+  const rank = { generated: 0, bank: 1, yours: 2, filter: 3 };
+  return S.worlds.map((w, i) => i).filter((i) => groupOf(S.worlds[i]) !== 'mix')
+    .sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
+}
+
+// ------------------------------------------------------------------ the style bank (bank.js)
+// Bank styles join every scene as image worlds (group 'bank'): first the texture as it is, then baked with
+// the empty scene's shading once that is known. Mixes (group 'mix') are made from them on the style map.
+S.bank = null; S.mixMode = 'patches';
+const bankReady = CFG.editor ? loadBank().then((b) => { S.bank = b; if (b) log(`style bank: ${b.styles.length} styles`); return b; }) : Promise.resolve(null);
+let bankGen = 0, mixNoise = null;
+const half = () => [Math.max(2, Math.round(canvas.width / 2)), Math.max(2, Math.round(canvas.height / 2))];
+function registerBank() {
+  if (!S.bank) return;
+  for (const s of S.bank.styles) {
+    if (S.worlds.some((w) => w.group === 'bank' && w.bankId === s.id)) continue;
+    const w = { name: s.name, kind: 0, img: s.img, url: s.file, group: 'bank', bankId: s.id, gen: null, baked: true,
+                field: null, ladder: [], pattern: 'noise', px: null, pxHalf: null, bakedFor: null };
+    w.ramp = rampOf(rawPixels(s.img, 96, 54));
+    w.tex = comp.newTexture();
+    comp.uploadImage(w.tex, s.img);
+    setField(w, IDENTITY_FIELD);
+    S.worlds.push(w);
+  }
+}
+const bankWorlds = () => S.worlds.filter((w) => w.group === 'bank');
+// light every bank style with this scene's shading, a style at a time (the page keeps playing between them)
+async function bakeBank() {
+  if (!S.bank || !S.plateData || !bankWorlds().length) return;
+  const g = ++bankGen, plate = S.plateData, shade = sceneShading(plate);
+  const [hw, hh] = half();
+  for (const w of bankWorlds()) {
+    if (w.bakedFor === plate) continue;
+    await new Promise((r) => setTimeout(r, 0));
+    if (g !== bankGen || S.plateData !== plate || !S.worlds.includes(w)) return;
+    const s = S.bank.styles.find((x) => x.id === w.bankId);
+    const px = bake(s.img, shade);
+    const c = Object.assign(document.createElement('canvas'), { width: px.width, height: px.height });
+    c.getContext('2d').putImageData(px, 0, 0);
+    const hc = Object.assign(document.createElement('canvas'), { width: hw, height: hh });
+    const hx = hc.getContext('2d', { willReadFrequently: true }); hx.drawImage(c, 0, 0, hw, hh);
+    Object.assign(w, { img: c, px, pxHalf: hx.getImageData(0, 0, hw, hh), bakedFor: plate });
+    w.ramp = rampOf(rawPixels(c, 96, 54));
+    comp.uploadImage(w.tex, px);
+  }
+  for (const w of S.worlds) if (w.group === 'mix' && w.mix) remix(S.worlds.indexOf(w), w.mix, false);
+  if (S.prevW || S.slots) { S.slots = [null, null]; syncRungs(); }
+  if (editor) editor.render();
+}
+// a bank style's pixels at the frame size (full) or half of it (while dragging on the map)
+function bankPixels(w, small) {
+  if (small && w.pxHalf) return w.pxHalf;
+  if (!small && w.px) return w.px;
+  const [hw, hh] = small ? half() : [canvas.width, canvas.height];
+  const key = `${hw}x${hh}`;
+  if (!w.raw || w.raw.key !== key) w.raw = { key, px: rawPixels(w.img, hw, hh) };
+  return w.raw.px;
+}
+function mixLabel(w) {
+  if (!w.mix || !S.bank) return 'Mix';
+  const ws = mixWeights(S.bank.styles, w.mix.x, w.mix.y);
+  return ws.map((e) => `${S.bank.styles[e.i].name} ${Math.round(100 * e.w)}%`).join(' · ');
+}
+// (re)draw mix world i for the point m = {x, y, mode}; small: at half size, for dragging
+function remix(i, m, small) {
+  const w = S.worlds[i];
+  const ws = mixWeights(S.bank.styles, m.x, m.y);
+  const layers = ws.map((e) => ({ w: e.w, px: bankPixels(bankWorlds().find((b) => b.bankId === S.bank.styles[e.i].id), small) }));
+  const { width: W, height: H } = layers[0].px;
+  if (!w.buf || w.buf.width !== W || w.buf.height !== H) w.buf = new ImageData(W, H);
+  if (!mixNoise || mixNoise.key !== `${W}x${H}`) mixNoise = { key: `${W}x${H}`, n: evenNoise(W, H) };
+  mix(w.buf, layers, m.mode, mixNoise.n);
+  if (!w.img || w.img.width !== W || w.img.height !== H) w.img = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  w.img.getContext('2d').putImageData(w.buf, 0, 0);
+  comp.uploadImage(w.tex, w.buf);
+  w.mix = { ...m }; w.name = mixName(m.x, m.y, m.mode);
+  if (!small) w.ramp = rampOf(rawPixels(w.img, 96, 54));
+}
+// The mix world for point m: reuse = the mix world being dragged (changed in place); otherwise a mix world
+// nothing uses any more, or a new one. Returns its index; null with no bank.
+function mixWorld(m, { reuse = -1, small = false } = {}) {
+  if (!S.bank || !bankWorlds().length) return null;
+  const used = new Set([...S.regions.map((r) => r.world), ...[...(S.objSet ? S.objSet.values() : [])].map((o) => o.world)]);
+  let i = reuse >= 0 && S.worlds[reuse] && S.worlds[reuse].group === 'mix' ? reuse
+    : S.worlds.findIndex((w, k) => w.group === 'mix' && !used.has(k) && k !== S.world);
+  if (i < 0) {
+    const w = { name: 'mix', kind: 0, img: null, url: '', group: 'mix', gen: null, baked: true, field: null,
+                ladder: [], pattern: 'noise', tex: comp.newTexture() };
+    setField(w, IDENTITY_FIELD);
+    S.worlds.push(w); i = S.worlds.length - 1;
+  }
+  remix(i, m, small);
+  if (S.world === i || S.prevW === S.worlds[i]) { S.slots = [null, null]; syncRungs(); }
+  return i;
+}
+// a saved mask's mix, rebuilt by its name (editor.restore); -1 if it is not a mix
+function mixByName(name) {
+  const m = parseMix(name);
+  return m ? (mixWorld(m) ?? -1) : -1;
 }
 function stepWorld(d) { const o = visualOrder(); setWorld(o[(o.indexOf(S.world) + d + o.length) % o.length]); }
 function setWorld(i, quiet = false) {
@@ -1275,10 +1399,11 @@ async function loadScene(i) {
   toast(`Loading ${sc.name}…`, 20000);
   try {
     const bitmap = (src) => fetchBlob(src).then((b) => createImageBitmap(b));
-    const [clip, plate, far, objects, ...worlds] = await Promise.all([         // each world: [image, ...its rungs]
+    const [clip, plate, far, objects, matte, ...worlds] = await Promise.all([         // each world: [image, ...its rungs]
       fetchBlob(sc.clip), bitmap(sc.plate),
       sc.far ? fetchBlob(sc.far).then((b) => decodeFar(b, sc.farGmax || 0.02)) : null,
       sc.objects ? fetchBlob(sc.objects.src).then((b) => loadObjects(b, sc.objects.names)) : null,
+      sc.matte ? loadMatte(sc.matte).catch(() => null) : null,
       ...sc.worlds.map((w) => Promise.all([bitmap(w.src), ...(w.ladder || []).map((r) => bitmap(r.src))]))]);
     if (g !== sceneGen || exportBusy()) return;    // (also an export started while this was loading)
     if (editor) editor.flushSave();                 // (a save still pending goes under the old scene's name)
@@ -1288,6 +1413,7 @@ async function loadScene(i) {
     S.unsaved = null;
     resetPaint();
     S.objects = objects;
+    S.matte = matte;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     if (g !== sceneGen) return;                    // another clip was asked for meanwhile: it takes over
@@ -1301,10 +1427,14 @@ async function loadScene(i) {
       await addImageWorld(w.name, img, w.src, { quiet: true, colour: w.colour, gen: w.gen, ladder, pattern: w.pattern });
       if (g !== sceneGen) return;
     }
+    await bankReady;                                // (saved masks may use bank styles: they come before restore)
+    if (g !== sceneGen) return;
+    registerBank();
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
     freshScene();
     if (editor) { editor.sceneLoaded(); prepareObjects(clip, { key: `scene:${sc.id || sc.name}:${clip.size}` }); } else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
+    bakeBank();
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
     toast(`Could not load ${sc.name}: ${e.message || e}`, 8000);
@@ -1320,7 +1450,7 @@ async function useVideoFile(file) {
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null; S.upload = null;
+  S.unsaved = null; S.upload = null; S.matte = null;
   resetPaint();
   S.objects = null;
   try {
@@ -1334,6 +1464,9 @@ async function useVideoFile(file) {
       S.upload = { id, name: file.name };
       remember({ id, name: file.name, duration: isFinite(S.video.duration) ? S.video.duration : null });
     }
+    await bankReady;
+    if (g !== sceneGen) return;
+    registerBank();                                 // (baked once the upload's empty scene is found: setPlate)
     if (editor) {
       editor.sceneLoaded(); prepareObjects(file, { plate: true, key: id ? `upload:${id}` : null });
       if (want && id && want.id !== id) toast('Not the video you picked.', 4000);   // (after sceneLoaded's own)
@@ -2008,7 +2141,7 @@ function toggleHelp(show) { const h = $('help'); if (h) h.hidden = show === unde
 function switchSource() {
   if (!CFG.camera) { toast('The live camera runs in the local kiosk (see README)'); return; }
   if (exportBusy()) return;
-  sceneGen++; S.scene = -1; S.upload = null;
+  sceneGen++; S.scene = -1; S.upload = null; S.matte = null;
   useSource(S.source === 'camera' ? 'clip' : 'camera').then(renderControls);
 }
 
@@ -2188,6 +2321,9 @@ const editor = CFG.editor ? createEditor({
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  // the style bank and its map: bank() is null with no bank; bankWorld(id): the bank style's world index
+  bank: () => (S.bank && bankWorlds().length ? S.bank : null), bankWorld: (id) => S.worlds.findIndex((w) => w.group === 'bank' && w.bankId === id),
+  mixWorld, mixByName, mixWeightsAt: (x, y) => (S.bank ? mixWeights(S.bank.styles, x, y) : []), mixOf: (i) => (S.worlds[i] && S.worlds[i].group === 'mix' ? S.worlds[i].mix : null),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
   // the object at a point of the frame shown now (objects.js), or null

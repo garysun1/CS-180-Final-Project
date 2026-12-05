@@ -3,6 +3,7 @@
 #   index.html            portal/artifact/page.html in a minimal HTML skeleton
 #   *.js                  the portal's page scripts (portal/*.js)
 #   scenes.json, media/   the recorded scenes, committed in portal/hosted/
+#   bank/                 the style bank: scene-free styles every scene gets (scripts/make_bank.py)
 #   vendor/               the video encoder Export loads (Mediabunny, fetched from npm), and the object
 #                         detector that names objects (MediaPipe Tasks Vision, fetched from npm)
 #   models/               the detector's model (EfficientDet-Lite0, fetched from Google's model storage)
@@ -45,6 +46,7 @@ mkdir -p "$OUT/vendor"
 for f in "$ROOT"/portal/*.js; do cp "$f" "$OUT/"; done
 cp "$HOSTED/scenes.json" "$OUT/"
 cp -r "$HOSTED/media" "$OUT/media"
+[ -d "$HOSTED/bank" ] && cp -r "$HOSTED/bank" "$OUT/bank"
 
 if [ -s "$ROOT/portal/vendor/mediabunny.min.mjs" ]; then
   cp "$ROOT/portal/vendor/mediabunny.min.mjs" "$OUT/vendor/"
