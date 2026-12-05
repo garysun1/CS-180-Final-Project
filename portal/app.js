@@ -503,13 +503,12 @@ function personRule(b, fl) {
   return { w, u, world: S.world };
 }
 // ------------------------------------------------------------------ objects (objects.js; the editor's Select lists them)
-// Each object found in the clip has a behaviour: 'cross' (the default: it takes the world of the mask it
-// stands on, by its bottom or, at: 'center', its middle), 'real' (it never changes) or 'world' (it carries
-// world `world` wherever it goes). Settings are kept by object id (S.objSet). A scene can make 'real' the
-// default (scene field people: 'real'), so its people stay as filmed unless given a world.
-const OBJ_DEFAULT = Object.freeze({ mode: 'cross', at: 'bottom' }), OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' });
-S.objDefault = OBJ_DEFAULT;
-function objSetting(id) { return (id != null && S.objSet.get(id)) || S.objDefault; }
+// Everything that moves (people, cars) stays as filmed: worlds restyle the still scene's objects, never what
+// crosses them (a restyle of a moving thing distorts it). The engine still knows the other behaviours, 'cross'
+// (takes the world of the mask it stands on) and 'world' (carries one world), but nothing sets them.
+const OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' });
+S.objDefault = OBJ_REAL;
+function objSetting() { return OBJ_REAL; }
 // A world an object carries is drawn as its own pass, under this key (no paint, only the object)
 const OWN = '@w';
 const ownKey = (i) => `${OWN}${i}`;
@@ -920,27 +919,14 @@ function objectRegion(id) {
   return r;
 }
 // What is under (x, y): a moving person or car (its blob, by its box) or else an object of the empty scene
-function pickAt(x, y) {
-  let best = null;
-  const m = S.mask, onPerson = (px, py) => {          // the person mask around (x, y): a click near them, not in their box
-    if (!m) return true;
-    for (const [dx, dy] of [[0, 0], [0.006, 0], [-0.006, 0], [0, 0.008], [0, -0.008]]) {
-      const i = Math.min(m.h - 1, Math.max(0, Math.floor((py + dy) * m.h))) * m.w + Math.min(m.w - 1, Math.max(0, Math.floor((px + dx) * m.w)));
-      if (m.data[i] > 0.5) return true;
-    }
-    return false;
-  };
-  for (const b of lastBlobs) {
-    const [x0, y0, x1, y1] = b.box;
-    if (b.id == null || x < x0 - 0.01 || x > x1 + 0.01 || y < y0 - 0.01 || y > y1 + 0.01) continue;
-    if (!best || (x1 - x0) * (y1 - y0) < (best.box[2] - best.box[0]) * (best.box[3] - best.box[1])) best = b;
-  }
-  if (best && !onPerson(x, y)) best = null;
-  if (best) return { kind: 'people', name: best.hw < 1 ? 'traffic' : 'people' };
+// people stay as filmed, moving or still (a person the parts map found in the empty scene too)
+const PERSON = /^(person|people|man|woman|child|pedestrian)s?$/i;
+const stillObject = (k) => !!(k && S.objects && S.objects.names[k] && !PERSON.test(S.objects.names[k].trim()));
+function pickAt(x, y) {                            // (a person or a car is not clicked: the object under them is)
   const o = S.objects;
   if (!o) return null;
   const k = o.ids[Math.min(o.h - 1, Math.floor(y * o.h)) * o.w + Math.min(o.w - 1, Math.floor(x * o.w))];
-  return k ? { kind: 'object', id: k, name: o.names[k] || 'object' } : null;
+  return stillObject(k) ? { kind: 'object', id: k, name: o.names[k] } : null;
 }
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 // Give what is under (x, y) the current world, or take it back if it already has it.
@@ -1066,20 +1052,38 @@ function compose(pick) {
   S.pwStale = true; renderControls();
   return n;
 }
-// The opening: one line across the scene (the scene's own, where a walker soon crosses), the filmed side
-// and beyond it the scene's world, so the first thing you see is a real person stepping into a painting
+// The opening: the biggest thing people walk on (the floor, the grass, the road) in the scene's world, so the
+// first thing you see is the filmed people moving over a painted ground
 function starter(world = S.world) {
-  const l = S.line, d = [-Math.sin(l.angle), Math.cos(l.angle)];
-  const r = editor.makeMask({ world, name: 'Beyond the line', obj: 'line',
-    shape: { kind: 'line', a: [l.x - 2 * d[0], l.y - 2 * d[1]], b: [l.x + 2 * d[0], l.y + 2 * d[1]], side: 'near' } });
-  if (!S.exporting) splashes.set(r.id, { x: l.x + 0.25 * Math.cos(l.angle), y: l.y, t0: performance.now() + 600 });
+  const o = S.objects; if (!o) return 0;
+  const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
+  for (let i = 0; i < o.ids.length; i++) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
+  const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
+  const k = ids.find((i) => GROUND.test(o.names[i].toLowerCase())) ?? ids[0];
+  if (k == null) return 0;
+  const r = editor.makeMask({ world, name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
+  if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
   return 1;
 }
-// A shared link's mask (editor.js share): an object of the empty scene, the people, or the opening line
+// An object given a world from the editor's list: its mask (or the world of the one it has), splashing out
+// from its middle as a double-click's does
+function giveObject(k, w) {
+  const o = S.objects; if (!o || !o.names[k]) return null;
+  let r = S.regions.find((q) => q.obj === `o${k}`);
+  if (r) { editor.setMaskWorld(r.id, w); return r; }
+  r = editor.makeMask({ world: w, name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
+  let n = 0, sx = 0, sy = 0;
+  for (let i = 0; i < o.ids.length; i++) if (o.ids[i] === k) { n++; sx += (i % o.w) / o.w; sy += Math.floor(i / o.w) / o.h; }
+  if (n && !S.exporting) splashes.set(r.id, { x: sx / n, y: sy / n, t0: performance.now() });
+  S.pwStale = true; renderControls();
+  return r;
+}
+// A shared link's mask (editor.js share): an object of the empty scene (an older link's opening line opens
+// as the opening ground; its people stay as filmed)
 function sharedMask(key, w) {
   if (key === 'line') return starter(w);
-  if (key === 'people') return editor.makeMask({ world: w, name: 'People', obj: 'people', people: true });
+  if (key === 'people') return null;
   const id = +key.slice(1), o = S.objects;
   if (!o || !o.names[id] || !/^o\d+$/.test(key)) return null;
   return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id } });
@@ -1318,7 +1322,7 @@ async function loadScene(i) {
     resetPaint();
     S.objects = objects;
     S.matte = matte;
-    S.objDefault = sc.people === 'real' ? OBJ_REAL : OBJ_DEFAULT;
+    S.objDefault = OBJ_REAL;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     if (g !== sceneGen) return;                    // another clip was asked for meanwhile: it takes over
@@ -1351,7 +1355,7 @@ async function useVideoFile(file) {
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null; S.upload = null; S.matte = null; S.objDefault = OBJ_DEFAULT;
+  S.unsaved = null; S.upload = null; S.matte = null; S.objDefault = OBJ_REAL;
   resetPaint();
   S.objects = null;
   try {
@@ -2219,7 +2223,7 @@ const editor = CFG.editor ? createEditor({
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
-  setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, selectObject, magicAt, giveObject, stillObject, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
   // the object at a point of the frame shown now (objects.js), or null

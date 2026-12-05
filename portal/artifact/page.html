@@ -113,7 +113,7 @@
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
-  #masks-view { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #masks-view[hidden] { display: none; }
   #objects-view { flex: 1 0 120px; min-height: 0; display: flex; flex-direction: column; }
   #objects-view[hidden] { display: none; }
@@ -281,12 +281,8 @@
       <div id="world-grid"></div>
     </div>
     <div id="masks-view">
-      <div class="ph">Masks</div>
-      <div id="mask-list" role="listbox" aria-label="Masks"></div>
-    </div>
-    <div id="objects-view">
-      <div class="ph">Objects <small id="obj-count"></small></div>
-      <div id="obj-list" role="listbox" aria-label="Objects"></div>
+      <div class="ph">Objects <small id="list-count"></small></div>
+      <div id="mask-list" role="listbox" aria-label="Objects"></div>
     </div>
   </aside>
 
