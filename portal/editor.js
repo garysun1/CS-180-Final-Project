@@ -49,7 +49,7 @@ const SHAPES = [
     icon: 'M3 20h18M6 16h12M9 12h6M11 8h2' },
   { id: 'fill', name: 'Everything', hint: 'Click to fill the frame.', icon: 'M4 4h16v16H4z' },
 ];
-const GROUPS = { generated: 'AI-generated', bank: 'Style bank', yours: 'Your images', filter: 'Filter (no AI)' };
+const GROUPS = { generated: 'AI-generated', yours: 'Your images', filter: 'Filter (no AI)' };
 // Your own pictures as worlds (app.js takeFile): off for now; true brings back the gallery tile and image drops.
 const YOUR_IMAGES = false;
 const SWATCH = ['#dce5ee', '#3b5bdb', '#c2255c', '#1f2a44', '#a8814a', '#d9480f', '#0b7285', '#f59f00', '#2b8a3e', '#7048e8'];
@@ -645,9 +645,9 @@ export function createEditor(app) {
       if (!groups.has(g)) groups.set(g, []);
       groups.get(g).push(i);
     }
-    // one grid: the AI-generated worlds, the style bank, then the filters (and your images, when they are on)
+    // one grid: the AI-generated worlds, then the filters (and your images, when they are on)
     const grid = el('div', { className: 'gal' });
-    for (const g of ['generated', 'bank', 'filter', 'yours']) {
+    for (const g of ['generated', 'filter', 'yours']) {
       if (g === 'yours' && !YOUR_IMAGES) continue;
       for (const i of groups.get(g) || []) {
         const name = S.worlds[i].name, thumb = styleThumb(i), pic = !!thumb;
@@ -850,7 +850,7 @@ export function createEditor(app) {
   }
   function setObj(id, patch) {
     objEdit(() => {
-      const o = { mode: 'cross', at: 'bottom', ...(S.objSet.get(id) || {}), ...patch };
+      const o = { ...S.objDefault, ...(S.objSet.get(id) || {}), ...patch };
       if (o.mode === 'world' && !(o.world >= 0)) o.world = defaultWorld();
       S.objSet.set(id, o);
     });
@@ -868,7 +868,7 @@ export function createEditor(app) {
     for (const row of document.querySelectorAll('#obj-list .row')) row.classList.toggle('hot', +row.dataset.id === id);
   }
   function objLabel(id) {
-    const o = S.objSet.get(id) || {};
+    const o = S.objSet.get(id) || S.objDefault;
     if (o.mode === 'real') return el('span', { className: 's', textContent: 'Real' });
     if (o.mode === 'world' && S.worlds[o.world]) {
       const sw = el('i', { className: 'dot' }); sw.style.background = colourOf(o.world);
@@ -877,7 +877,7 @@ export function createEditor(app) {
     return el('span', { className: 's', textContent: 'Default' });
   }
   function objProps(o) {
-    const cur = { mode: 'cross', at: 'bottom', ...(S.objSet.get(o.id) || {}) }, kids = [];
+    const cur = { ...S.objDefault, ...(S.objSet.get(o.id) || {}) }, kids = [];
     // a dropdown, and under it what the chosen option does
     const pick = (label, opts, on, set) => {
       const s = el('select', { className: 'dd' });

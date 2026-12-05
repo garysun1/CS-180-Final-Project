@@ -9,7 +9,6 @@ import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.
 import { createEditor } from './editor.js';
 import { GW, Prepared, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
 import { fileId, remember, thumbOf } from './uploads.js';
-import { bake, loadBank, rawPixels, sceneShading } from './bank.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -86,7 +85,7 @@ const S = {
   // objects (objects.js): what the Prepare pass found (null until it is done), its progress ({f, step} while
   // it runs, {error} if it failed), each object's settings by id, the selected one, and the time of the frame
   // Export is drawing
-  objs: null, objPrep: null, objSet: new Map(), object: null, frameT: null,
+  objs: null, objPrep: null, objSet: new Map(), objDefault: null, object: null, frameT: null,
 };
 const painting = new Painting();
 painting.objects = (id) => objectRegion(id);
@@ -232,7 +231,6 @@ function setPlate(image) {
   $('count').hidden = true;
   // worlds made on the spot are matched to this plate; worlds built offline keep their baked field
   for (const w of S.worlds) if (w.kind === 0 && w.img && !w.baked) setField(w, fitColourField(S.plateData, toImageData(w.img, canvas.width, canvas.height)));
-  bakeBank();                                     // (an upload's bank styles take on its scene's shading)
 }
 function finishPlate() {
   const { image, neverEmpty } = S.capture.result();
@@ -505,9 +503,11 @@ function personRule(b, fl) {
 // ------------------------------------------------------------------ objects (objects.js; the editor's Select lists them)
 // Each object found in the clip has a behaviour: 'cross' (the default: it takes the world of the mask it
 // stands on, by its bottom or, at: 'center', its middle), 'real' (it never changes) or 'world' (it carries
-// world `world` wherever it goes). Settings are kept by object id (S.objSet).
-const OBJ_DEFAULT = Object.freeze({ mode: 'cross', at: 'bottom' });
-function objSetting(id) { return (id != null && S.objSet.get(id)) || OBJ_DEFAULT; }
+// world `world` wherever it goes). Settings are kept by object id (S.objSet). A scene can make 'real' the
+// default (scene field people: 'real'), so its people stay as filmed unless given a world.
+const OBJ_DEFAULT = Object.freeze({ mode: 'cross', at: 'bottom' }), OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' });
+S.objDefault = OBJ_DEFAULT;
+function objSetting(id) { return (id != null && S.objSet.get(id)) || S.objDefault; }
 // A world an object carries is drawn as its own pass, under this key (no paint, only the object)
 const OWN = '@w';
 const ownKey = (i) => `${OWN}${i}`;
@@ -515,7 +515,7 @@ const isOwnKey = (k) => typeof k === 'string' && k.startsWith(OWN);
 // the clip time the page is drawing: the frame Export decoded, or the video's
 function frameTime() { return S.exporting && S.frameT != null ? S.frameT : (S.video ? S.video.currentTime : 0); }
 function objectRule(b, fl) {
-  const o = b.obj ? objSetting(b.obj.id) : OBJ_DEFAULT;
+  const o = objSetting(b.obj ? b.obj.id : null);
   if (o.mode === 'real') return { w: 0, u: 0, world: -1 };
   if (o.mode === 'world' && S.worlds[o.world]) return { w: 1, u: 1, world: ownKey(o.world) };
   if (o.at === 'center') return personRule({ ...b, fx: b.cx, fy: b.cy }, fl);
@@ -740,7 +740,7 @@ function burstState(now) {
 
 // ------------------------------------------------------------------ worlds
 function currentWorld() { return S.worlds[S.world]; }
-const groupOf = (w) => (w.kind !== 0 ? 'filter' : ['yours', 'bank'].includes(w.group) ? w.group : 'generated');
+const groupOf = (w) => (w.kind !== 0 ? 'filter' : w.group === 'yours' ? 'yours' : 'generated');
 function displayName(w) {
   if (w.kind === 0) return w.name;
   const clash = S.worlds.some((o) => o.kind === 0 && o.name.toLowerCase() === w.name.toLowerCase());
@@ -748,54 +748,14 @@ function displayName(w) {
 }
 function worldLabel(w) {
   const g = groupOf(w);
-  return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image`
-    : g === 'bank' ? `${w.name} · style bank` : `${displayName(w)} · filter`;
+  return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image` : `${displayName(w)} · filter`;
 }
-// generated worlds first, then the style bank, your images, the filters: the chips, keys 1-9, N and
-// auto-cycle agree
+// generated worlds first, then your images, the filters: the chips, keys 1-9, N and auto-cycle agree. A
+// scene with AI-restyled worlds offers only those: the filters (live shader effects) are for clips without.
 function visualOrder() {
-  const rank = { generated: 0, bank: 1, yours: 2, filter: 3 };
-  return S.worlds.map((w, i) => i).sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
-}
-
-// ------------------------------------------------------------------ the style bank (bank.js)
-// Bank styles join every scene as image worlds (group 'bank'): first the texture as it is, then baked with
-// the empty scene's shading once that is known.
-S.bank = null;
-const bankReady = CFG.editor ? loadBank().then((b) => { S.bank = b; if (b) log(`style bank: ${b.styles.length} styles`); return b; }) : Promise.resolve(null);
-let bankGen = 0;
-function registerBank() {
-  if (!S.bank) return;
-  for (const s of S.bank.styles) {
-    if (S.worlds.some((w) => w.group === 'bank' && w.bankId === s.id)) continue;
-    const w = { name: s.name, kind: 0, img: s.img, url: s.file, group: 'bank', bankId: s.id, gen: null, baked: true,
-                field: null, ladder: [], pattern: 'noise', bakedFor: null };
-    w.ramp = rampOf(rawPixels(s.img, 96, 54));
-    w.tex = comp.newTexture();
-    comp.uploadImage(w.tex, s.img);
-    setField(w, IDENTITY_FIELD);
-    S.worlds.push(w);
-  }
-}
-const bankWorlds = () => S.worlds.filter((w) => w.group === 'bank');
-// light every bank style with this scene's shading, a style at a time (the page keeps playing between them)
-async function bakeBank() {
-  if (!S.bank || !S.plateData || !bankWorlds().length) return;
-  const g = ++bankGen, plate = S.plateData, shade = sceneShading(plate);
-  for (const w of bankWorlds()) {
-    if (w.bakedFor === plate) continue;
-    await new Promise((r) => setTimeout(r, 0));
-    if (g !== bankGen || S.plateData !== plate || !S.worlds.includes(w)) return;
-    const s = S.bank.styles.find((x) => x.id === w.bankId);
-    const px = bake(s.img, shade);
-    const c = Object.assign(document.createElement('canvas'), { width: px.width, height: px.height });
-    c.getContext('2d').putImageData(px, 0, 0);
-    Object.assign(w, { img: c, bakedFor: plate });
-    w.ramp = rampOf(rawPixels(c, 96, 54));
-    comp.uploadImage(w.tex, px);
-  }
-  if (S.prevW || S.slots) { S.slots = [null, null]; syncRungs(); }
-  if (editor) editor.render();
+  const rank = { generated: 0, yours: 1, filter: 2 }, ai = S.worlds.some((w) => w.kind === 0);
+  return S.worlds.map((w, i) => i).filter((i) => !ai || S.worlds[i].kind === 0)
+    .sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
 }
 function stepWorld(d) { const o = visualOrder(); setWorld(o[(o.indexOf(S.world) + d + o.length) % o.length]); }
 function setWorld(i, quiet = false) {
@@ -1356,6 +1316,7 @@ async function loadScene(i) {
     resetPaint();
     S.objects = objects;
     S.matte = matte;
+    S.objDefault = sc.people === 'real' ? OBJ_REAL : OBJ_DEFAULT;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     if (g !== sceneGen) return;                    // another clip was asked for meanwhile: it takes over
@@ -1369,14 +1330,10 @@ async function loadScene(i) {
       await addImageWorld(w.name, img, w.src, { quiet: true, colour: w.colour, gen: w.gen, ladder, pattern: w.pattern });
       if (g !== sceneGen) return;
     }
-    await bankReady;                                // (saved masks may use bank styles: they come before restore)
-    if (g !== sceneGen) return;
-    registerBank();
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
     freshScene();
     if (editor) { editor.sceneLoaded(); prepareObjects(clip, { key: `scene:${sc.id || sc.name}:${clip.size}`, tracks: sc.tracks }); } else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
-    bakeBank();
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
     toast(`Could not load ${sc.name}: ${e.message || e}`, 8000);
@@ -1392,7 +1349,7 @@ async function useVideoFile(file) {
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null; S.upload = null; S.matte = null;
+  S.unsaved = null; S.upload = null; S.matte = null; S.objDefault = OBJ_DEFAULT;
   resetPaint();
   S.objects = null;
   try {
@@ -1406,9 +1363,6 @@ async function useVideoFile(file) {
       S.upload = { id, name: file.name };
       remember({ id, name: file.name, duration: isFinite(S.video.duration) ? S.video.duration : null });
     }
-    await bankReady;
-    if (g !== sceneGen) return;
-    registerBank();                                 // (baked once the upload's empty scene is found: setPlate)
     if (editor) {
       editor.sceneLoaded(); prepareObjects(file, { plate: true, key: id ? `upload:${id}` : null });
       if (want && id && want.id !== id) toast('Not the video you picked.', 4000);   // (after sceneLoaded's own)
@@ -2264,7 +2218,6 @@ const editor = CFG.editor ? createEditor({
   // try a world on the selected mask while the pointer is on its tile (null: back)
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
-  // the style bank and its map: bank() is null with no bank; bankWorld(id): the bank style's world index
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
   // the object at a point of the frame shown now (objects.js), or null
