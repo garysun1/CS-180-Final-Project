@@ -7,9 +7,9 @@ import { PortalAudio } from './audio.js';
 import { Painting } from './paint.js';
 import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
 import { createEditor } from './editor.js';
-import { GW, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
+import { GW, Prepared, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
 import { fileId, remember, thumbOf } from './uploads.js';
-import { bake, evenNoise, loadBank, mix, mixName, mixWeights, parseMix, rawPixels, sceneShading } from './bank.js';
+import { bake, loadBank, rawPixels, sceneShading } from './bank.js';
 
 const params = new URLSearchParams(location.search);
 // floodHint: after the first crossing, say once that holding floods (the hosted page)
@@ -740,9 +740,8 @@ function burstState(now) {
 
 // ------------------------------------------------------------------ worlds
 function currentWorld() { return S.worlds[S.world]; }
-const groupOf = (w) => (w.kind !== 0 ? 'filter' : ['yours', 'bank', 'mix'].includes(w.group) ? w.group : 'generated');
+const groupOf = (w) => (w.kind !== 0 ? 'filter' : ['yours', 'bank'].includes(w.group) ? w.group : 'generated');
 function displayName(w) {
-  if (w.group === 'mix') return mixLabel(w);
   if (w.kind === 0) return w.name;
   const clash = S.worlds.some((o) => o.kind === 0 && o.name.toLowerCase() === w.name.toLowerCase());
   return clash ? `${w.name} (filter)` : w.name;
@@ -750,29 +749,27 @@ function displayName(w) {
 function worldLabel(w) {
   const g = groupOf(w);
   return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image`
-    : g === 'bank' ? `${w.name} · style bank` : g === 'mix' ? `${displayName(w)} · mixed on the style map` : `${displayName(w)} · filter`;
+    : g === 'bank' ? `${w.name} · style bank` : `${displayName(w)} · filter`;
 }
 // generated worlds first, then the style bank, your images, the filters: the chips, keys 1-9, N and
-// auto-cycle agree. Mixes are not in it: they are made on the style map, for the thing being styled.
+// auto-cycle agree
 function visualOrder() {
   const rank = { generated: 0, bank: 1, yours: 2, filter: 3 };
-  return S.worlds.map((w, i) => i).filter((i) => groupOf(S.worlds[i]) !== 'mix')
-    .sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
+  return S.worlds.map((w, i) => i).sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
 }
 
 // ------------------------------------------------------------------ the style bank (bank.js)
 // Bank styles join every scene as image worlds (group 'bank'): first the texture as it is, then baked with
-// the empty scene's shading once that is known. Mixes (group 'mix') are made from them on the style map.
-S.bank = null; S.mixMode = 'patches';
+// the empty scene's shading once that is known.
+S.bank = null;
 const bankReady = CFG.editor ? loadBank().then((b) => { S.bank = b; if (b) log(`style bank: ${b.styles.length} styles`); return b; }) : Promise.resolve(null);
-let bankGen = 0, mixNoise = null;
-const half = () => [Math.max(2, Math.round(canvas.width / 2)), Math.max(2, Math.round(canvas.height / 2))];
+let bankGen = 0;
 function registerBank() {
   if (!S.bank) return;
   for (const s of S.bank.styles) {
     if (S.worlds.some((w) => w.group === 'bank' && w.bankId === s.id)) continue;
     const w = { name: s.name, kind: 0, img: s.img, url: s.file, group: 'bank', bankId: s.id, gen: null, baked: true,
-                field: null, ladder: [], pattern: 'noise', px: null, pxHalf: null, bakedFor: null };
+                field: null, ladder: [], pattern: 'noise', bakedFor: null };
     w.ramp = rampOf(rawPixels(s.img, 96, 54));
     w.tex = comp.newTexture();
     comp.uploadImage(w.tex, s.img);
@@ -785,7 +782,6 @@ const bankWorlds = () => S.worlds.filter((w) => w.group === 'bank');
 async function bakeBank() {
   if (!S.bank || !S.plateData || !bankWorlds().length) return;
   const g = ++bankGen, plate = S.plateData, shade = sceneShading(plate);
-  const [hw, hh] = half();
   for (const w of bankWorlds()) {
     if (w.bakedFor === plate) continue;
     await new Promise((r) => setTimeout(r, 0));
@@ -794,66 +790,12 @@ async function bakeBank() {
     const px = bake(s.img, shade);
     const c = Object.assign(document.createElement('canvas'), { width: px.width, height: px.height });
     c.getContext('2d').putImageData(px, 0, 0);
-    const hc = Object.assign(document.createElement('canvas'), { width: hw, height: hh });
-    const hx = hc.getContext('2d', { willReadFrequently: true }); hx.drawImage(c, 0, 0, hw, hh);
-    Object.assign(w, { img: c, px, pxHalf: hx.getImageData(0, 0, hw, hh), bakedFor: plate });
+    Object.assign(w, { img: c, bakedFor: plate });
     w.ramp = rampOf(rawPixels(c, 96, 54));
     comp.uploadImage(w.tex, px);
   }
-  for (const w of S.worlds) if (w.group === 'mix' && w.mix) remix(S.worlds.indexOf(w), w.mix, false);
   if (S.prevW || S.slots) { S.slots = [null, null]; syncRungs(); }
   if (editor) editor.render();
-}
-// a bank style's pixels at the frame size (full) or half of it (while dragging on the map)
-function bankPixels(w, small) {
-  if (small && w.pxHalf) return w.pxHalf;
-  if (!small && w.px) return w.px;
-  const [hw, hh] = small ? half() : [canvas.width, canvas.height];
-  const key = `${hw}x${hh}`;
-  if (!w.raw || w.raw.key !== key) w.raw = { key, px: rawPixels(w.img, hw, hh) };
-  return w.raw.px;
-}
-function mixLabel(w) {
-  if (!w.mix || !S.bank) return 'Mix';
-  const ws = mixWeights(S.bank.styles, w.mix.x, w.mix.y);
-  return ws.map((e) => `${S.bank.styles[e.i].name} ${Math.round(100 * e.w)}%`).join(' · ');
-}
-// (re)draw mix world i for the point m = {x, y, mode}; small: at half size, for dragging
-function remix(i, m, small) {
-  const w = S.worlds[i];
-  const ws = mixWeights(S.bank.styles, m.x, m.y);
-  const layers = ws.map((e) => ({ w: e.w, px: bankPixels(bankWorlds().find((b) => b.bankId === S.bank.styles[e.i].id), small) }));
-  const { width: W, height: H } = layers[0].px;
-  if (!w.buf || w.buf.width !== W || w.buf.height !== H) w.buf = new ImageData(W, H);
-  if (!mixNoise || mixNoise.key !== `${W}x${H}`) mixNoise = { key: `${W}x${H}`, n: evenNoise(W, H) };
-  mix(w.buf, layers, m.mode, mixNoise.n);
-  if (!w.img || w.img.width !== W || w.img.height !== H) w.img = Object.assign(document.createElement('canvas'), { width: W, height: H });
-  w.img.getContext('2d').putImageData(w.buf, 0, 0);
-  comp.uploadImage(w.tex, w.buf);
-  w.mix = { ...m }; w.name = mixName(m.x, m.y, m.mode);
-  if (!small) w.ramp = rampOf(rawPixels(w.img, 96, 54));
-}
-// The mix world for point m: reuse = the mix world being dragged (changed in place); otherwise a mix world
-// nothing uses any more, or a new one. Returns its index; null with no bank.
-function mixWorld(m, { reuse = -1, small = false } = {}) {
-  if (!S.bank || !bankWorlds().length) return null;
-  const used = new Set([...S.regions.map((r) => r.world), ...[...(S.objSet ? S.objSet.values() : [])].map((o) => o.world)]);
-  let i = reuse >= 0 && S.worlds[reuse] && S.worlds[reuse].group === 'mix' ? reuse
-    : S.worlds.findIndex((w, k) => w.group === 'mix' && !used.has(k) && k !== S.world);
-  if (i < 0) {
-    const w = { name: 'mix', kind: 0, img: null, url: '', group: 'mix', gen: null, baked: true, field: null,
-                ladder: [], pattern: 'noise', tex: comp.newTexture() };
-    setField(w, IDENTITY_FIELD);
-    S.worlds.push(w); i = S.worlds.length - 1;
-  }
-  remix(i, m, small);
-  if (S.world === i || S.prevW === S.worlds[i]) { S.slots = [null, null]; syncRungs(); }
-  return i;
-}
-// a saved mask's mix, rebuilt by its name (editor.restore); -1 if it is not a mix
-function mixByName(name) {
-  const m = parseMix(name);
-  return m ? (mixWorld(m) ?? -1) : -1;
 }
 function stepWorld(d) { const o = visualOrder(); setWorld(o[(o.indexOf(S.world) + d + o.length) % o.length]); }
 function setWorld(i, quiet = false) {
@@ -862,11 +804,12 @@ function setWorld(i, quiet = false) {
   if (old && i !== S.world) S.prevW = old;
   S.world = i;
   syncRungs();
-  if (!quiet && !REDUCED && comp && S.plate && old && old !== currentWorld() && S.mode !== 5) {   // roll in from the horizon
+  // Grow morphs the new world in from the horizon; Cut changes at once
+  if (!quiet && !REDUCED && comp && S.plate && old && old !== currentWorld() && S.mode !== 5 && S.seam === 'grow') {
     endWave();
     S.wave = { t0: clock(), prevKind: old.kind, prevTex: old.tex, prevW: old, prevPattern: old.pattern,
                field: waveField(currentWorld(), old) };
-  } else if (!quiet) flash(0.25);
+  }
   const a = aud(); if (a) a.setWorld(i);
   if (!quiet) toast(S.mode === 5 ? `Paint with ${displayName(S.worlds[i])}` : worldLabel(S.worlds[i]));
   renderControls();
@@ -1284,7 +1227,6 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   if (S.glitchUntil) S.glitchUntil += shift;
   if (S.wave) S.wave.t0 += shift;
   if (S.ripple) S.ripple.t0 += shift;
-  for (const mw of maskWaves.values()) mw.t0 += shift;
   if (movedSince) movedSince += shift;
   heldFrame = null; clockAt = null; S.frameT = null; S.exporting = false; exportJob = null; S.split = keep.split;
   if (reveal) S.flood = null;                      // (stopped mid-Reveal)
@@ -1392,7 +1334,7 @@ async function fetchBlob(src) {
 }
 // (after a scene's last await, the old clip having played on meanwhile: this scene's first crossing, its own
 // timeline, and mask ids that start again at m1)
-function freshScene() { S.spotlit = false; S.crossLog = []; S.ripple = null; maskWaves.clear(); maskWorlds.clear(); }
+function freshScene() { S.spotlit = false; S.crossLog = []; S.ripple = null; }
 async function loadScene(i) {
   const sc = S.scenes[i]; if (!sc || exportBusy()) return;
   const g = ++sceneGen;
@@ -1433,7 +1375,7 @@ async function loadScene(i) {
     const start = S.worlds.findIndex((w) => w.kind === 0 && w.name === sc.startWorld);
     setWorld(start >= 0 ? start : visualOrder()[0], true);
     freshScene();
-    if (editor) { editor.sceneLoaded(); prepareObjects(clip, { key: `scene:${sc.id || sc.name}:${clip.size}` }); } else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
+    if (editor) { editor.sceneLoaded(); prepareObjects(clip, { key: `scene:${sc.id || sc.name}:${clip.size}`, tracks: sc.tracks }); } else toast(`${sc.name}: ${worldLabel(currentWorld())}`);
     bakeBank();
   } catch (e) {
     log(`scene ${sc.name}: ${e.message || e}`);
@@ -1481,9 +1423,14 @@ async function useVideoFile(file) {
 // ------------------------------------------------------------------ the Prepare pass (objects.js)
 // After a clip loads, the editor decodes it once: your own video's empty scene, from frames across the whole
 // clip (the live capture's first seconds stand in meanwhile), then every frame's objects. Export waits for it,
-// so the export and the preview read the same objects.
+// so the export and the preview read the same objects. A scene can bring its objects already tracked
+// (tracks: a pass made offline, e.g. by a segmentation model), and then nothing is decoded.
 let prepJob = null;
-function prepareObjects(file, { plate = false, key = null } = {}) {
+async function loadTracks(src) {
+  const c = await (await fetch(src)).json();
+  return new Prepared({ ...c, times: Float64Array.from(c.times), runs: c.runs.map((r) => Uint16Array.from(r)) }, c.mw, c.mh);
+}
+function prepareObjects(file, { plate = false, key = null, tracks = null } = {}) {
   if (!editor || !comp || !file) return null;
   if (prepJob) prepJob.abort();
   const job = prepJob = new AbortController(), { signal } = job, upload = S.upload;
@@ -1514,17 +1461,24 @@ function prepareObjects(file, { plate = false, key = null } = {}) {
       }
       if (!S.plateData) return;
       let tracked = false;
+      const onTracked = (P) => {
+        if (signal.aborted) return;
+        tracked = true;
+        S.objs = P; S.tracks = []; S.pwStale = true;
+        log(`objects: ${P.objects.length} in ${P.times.length} frames`);
+        resolveTracked();
+        editor.objectsReady();
+      };
+      if (tracks) {
+        const P = await loadTracks(tracks);
+        if (signal.aborted) return;
+        onTracked(P); S.objPrep = null; editor.objectsChanged();
+        return;
+      }
       const res = await prepare(file, S.plateData, w, h, { signal, log, key, names: CFG.detector,
         onProgress: (f) => set(base + (1 - base) * f, tracked ? 'names' : 'objects'),
         // the objects can be used (and exported) as soon as they are tracked; names and thumbnails follow
-        onTracked: (P) => {
-          if (signal.aborted) return;
-          tracked = true;
-          S.objs = P; S.tracks = []; S.pwStale = true;
-          log(`objects: ${P.objects.length} in ${P.times.length} frames`);
-          resolveTracked();
-          editor.objectsReady();
-        } });
+        onTracked });
       if (!res || signal.aborted) return;
       S.objPrep = null;
       editor.objectsChanged();
@@ -1743,17 +1697,6 @@ function render(now, over = {}) {
 // Paint: one pass per painted world, each laid over the last by its own mask (the masks never overlap, so
 // the order only matters at soft edges); the first pass also draws the camera frame everywhere else.
 // Each pass gets its world's image, colour field and paint, and the people standing in that world.
-// a mask given another world (a second click, the gallery, undo): the new world rolls in from the horizon
-// over the old one, the kiosk's world-change wave on that mask alone (Cut masks; 1.2 s)
-const maskWaves = new Map(), maskWorlds = new Map();
-function maskWave(k) {
-  const r = regionOf(k); if (!r) return null;
-  const was = maskWorlds.get(k); maskWorlds.set(k, r.world);
-  if (was != null && was !== r.world && S.worlds[was] && !REDUCED) maskWaves.set(k, { t0: clock(), prev: S.worlds[was] });
-  const mw = maskWaves.get(k), u = mw ? (clock() - mw.t0) / 1200 : 1;
-  if (u >= 1 || r.grow) { maskWaves.delete(k); return null; }
-  return { waveOn: true, wave: 1.08 - 1.2 * smooth01(u * 1.15), prevKind: mw.prev.kind, prevTex: mw.prev.tex };
-}
 const RIPPLE_MS = 900;
 function rippleAt(now, W, H) {
   const rp = S.ripple, e = rp ? Math.max(0, (now - rp.t0) / RIPPLE_MS) : 1;   // (a crossing seen this frame: t0 can be after `now`)
@@ -1779,7 +1722,7 @@ function drawPainted(p, bs, grow) {
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: 'paintTex' in extra ? extra.paintTex : texOf(k), layer: n > 0,
                 flash: n ? 0 : p.flash, waveOn: false, wave: null, burst, burstBox: burst ? bs.box : null,
                 burstPer: burst ? bs.per : -1, burstEdge: burst && bs.edge, burstC: burst ? bs.c : 1, ramp: w.ramp,
-                ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...maskWave(k), ...extra });
+                ripple: S.ripple && S.ripple.key === k ? p.ripple : null, ...extra });
     n++;
   };
   for (const k of ws) {
@@ -2322,8 +2265,6 @@ const editor = CFG.editor ? createEditor({
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   // the style bank and its map: bank() is null with no bank; bankWorld(id): the bank style's world index
-  bank: () => (S.bank && bankWorlds().length ? S.bank : null), bankWorld: (id) => S.worlds.findIndex((w) => w.group === 'bank' && w.bankId === id),
-  mixWorld, mixByName, mixWeightsAt: (x, y) => (S.bank ? mixWeights(S.bank.styles, x, y) : []), mixOf: (i) => (S.worlds[i] && S.worlds[i].group === 'mix' ? S.worlds[i].mix : null),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
   changed: () => { S.pwStale = true; renderControls(); },
   // the object at a point of the frame shown now (objects.js), or null

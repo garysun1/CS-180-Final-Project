@@ -1,230 +1,124 @@
 {
- "axes": {
-  "x": [
-   "Geometric",
-   "Organic"
-  ],
-  "y": [
-   "Calm",
-   "Loud"
-  ]
- },
  "styles": [
   {
    "id": "bauhaus",
    "name": "Bauhaus",
-   "file": "bauhaus.jpg",
-   "x": 0.444,
-   "y": 0.706,
-   "organic": 0.687,
-   "loud": 1.654
+   "file": "bauhaus.jpg"
   },
   {
    "id": "cutout",
    "name": "Paper cut-outs",
-   "file": "cutout.jpg",
-   "x": 0.656,
-   "y": 0.737,
-   "organic": 0.717,
-   "loud": 1.849
+   "file": "cutout.jpg"
   },
   {
    "id": "memphis",
    "name": "Memphis",
-   "file": "memphis.jpg",
-   "x": 0.175,
-   "y": 0.494,
-   "organic": 0.502,
-   "loud": 1.404
+   "file": "memphis.jpg"
   },
   {
    "id": "opart",
    "name": "Op art",
-   "file": "opart.jpg",
-   "x": 0.706,
-   "y": 0.106,
-   "organic": 0.718,
-   "loud": 0.808
+   "file": "opart.jpg"
   },
   {
    "id": "kandinsky",
    "name": "Kandinsky",
-   "file": "kandinsky.jpg",
-   "x": 0.349,
-   "y": 0.161,
-   "organic": 0.671,
-   "loud": 1.152
+   "file": "kandinsky.jpg"
   },
   {
    "id": "riso",
    "name": "Risograph",
-   "file": "riso.jpg",
-   "x": 0.754,
-   "y": 0.787,
-   "organic": 0.721,
-   "loud": 1.854
+   "file": "riso.jpg"
   },
   {
    "id": "marbled",
    "name": "Marbled paper",
-   "file": "marbled.jpg",
-   "x": 0.894,
-   "y": 0.444,
-   "organic": 0.737,
-   "loud": 1.379
+   "file": "marbled.jpg"
   },
   {
    "id": "terrazzo",
    "name": "Terrazzo",
-   "file": "terrazzo.jpg",
-   "x": 0.483,
-   "y": 0.142,
-   "organic": 0.691,
-   "loud": 1.079
+   "file": "terrazzo.jpg"
   },
   {
    "id": "stainedglass",
    "name": "Stained glass",
-   "file": "stainedglass.jpg",
-   "x": 0.25,
-   "y": 0.68,
-   "organic": 0.554,
-   "loud": 1.646
+   "file": "stainedglass.jpg"
   },
   {
    "id": "mosaic",
    "name": "Mosaic",
-   "file": "mosaic.jpg",
-   "x": 0.3,
-   "y": 0.582,
-   "organic": 0.57,
-   "loud": 1.563
+   "file": "mosaic.jpg"
   },
   {
    "id": "lego",
    "name": "LEGO",
-   "file": "lego.jpg",
-   "x": 0.931,
-   "y": 0.931,
-   "organic": 0.751,
-   "loud": 2.364
+   "file": "lego.jpg"
   },
   {
    "id": "knit",
    "name": "Knit",
-   "file": "knit.jpg",
-   "x": 0.859,
-   "y": 0.82,
-   "organic": 0.731,
-   "loud": 1.989
+   "file": "knit.jpg"
   },
   {
    "id": "embroidery",
    "name": "Embroidery",
-   "file": "embroidery.jpg",
-   "x": 0.643,
-   "y": 0.25,
-   "organic": 0.714,
-   "loud": 1.229
+   "file": "embroidery.jpg"
   },
   {
    "id": "ukiyoe",
    "name": "Ukiyo-e",
-   "file": "ukiyoe.jpg",
-   "x": 0.333,
-   "y": 0.368,
-   "organic": 0.629,
-   "loud": 1.283
+   "file": "ukiyoe.jpg"
   },
   {
    "id": "vangogh",
    "name": "Van Gogh",
-   "file": "vangogh.jpg",
-   "x": 0.839,
-   "y": 0.576,
-   "organic": 0.726,
-   "loud": 1.543
+   "file": "vangogh.jpg"
   },
   {
    "id": "pointillism",
    "name": "Pointillism",
-   "file": "pointillism.jpg",
-   "x": 0.761,
-   "y": 0.499,
-   "organic": 0.723,
-   "loud": 1.458
+   "file": "pointillism.jpg"
   },
   {
    "id": "chalk",
    "name": "Chalkboard",
-   "file": "chalk.jpg",
-   "x": 0.594,
-   "y": 0.069,
-   "organic": 0.713,
-   "loud": 0.569
+   "file": "chalk.jpg"
   },
   {
    "id": "blueprint",
    "name": "Blueprint",
-   "file": "blueprint.jpg",
-   "x": 0.141,
-   "y": 0.328,
-   "organic": 0.442,
-   "loud": 1.256
+   "file": "blueprint.jpg"
   },
   {
    "id": "pixel",
    "name": "Pixel art",
-   "file": "pixel.jpg",
-   "x": 0.106,
-   "y": 0.894,
-   "organic": 0.332,
-   "loud": 2.145
+   "file": "pixel.jpg"
   },
   {
    "id": "lowpoly",
    "name": "Low poly",
-   "file": "lowpoly.jpg",
-   "x": 0.425,
-   "y": 0.24,
-   "organic": 0.684,
-   "loud": 1.213
+   "file": "lowpoly.jpg"
   },
   {
    "id": "woodcut",
    "name": "Woodcut",
-   "file": "woodcut.jpg",
-   "x": 0.227,
-   "y": 0.397,
-   "organic": 0.525,
-   "loud": 1.35
+   "file": "woodcut.jpg"
   },
   {
    "id": "cyanotype",
    "name": "Cyanotype",
-   "file": "cyanotype.jpg",
-   "x": 0.545,
-   "y": 0.3,
-   "organic": 0.71,
-   "loud": 1.256
+   "file": "cyanotype.jpg"
   },
   {
    "id": "mondrian",
    "name": "Mondrian",
-   "file": "mondrian.jpg",
-   "x": 0.069,
-   "y": 0.631,
-   "organic": 0.123,
-   "loud": 1.621
+   "file": "mondrian.jpg"
   },
   {
    "id": "klimt",
    "name": "Klimt gold",
-   "file": "klimt.jpg",
-   "x": 0.519,
-   "y": 0.856,
-   "organic": 0.699,
-   "loud": 2.088
+   "file": "klimt.jpg"
   }
  ]
 }

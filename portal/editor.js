@@ -308,8 +308,7 @@ export function createEditor(app) {
     let d = null;
     try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch { d = null; }
     if (!d || d.v !== 1 || !Array.isArray(d.regions)) return false;
-    // (a mix is rebuilt from its name: where it is on the style map)
-    const byName = (n) => { const i = S.worlds.findIndex((w, k) => worldId(k) === n); return i >= 0 || !n ? i : app.mixByName(n.replace(/^0:/, '')); };
+    const byName = (n) => S.worlds.findIndex((w, i) => worldId(i) === n);
     if (Array.isArray(d.objects) && d.objects.length) {
       pendingObjs = { sig: d.objSig, list: d.objects.map(({ worldName, ...o }) => ({ ...o, world: worldName ? byName(worldName) : undefined }))
         .filter((o) => o.mode !== 'world' || o.world >= 0) };
@@ -638,127 +637,8 @@ export function createEditor(app) {
     const c = el('canvas', { width: 96, height: 72 }); c.getContext('2d').drawImage(cache.get(key), 0, 0);
     return c;
   }
-  // ---------------------------------------------------------------- the style map
-  // Every bank style is a dot on a plane laid out by how the styles look (bank.json's axes). Click a dot:
-  // that style. Drag anywhere: a mix of the nearest styles, by distance (bank.js), shown live; it is given
-  // to the thing on release (a thing already in a mix changes in place as you drag).
-  const mapThumbs = new Map();                       // style id -> a small round picture
-  function mapThumb(s) {
-    if (!mapThumbs.has(s.id)) {
-      const c = el('canvas', { width: 40, height: 40 }), x = c.getContext('2d');
-      const k = Math.min(s.img.width, s.img.height);
-      x.beginPath(); x.arc(20, 20, 20, 0, 2 * Math.PI); x.clip();
-      x.drawImage(s.img, (s.img.width - k) / 2, (s.img.height - k) / 2, k, k, 0, 0, 40, 40);
-      mapThumbs.set(s.id, c);
-    }
-    return mapThumbs.get(s.id);
-  }
-  function styleMap(selected, pick) {
-    const bank = app.bank(); if (!bank) return null;
-    const cv = el('canvas', { className: 'smap' });
-    const label = el('p', { className: 'smap-mix' });
-    const PAD = 22, R = 13;
-    let pos = null, hover = null, drag = null;       // pos: the puck {x, y} in bank units (0..1, y up)
-    const own = app.mixOf(selected);
-    const selStyle = bank.styles.find((s) => app.bankWorld(s.id) === selected);
-    if (own) pos = { x: own.x, y: own.y }; else if (selStyle) pos = { x: selStyle.x, y: selStyle.y };
-    const box = () => cv.getBoundingClientRect();
-    const toPx = (p, b) => [PAD + p.x * (b.width - 2 * PAD), PAD + (1 - p.y) * (b.height - 2 * PAD)];
-    const toBank = (e) => {
-      const b = box();
-      return { x: Math.min(1, Math.max(0, (e.clientX - b.left - PAD) / (b.width - 2 * PAD))),
-               y: Math.min(1, Math.max(0, 1 - (e.clientY - b.top - PAD) / (b.height - 2 * PAD))) };
-    };
-    const near = (e, rad = R + 3) => {
-      const b = box(), px = e.clientX - b.left, py = e.clientY - b.top;
-      let best = null, bd = rad;
-      for (const s of bank.styles) { const [sx, sy] = toPx(s, b), d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = s; } }
-      return best;
-    };
-    const mode = () => S.mixMode;
-    function draw() {
-      const b = box(); if (!b.width) return;
-      const dpr = devicePixelRatio || 1;
-      cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr);
-      const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const css = getComputedStyle(cv), ink = css.color || '#999';
-      x.font = '10px system-ui'; x.fillStyle = ink; x.globalAlpha = 0.7;
-      const [a0, a1] = bank.axes.x, [b0, b1] = bank.axes.y;
-      x.textAlign = 'left'; x.fillText(a0, 4, b.height / 2 + 3);
-      x.textAlign = 'right'; x.fillText(a1, b.width - 4, b.height / 2 + 3);
-      x.textAlign = 'center'; x.fillText(b1, b.width / 2, 11); x.fillText(b0, b.width / 2, b.height - 4);
-      x.globalAlpha = 1;
-      const ws = pos ? app.mixWeightsAt(pos.x, pos.y) : [];
-      for (const s of bank.styles) {
-        const [sx, sy] = toPx(s, b), wt = (ws.find((e) => bank.styles[e.i] === s) || {}).w || 0;
-        x.save(); x.globalAlpha = pos ? 0.55 + 0.45 * Math.min(1, wt * 2) : 1;
-        x.drawImage(mapThumb(s), sx - R, sy - R, 2 * R, 2 * R); x.restore();
-        if (wt > 0) { x.beginPath(); x.arc(sx, sy, R + 2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * wt); x.strokeStyle = ink; x.lineWidth = 2; x.stroke(); }
-        if (hover === s) { x.beginPath(); x.arc(sx, sy, R + 1, 0, 2 * Math.PI); x.strokeStyle = ink; x.lineWidth = 1; x.stroke(); }
-      }
-      if (pos) {
-        const [px, py] = toPx(pos, b);
-        x.beginPath(); x.arc(px, py, 7, 0, 2 * Math.PI); x.fillStyle = '#fff'; x.fill();
-        x.lineWidth = 2.5; x.strokeStyle = '#111'; x.stroke();
-      }
-      label.textContent = hover && !drag ? hover.name
-        : pos ? ws.map((e) => `${bank.styles[e.i].name} ${Math.round(100 * e.w)}%`).join(' · ')
-        : 'Click a style, or drag between styles to mix them';
-    }
-    let raf = 0, live = -1;
-    const pump = () => {                           // one remix per frame at most, at half size while dragging
-      raf = 0; if (!drag) return;
-      const reuse = own ? selected : live;
-      live = app.mixWorld({ ...pos, mode: mode() }, { reuse, small: true });
-      if (live != null && live !== selected) app.preview(live);
-      draw();
-    };
-    cv.addEventListener('pointerdown', (e) => {
-      if (busy()) return;
-      cv.setPointerCapture(e.pointerId);
-      drag = { x0: e.clientX, y0: e.clientY, moved: false, on: near(e) };
-    });
-    cv.addEventListener('pointermove', (e) => {
-      if (!drag) { const h = near(e); if (h !== hover) { hover = h; draw(); } return; }
-      if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
-      drag.moved = true;
-      const snap = near(e, 9);                     // (close to a dot: that style alone)
-      pos = snap ? { x: snap.x, y: snap.y } : toBank(e);
-      if (!raf) raf = requestAnimationFrame(pump);
-    });
-    const end = () => {
-      if (!drag) return;
-      const d = drag; drag = null; cancelAnimationFrame(raf); raf = 0;
-      app.preview(null);
-      if (!d.moved) { if (d.on) pick(app.bankWorld(d.on.id)); return; }
-      const snap = bank.styles.find((s) => s.x === pos.x && s.y === pos.y);
-      if (snap) { pick(app.bankWorld(snap.id)); return; }
-      const i = app.mixWorld({ ...pos, mode: mode() }, { reuse: own ? selected : live });   // (full size)
-      if (i != null) pick(i);
-    };
-    cv.addEventListener('pointerup', end);
-    cv.addEventListener('pointercancel', end);
-    cv.addEventListener('pointerleave', () => { if (!drag && hover) { hover = null; draw(); } });
-    // how the styles mix: Patches (pieces of each, a share of the area each) or Fade (see-through)
-    const seg = el('div', { className: 'seg', role: 'group' });
-    seg.setAttribute('aria-label', 'How styles mix');
-    for (const [v, text, tip] of [['patches', 'Patches', 'Each spot takes one style, in pieces like a collage'],
-                                  ['fade', 'Fade', 'The styles show through each other']]) {
-      const b = el('button', { type: 'button', textContent: text, title: tip });
-      b.setAttribute('aria-pressed', String(mode() === v));
-      b.addEventListener('click', () => {
-        if (S.mixMode === v) return;
-        S.mixMode = v;
-        if (own) { const i = app.mixWorld({ x: own.x, y: own.y, mode: v }, { reuse: selected }); if (i != null) pick(i); }
-        for (const q of seg.children) q.setAttribute('aria-pressed', String(q === b));
-      });
-      seg.append(b);
-    }
-    requestAnimationFrame(draw);
-    return el('div', { className: 'smap-box' }, [cv, label, field('Mix', seg, null)]);
-  }
   // sections of tiles, one per group; selected: the tile shown as chosen; pick(i): what a click does
-  function gallery(selected, pick, { map = false } = {}) {
+  function gallery(selected, pick) {
     const groups = new Map();
     for (const i of app.visualOrder()) {
       const g = app.groupOf(i);
@@ -787,8 +667,8 @@ export function createEditor(app) {
       add.addEventListener('click', () => $('image-file').click());
       grid.append(add);
     }
-    const smap = map ? styleMap(selected, pick) : null;
-    return smap ? [smap, grid] : [grid];
+    const kids = [grid];
+    return kids;
   }
   // Paint's worlds: what the next stroke paints with. The selected mask's world is shown chosen; another
   // world starts a new mask in it (a mask not yet painted just changes world). A mask's world is changed in
@@ -797,7 +677,7 @@ export function createEditor(app) {
     const box = $('world-grid'); if (!box) return;
     const r = region();
     $('worlds-for').textContent = r ? r.name : '';
-    box.replaceChildren(...gallery(r ? r.world : -1, paintWorld, { map: true }));
+    box.replaceChildren(...gallery(r ? r.world : -1, paintWorld));
   }
   function paintWorld(i) {
     if (busy()) return;
@@ -832,7 +712,7 @@ export function createEditor(app) {
   phone.addEventListener('change', renderStrip);   // (a window narrowed to a phone's width)
   // a mask's settings: who steps in, and its edge (sharp: a cut; softer: the world grows out of the scene)
   function maskProps(r) {
-    const kids = [...gallery(r.world, (i) => setMaskWorld(r.id, i), { map: true })];
+    const kids = [...gallery(r.world, (i) => setMaskWorld(r.id, i))];
     if (!r.people) {                                 // who steps in takes the world's colours, or stays as filmed
       const ps = el('div', { className: 'seg', role: 'group' });
       ps.setAttribute('aria-label', 'People who step in');
@@ -1009,7 +889,7 @@ export function createEditor(app) {
     };
     kids.push(pick('Behaviour', BEHAVIOURS, cur.mode, (v) => setObj(o.id, { mode: v })));
     if (cur.mode === 'cross') kids.push(pick('Crosses at', CROSS_AT, cur.at, (v) => setObj(o.id, { at: v })));
-    if (cur.mode === 'world') kids.push(...gallery(cur.world, (i) => setObj(o.id, { world: i }), { map: true }));
+    if (cur.mode === 'world') kids.push(...gallery(cur.world, (i) => setObj(o.id, { world: i })));
     return kids;
   }
   function renderObjects() {
