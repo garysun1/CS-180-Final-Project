@@ -1607,7 +1607,7 @@ function render(now, over = {}) {
     flood: fl && [fl.cx, fl.cy, fl.r], floodSq: fl ? fl.sq : 1, floodBand: fl ? fl.band : 0.6, floodK: fl ? fl.k : 0,
     lens: [S.lens.x * W, S.lens.y * H], lensR: S.lens.r * H,
     glitch, seed: Math.random() * 100, flash: S.flash, mirror: S.mirror, debug: S.debug,
-    hasPlate: !!S.plate, diff: S.diff, gain: S.gain,
+    hasPlate: !!S.plate, diff: S.diff, gain: S.gain, clean: !!S.matte,
     farTex: S.far && S.far.tex, tau: S.tau,
     waveOn: wave != null, wave, prevKind: S.wave && S.wave.prevKind, prevTex: S.wave && S.wave.prevTex,
     burst: !!bs, burstBox: bs && bs.box, burstPer: bs ? bs.per : -1, burstEdge: bs && bs.edge,

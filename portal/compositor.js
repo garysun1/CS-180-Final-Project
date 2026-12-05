@@ -49,6 +49,7 @@ uniform vec4 uGlitchBox;
 uniform float uSplit;                                    // compare: the filmed clip left of this x (0: off)
 uniform vec4 uRipple;                                    // a crossing's ring on the floor: centre px, radius px, strength
 uniform float uSquash, uLensR, uGlitch, uSeed, uFlash, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
+uniform float uClean;                                    // a clean matte (scenes.json: matte): people as filmed, cut out
 uniform float uHasFar, uTau, uWave, uWaveOn, uBurst, uBurstEdge;
 uniform float uBand, uLadN, uLadBase, uPrevN, uPrevBase, uForceRung, uBurstC;
 uniform vec3 uFlood;
@@ -479,6 +480,7 @@ vec3 compose(vec2 uv) {
   vec3 B = plateAt(uv) * uGain;
   float md, mb;
   float a = alphaAt(uv, F, B, md, mb);
+  if (uClean > 0.5) a = maskAt(uv);                       // (the matte as it is: no holes to fill)
   float dark = clamp((1.0 - luma(F) / (luma(B) + 1e-3) - 0.05) / 0.95, 0.0, 1.0) * (1.0 - step(0.1, md));
   float S = 1.0 - clamp(mb * 2.0, 0.0, 1.0) * dark * 0.9;
   int per = box ? uBurstPer : prev ? uPerPrev : uPer;     // only the one who crosses flashes through styles
@@ -502,7 +504,7 @@ vec3 compose(vec2 uv) {
   vec2 pu = per == 2 ? pixelUV(uv) : per == 8 ? asciiUV(uv) : uv;
   vec3 P = person(per, cells ? texture(uCam, pu).rgb : F, uv, A0, A1, A2);
   vec3 Q = person(per, cells ? plateAt(pu) * uGain : B, uv, A0, A1, A2);
-  if (uMatch > 0.5 && !box) {                             // picked with Select: themselves, redrawn, over the frame
+  if (uMatch > 0.5 && !box && uClean < 0.5) {                             // picked with Select: themselves, redrawn, over the frame
     if (per == 0) P = matched(F, uv);
     // only the person: deep inside the mask, or a colour other than the empty scene's (brightness aside,
     // so their shadow stays the camera's); the mask's soft margin stays the camera's too
@@ -525,6 +527,14 @@ vec3 compose(vec2 uv) {
   } else {
     w = cutWeight(px, a, uv);
   }
+  if (uClean > 0.5) {
+    // A clean matte: everyone stays exactly as filmed, in front of whatever world is behind them, with no
+    // shadow ratio, no colour of the world on them and no outline. The world goes by the rule alone (where
+    // the people are does not matter), and at a soft edge the empty scene's share of the filmed pixel is
+    // swapped for the world's (F + (1 - a)(R - B)), so no filmed floor shows as a rim.
+    P = F; Q = B; S = 1.0;
+    w = grow ? smoothstep(0.0, 0.12, u) : cutWeight(px, 0.0, uv);
+  }
   vec3 rs = a > 0.004 ? P + (1.0 - a) * (R - Q) * S : R * S;
   vec3 c = mix(F, clamp(rs, 0.0, 1.0), uLayer > 0.5 ? 1.0 : w);
   gW = w;
@@ -533,7 +543,7 @@ vec3 compose(vec2 uv) {
     float t = (uRipple.z - length((px - uRipple.xy) * vec2(1.0, 1.0 / 0.38))) / (2.5 * uS), t2 = t - 9.0;
     c = 1.0 - (1.0 - c) * (1.0 - vec3(1.0, 0.96, 0.88) * (exp(-t * t) + 0.5 * exp(-t2 * t2)) * uRipple.w * (1.0 - a) * w);   // (only on this world)
   }
-  if (box && a < 0.5) {                                   // ink outline; misregistered edges right after a switch
+  if (box && a < 0.5 && uClean < 0.5) {                   // ink outline; misregistered edges right after a switch
     if (edgeAt(uv) > 0.5) c = vec3(0.07, 0.06, 0.08);
     if (uBurstEdge > 0.5) {
       vec2 sh = vec2(4.0 * uS / uRes.x, 0.0);
@@ -850,7 +860,7 @@ export class Compositor {
     gl.uniform4f(this._u('uRipple'), rp[0], rp[1], rp[2], rp[3]);
     f('uSquash', p.squash); f('uLensR', p.lensR); f('uGlitch', p.glitch); f('uSeed', p.seed);
     f('uFlash', p.flash); f('uMirror', p.mirror ? 1 : 0); f('uDebug', p.debug ? 1 : 0);
-    f('uHasPlate', p.hasPlate ? 1 : 0); f('uDiff', p.diff ? 1 : 0); f('uGain', p.gain);
+    f('uHasPlate', p.hasPlate ? 1 : 0); f('uDiff', p.diff ? 1 : 0); f('uClean', p.clean ? 1 : 0); f('uGain', p.gain);
     f('uS', W / 768);
     f('uHasFar', p.farTex ? 1 : 0); f('uTau', p.tau == null ? 0.5 : p.tau);
     f('uWaveOn', p.waveOn ? 1 : 0); f('uWave', p.wave == null ? -1 : p.wave);
