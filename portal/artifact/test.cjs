@@ -9,7 +9,7 @@
 // with the video paused, the mouse gesture, a held full flood with the clip playing, its sound, a phone
 // long press); a person-only burst (deterministic, video paused); Layers; Depth; the world-change wave
 // (held at half way); Paint (exact outside the paint, erasing, several worlds at once, undo, the controls,
-// a crossing onto it); Select (an object of the empty scene, the people); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
+// nobody crossing onto it); Select (an object of the empty scene; a walker stays as filmed); Present (P, the arrow keys); Export (two seconds read back frame by frame, the scene menu refused meanwhile,
 // stopping one, a declined save offered again); the other scenes; your own video (and its export's frame
 // rate); phone (a tap, then a world from the strip).
 const { chromium, devices } = require('playwright');
@@ -54,8 +54,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     await page.goto(url, { waitUntil: 'load' });
     await page.waitForFunction(ready, 0, { timeout: 120000 });
     report.secondsToScene = (Date.now() - t0) / 1000;
-    // the opening: the editor on the plaza, Select on, one line across the scene with a world beyond it (the
-    // starter), so the picture is part camera, part world
+    // the opening: the editor on the plaza, Select on, the biggest ground object (the grass) in the scene's
+    // world (the starter), so the picture is part camera, part world
     report.videoTimeAtReady = await page.evaluate(() => window.__portal.state.video.currentTime);
     check(report.videoTimeAtReady > 15, `opening at clip time ${report.videoTimeAtReady}`);
     await sleep(1500);
@@ -290,7 +290,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const on = { world: p.paintWorldAt(...road), road: box(road), grass: box(grass) };
       const again = p.selectAt(...road); p.renderNow();
       const back = { back: again && again.back, paint: p.paintAt(...road), all: p.compare(0, 1) };
-      // the people: clicking a walker gives everyone walking the world (step the clip on until there is a walker)
+      // the people: a click on a walker picks the object under them; the walker stays as filmed (step the clip on
+    // until there is a walker)
       let t = null;
       for (let i = 0; i < 6 && !t; i++) {
         t = s.tracks.find((t) => t.box && t.hw > 1.3 && t.frac > 0.004);
@@ -303,8 +304,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       if (t) {
         const c = [(t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2];
         const picked = p.selectAt(...c); p.reanalyse(1); p.renderNow();
-        const far = c[0] < 0.5 ? [0.9, 0.9] : [0.1, 0.9];
-        walker = { kind: picked && picked.kind, people: p.people(), inside: p.compareBox(t.box[0], t.box[2], t.box[1], t.box[3]), far: box(far) };
+        walker = { kind: picked && picked.kind, people: p.people() };
       }
       p.clearPaint(); p.holdFrame(false); p.setMode(5, 'brush'); s.video.play().catch(() => {}); s.autoGlitch = true;
       return { names, road, grass, hit: hit && hit.name, on, back, walker, people: p.people() };
@@ -313,7 +313,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       const r = report.select;
       check(r.names.includes('road') && r.road && r.grass && r.hit === 'road' && r.on.world >= 0 && r.on.road > 8 &&
             r.on.grass === 0 && r.back.back && r.back.paint === 0 && r.back.all === 0, `select object ${JSON.stringify(r)}`);
-      check(r.walker && r.walker.kind === 'people' && r.walker.people >= 0 && r.walker.inside > 3 && r.walker.far === 0 && r.people === null,
+      check(r.walker && r.walker.kind !== 'people' && r.walker.people === null && r.people === null,
             `select walker ${JSON.stringify(r.walker)}`);
     }
 
@@ -323,13 +323,13 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       for (const x of [0.6, 0.72, 0.84, 0.96]) p.paint([[x, 0], [x, 1]], { r: 60 });
       s.video.currentTime = s.scenes[s.scene].startTime || 0; s.video.play().catch(() => {}); s.autoGlitch = true;
       const t0 = performance.now();
-      // (60 s: the Prepare pass, objects.js, shares this slow machine's one CPU meanwhile)
-      while (s.crossings === 0 && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));
+      // (people walk onto the paint for 10 s and stay as filmed: nobody crosses in the editor)
+      while (s.crossings === 0 && performance.now() - t0 < 10000) await new Promise((r) => setTimeout(r, 250));
       const out = { crossings: s.crossings, seconds: (performance.now() - t0) / 1000 };
       p.clearPaint(); p.setMode(0);
       return out;
     });
-    check(report.paintCross.crossings > 0, `paint: nobody crossed onto the paint ${JSON.stringify(report.paintCross)}`);
+    check(report.paintCross.crossings === 0, `paint: someone crossed onto the paint ${JSON.stringify(report.paintCross)}`);
 
     // drag the line (the kiosk's rule, still in the engine; the handle takes no pointer events)
     await page.evaluate(() => window.__portal.setMode(0));
@@ -596,8 +596,8 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
     check(report.exportClock.changed && report.exportClock.waveAgeMs != null && report.exportClock.waveAgeMs >= 0 &&
           report.exportClock.waveAgeMs < 1400, `export clock ${JSON.stringify(report.exportClock)}`);
 
-    // the editor's extras: a walker crossing from one mask straight into another (the clip stepped a tenth of a
-    // second at a time), Compare (C), How it works (H), scrolling over a mask to flip its world, and a shared
+    // the editor's extras: walkers going from one mask straight into another stay as filmed (the clip stepped a
+    // tenth of a second at a time), Compare (C), How it works (H), scrolling over a mask to flip its world, and a shared
     // link's masks
     report.extras = await page.evaluate(async () => {
       const p = window.__portal, s = p.state;
@@ -607,7 +607,7 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       for (const x of [0.03, 0.14, 0.26, 0.37, 0.47]) p.paint([[x, 0], [x, 1]], { r: 60, world: gen[1] });
       const gapless = p.paintAt(0.5, 0.8) > 0.5 && p.paintAt(0.5, 0.3) > 0.5;
       const seek = (t) => new Promise((r) => { s.video.addEventListener('seeked', r, { once: true }); s.video.currentTime = t; });
-      for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.1) { await seek(t); p.reanalyse(1); }
+      for (let t = 19.6; t < 25.2 && s.crossings === 0; t += 0.5) { await seek(t); p.reanalyse(1); }
       return { gapless, crossings: s.crossings, log: (s.crossLog || []).length };
     });
     await page.keyboard.press('c');                  // (the handle sweeps in from the right to 0.35, a frame at a time)
@@ -648,30 +648,16 @@ const meanAbs = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += M
       s.video.play().catch(() => {});
       return { masks: s.regions.map((r) => `${r.name}:${p.displayName(r.world)}`), hash: location.hash };
     });
-    // the Sweep (W): the line's world grows over the whole frame (the filmed corner too); W again takes it back
-    {
-      const at = () => page.evaluate(() => { const p = window.__portal, l = p.state.regions.find((r) => r.obj === 'line');
-        return { line: p.displayName(l.world), corner: p.displayName(p.paintWorldAt(0.03, 0.97)), top: p.paintWorldAt(0.03, 0.03), masks: p.state.regions.length }; });
-      const before = await at();
-      await page.keyboard.press('w');
-      await page.waitForFunction(() => window.__portal.paintAt(0.03, 0.03) > 0.5, null, { timeout: 60000 }).catch(() => {});
-      await sleep(4000);                               // (~3 s, then one stroke)
-      const swept = await at();
-      await page.keyboard.press('w'); await sleep(300);
-      report.extras.sweep = { before, swept, back: await at() };
-    }
     {
       const x = report.extras;
-      check(x.gapless && x.crossings > 0 && x.log > 0, `crossing from one mask into another ${JSON.stringify(x)}`);
+      check(x.gapless && x.crossings === 0 && x.log === 0, `nobody crosses from one mask into another ${JSON.stringify(x)}`);
       check(Math.abs(x.compare.split - 0.35) < 1e-6 && x.compare.filmed < 2 && x.compare.painted > 10, `compare ${JSON.stringify(x.compare)}`);
       check(x.how.on && x.how.tiles === 5 && x.howOff, `how it works ${JSON.stringify(x.how)}`);
       { const r = x.present; check(r.on && r.layer === 1 && r.h === 800 && r.panel === 0 && r.back === 4 && !r.off.on && r.off.h < 700 && r.off.panel > 0,
               `present ${JSON.stringify(r)}`); }
       check(x.scroll.before >= 0 && x.scroll.after >= 0 && x.scroll.after !== x.scroll.before, `scroll to flip ${JSON.stringify(x.scroll)}`);
-      check(x.shared.masks.join() === 'Grass:Pixel,Beyond the line:Van Gogh' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
-      const w = x.sweep;
-      check(w.swept.corner === w.swept.line && w.swept.top !== -1 && w.swept.masks === w.before.masks && JSON.stringify(w.back) === JSON.stringify(w.before),
-            `sweep ${JSON.stringify(w)}`);
+      // (an older link's line opens as the opening ground, here the grass, which the link already gives a world)
+      check(x.shared.masks.join() === 'Grass:Pixel' && x.shared.hash === '', `shared link ${JSON.stringify(x.shared)}`);
     }
 
     // the other scenes

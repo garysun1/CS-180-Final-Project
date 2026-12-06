@@ -261,9 +261,10 @@ function scheduleSegmentation(reset = false) {
   if (segPending || !v) return;
   segPending = true;
   const g = segGen;
-  const run = () => {
+  const run = (now, meta) => {
     if (g !== segGen) return;
     segPending = false;
+    S.mediaT = meta && meta.mediaTime != null ? meta.mediaTime : null;   // (the shown frame's own time)
     if (!S.exporting) onVideoFrame();               // (Export analyses its own frames)
     scheduleSegmentation();
   };
@@ -282,9 +283,14 @@ function onVideoFrame() {
   if (!comp || !v || (v.videoWidth || v.width) !== canvas.width) return;
   const t0 = performance.now();
   // a scene with its own matte (scenes.json: matte) takes this frame's mask from it, as it is
-  const pre = S.matte ? matteFrame(heldFrame && S.frameT != null ? S.frameT : (S.video ? S.video.currentTime : 0)) : null;
+  const pre = S.matte ? matteFrame(heldFrame && S.frameT != null ? S.frameT
+    : S.mediaT != null && S.video && !S.video.paused ? S.mediaT : (S.video ? S.video.currentTime : 0)) : null;
   const res = !pre && seg ? segmentFrame(seg, v, t0) : null;     // without the segmenter, the background difference alone
   if (!pre && seg && !res) return;
+  // the frame and its matte go up together (render() would otherwise draw the video's next frame under this
+  // frame's matte, and a walker's cut-out would trail them by a frame)
+  S.camWithMatte = !!(pre && !heldFrame && S.video && S.video.requestVideoFrameCallback);
+  if (S.camWithMatte) comp.uploadImage(comp.tex.cam, v);
   const comb = pre || combineMasks(res, v);
   S.segMs = 0.9 * S.segMs + 0.1 * (performance.now() - t0);
   if (!S.mask || S.mask.w !== comb.w || S.mask.h !== comb.h) {
@@ -325,7 +331,9 @@ async function loadMatte(m) {
   return { ...m, data: bytes, n: bytes.length / (m.w * m.h) };
 }
 function matteFrame(t) {
-  const m = S.matte, px = m.w * m.h, i = Math.min(m.n - 1, Math.max(0, Math.round(t * m.fps)));
+  // the frame shown at time t: the one that began at or just before it (rounding to the nearest would take the
+  // next frame for the second half of each, a frame early, and a walker's matte would trail them)
+  const m = S.matte, px = m.w * m.h, i = Math.min(m.n - 1, Math.max(0, Math.floor(t * m.fps + 0.05)));
   const src = m.data.subarray(i * px, (i + 1) * px), out = new Float32Array(px);
   for (let k = 0; k < px; k++) out[k] = src[k] / 255;
   return { data: out, w: m.w, h: m.h };
@@ -503,12 +511,12 @@ function personRule(b, fl) {
   return { w, u, world: S.world };
 }
 // ------------------------------------------------------------------ objects (objects.js; the editor's Select lists them)
-// Everything that moves (people, cars) stays as filmed: worlds restyle the still scene's objects, never what
-// crosses them (a restyle of a moving thing distorts it). The engine still knows the other behaviours, 'cross'
-// (takes the world of the mask it stands on) and 'world' (carries one world), but nothing sets them.
-const OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' });
+// In the editor (Paint, mode 5) everything that moves (people, cars) stays as filmed: worlds restyle the still
+// scene's objects, never what crosses them (a restyle of a moving thing distorts it). The kiosk's rules (the
+// line, the flood) keep 'cross': whoever steps over takes the world they step into.
+const OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' }), OBJ_CROSS = Object.freeze({ mode: 'cross', at: 'bottom' });
 S.objDefault = OBJ_REAL;
-function objSetting() { return OBJ_REAL; }
+function objSetting() { return S.mode === 5 ? OBJ_REAL : OBJ_CROSS; }
 // A world an object carries is drawn as its own pass, under this key (no paint, only the object)
 const OWN = '@w';
 const ownKey = (i) => `${OWN}${i}`;
@@ -1060,7 +1068,7 @@ function starter(world = S.world) {
   for (let i = 0; i < o.ids.length; i++) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
   const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
   const k = ids.find((i) => GROUND.test(o.names[i].toLowerCase())) ?? ids[0];
-  if (k == null) return 0;
+  if (k == null || S.regions.some((q) => q.obj === `o${k}`)) return 0;
   const r = editor.makeMask({ world, name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
   if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
@@ -1547,8 +1555,8 @@ function frame(now) {
 function render(now, over = {}) {
   if (!comp || !S.video) return false;
   const v = frameSource();
-  if (v) comp.uploadImage(comp.tex.cam, v);
-  else if (over.view == null && over.rung == null) return false;   // (a forced view needs no camera frame)
+  if (v && !(S.camWithMatte && v === S.video)) comp.uploadImage(comp.tex.cam, v);   // (with a matte: onVideoFrame)
+  else if (!v && over.view == null && over.rung == null) return false;   // (a forced view needs no camera frame)
   if (S.autoCycle && now - S.lastCycle > 6000 && !over.view && over.rung == null) { S.lastCycle = now; stepWorld(1); }
   const W = canvas.width, H = canvas.height, w = currentWorld();
   let bg = w.kind, per = w.kind, worldTex = w.tex, field = w.field, lad = ladderOf(w), pattern = w.pattern;
