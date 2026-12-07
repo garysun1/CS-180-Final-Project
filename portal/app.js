@@ -5,6 +5,7 @@ import { Compositor, IDENTITY_FIELD } from './compositor.js';
 import { PlateCapture, fitColourField, toImageData } from './plate.js';
 import { PortalAudio } from './audio.js';
 import { Painting } from './paint.js';
+import { styleAt, changeAt, SPREAD_S, Infection } from './timed.js';
 import { canSave, exportVideo, probeVideo, saveFile, saveReady } from './export.js';
 import { createEditor } from './editor.js';
 import { GW, Prepared, blobsOf, diffMask, loadPass, medianPlate, prepare, savePass } from './objects.js';
@@ -95,7 +96,7 @@ function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
 function keyWorld(k) {                           // (a mask since deleted: -1; a world tried on with the pointer: that one)
   if (isOwnKey(k)) return +k.slice(OWN.length);   // (a world an object carries, objects.js)
   if (S.preview && S.preview.k === k && S.region === k) return S.preview.w;
-  const r = regionOf(k); return r ? r.world : typeof k === 'number' ? k : -1;
+  const r = regionOf(k); return r ? (r.keys ? styleAt(r, frameTime()) : r.world) : typeof k === 'number' ? k : -1;
 }
 function keyGrow(k) { if (isOwnKey(k)) return false; const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
 function paintKey() { return CFG.editor ? S.region : S.world; }
@@ -572,6 +573,16 @@ function releaseFlood(keepIfFull, at = clock()) {
 // the binary rule (w), so they fire at the line in Grow too; Grow's per-person colour is u at the feet.
 // While a flood is open, it decides for everyone by their feet, so crossings and bursts follow its front.
 const SPLASH_MS = 700, splashes = new Map(), splashCanvas = document.createElement('canvas');   // mask key -> {x, y, t0}
+// timed styles (timed.js): each object mask's look, and the changes under way this frame (mask key -> change)
+const infection = new Infection(), changes = new Map();
+// a key just made while the clip is paused spreads anyway, by the clock (S.keyAnim: {key, t0})
+function keyAnim() {
+  const a = S.keyAnim, v = S.video;
+  if (!a || S.exporting || (v && !v.paused)) return null;
+  const f = (performance.now() - a.t0) / 1000 / SPREAD_S;
+  if (f >= 1) { S.keyAnim = null; return null; }
+  return { key: a.key, f };
+}
 let lostTracks = [], lastFrameT = null;        // people not seen for a moment; the clip time last analysed
 // Forget who is who (a new source, another rule, a jump in the clip)
 function resetTracks() { S.tracks = []; lostTracks = []; S.burst = null; lastFrameT = null; }
@@ -853,7 +864,7 @@ function setMode(m, quiet = false, tool = m === 5 ? S.tool : undefined) {
 // Several worlds can be painted at once: the current world chip is the brush's world.
 function brushPx(r = S.brush.r) { return r * canvas.width / 768; }
 function ensurePainting() { if (painting.resize(canvas.width, canvas.height)) dropPaintTex(); }
-function dropPaintTex() { for (const t of paintTex.values()) comp.gl.deleteTexture(t); paintTex.clear(); }
+function dropPaintTex() { for (const t of paintTex.values()) comp.gl.deleteTexture(t); paintTex.clear(); infection.clear(); }
 function texOf(k) { if (!paintTex.has(k)) paintTex.set(k, comp.newTexture()); return paintTex.get(k); }
 function beginStroke(x, y, erase, r = S.brush.r) {
   ensurePainting();
@@ -1030,7 +1041,7 @@ function magicAt(x, y, { quiet = false } = {}) {
   else {
     const people = hit.kind === 'people';
     r = editor.makeMask({ world: w, name: cap(hit.name), obj: key, people, shape: people ? null : { kind: 'object', id: hit.id } });
-    if (!people && !S.exporting) splashes.set(r.id, { x, y, t0: performance.now() });
+    if (!people && !S.exporting && !r.keys) splashes.set(r.id, { x, y, t0: performance.now() });   // (a timed change spreads its own way)
   }
   if (!quiet) toast(`${cap(hit.name)} → ${displayName(S.worlds[w])}`, 2500);
   S.pwStale = true; renderControls();
@@ -1083,7 +1094,7 @@ function giveObject(k, w) {
   r = editor.makeMask({ world: w, name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
   let n = 0, sx = 0, sy = 0;
   for (let i = 0; i < o.ids.length; i++) if (o.ids[i] === k) { n++; sx += (i % o.w) / o.w; sy += Math.floor(i / o.w) / o.h; }
-  if (n && !S.exporting) splashes.set(r.id, { x: sx / n, y: sy / n, t0: performance.now() });
+  if (n && !S.exporting && !r.keys) splashes.set(r.id, { x: sx / n, y: sy / n, t0: performance.now() });
   S.pwStale = true; renderControls();
   return r;
 }
@@ -1588,9 +1599,11 @@ function render(now, over = {}) {
   if (fl && S.mode !== 5) uploadPW(lastBlobs, (b) => { const r = personRule(b, fl); return grow ? r.u : r.w; });
   floodSound(S.exporting ? null : fl);              // (the Reveal is silent)
   ensurePainting();
+  changes.clear();
   for (const [k, m] of painting.masks) {
     if (m.empty) {                                 // nothing painted (cleared, deleted): no texture (it comes back when painted)
-      const t = paintTex.get(k); if (t) { comp.gl.deleteTexture(t); paintTex.delete(k); }
+      for (const q of [k, `${k}~`]) { const t = paintTex.get(q); if (t) { comp.gl.deleteTexture(t); paintTex.delete(q); } }
+      infection.drop(k);
       continue;
     }
     const sp = splashes.get(k);
@@ -1608,6 +1621,18 @@ function render(now, over = {}) {
         comp.uploadPaint(texOf(k), c); m.dirty = false;
         continue;
       }
+    }
+    // a mask made from an object: tendrils around it, and its timed changes spreading (timed.js)
+    const r = regionOf(k);
+    if (r && r.obj && /^o\d+$/.test(r.obj)) {
+      const F = infection.fields(k, m, m.dirty); m.dirty = false; m.box = null;
+      const ch = r.keys ? changeAt(r, frameTime(), keyAnim(), !S.exporting && !!S.video && S.video.paused) : null;
+      if (ch) {
+        infection.change(F, ch);
+        comp.uploadR8(texOf(k), F.cur, F.w, F.h); comp.uploadR8(texOf(`${k}~`), F.prev, F.w, F.h);
+        changes.set(k, ch); F.shown = null;
+      } else if (F.shown !== F.base) { comp.uploadR8(texOf(k), F.base, F.w, F.h); F.shown = F.base; }
+      continue;
     }
     if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas, m.box); m.dirty = false; m.box = null; }
   }
@@ -1683,8 +1708,8 @@ function drawPainted(p, bs, grow) {
   const ws = [...new Set([...painted, ...(pk != null ? [pk] : []), ...own])];
   if (!ws.length) { uploadPW(lastBlobs, () => 0); comp.draw(p); return; }   // nothing painted or picked: the camera frame
   let n = 0;
-  const pass = (k, extra) => {
-    const w = S.worlds[keyWorld(k)], burst = !!bs && !!S.burst && S.burst.key === k, g = keyGrow(k);
+  const pass = (k, { from = null, ...extra }) => {
+    const w = S.worlds[from != null ? from : keyWorld(k)], burst = !!bs && !!S.burst && S.burst.key === k, g = keyGrow(k);
     if (!w) return;
     comp.draw({ ...p, seam: g, bg: w.kind === 0 && !w.tex ? 1 : w.kind, per: p.glitch ? p.per : w.kind, worldTex: w.tex,
                 field: w.field, lad: ladderOf(w), pattern: w.pattern, paintTex: 'paintTex' in extra ? extra.paintTex : texOf(k), layer: n > 0,
@@ -1697,6 +1722,8 @@ function drawPainted(p, bs, grow) {
     const g = keyGrow(k);
     if (painted.includes(k)) {
       uploadPW(lastBlobs, (b) => (b.world === k && pk == null ? (g ? b.u : b.w) * gate(b, g) : 0));
+      const ch = changes.get(k);                    // (a timed change under way: the old style first, where it still is)
+      if (ch && ch.from >= 0) pass(k, { from: ch.from, paintTex: texOf(`${k}~`) });
       pass(k, {});
       // the editor: people who stepped into this mask take its world's colours (unless it keeps them as filmed)
       const r = regionOf(k);

@@ -59,6 +59,7 @@ const PHONE = '(max-width: 900px), (max-height: 520px)';   // the page's phone l
 import { shapePath, depthCanvas, depthTau } from './paint.js';
 import { GW } from './objects.js';
 import { masksKey, recent } from './uploads.js';
+import { styleAt, withKey } from './timed.js';
 
 export function createEditor(app) {
   const { S, painting } = app;
@@ -87,6 +88,41 @@ export function createEditor(app) {
   // ---------------------------------------------------------------- masks
   const region = () => app.regionOf(S.region);
   const snapshot = () => S.regions.map((r) => ({ ...r }));
+
+  // ---------------------------------------------------------------- timed styles (timed.js)
+  // With Timed on (the button by Loop, or T), a style picked for an object starts at the playhead, spreading
+  // from where you clicked, instead of covering the whole clip; Back to filmed does the same. The selected
+  // object's changes show on the timeline and in its settings.
+  const isObjMask = (r) => !!(r && r.obj && /^o\d+$/.test(r.obj));
+  const timeNow = () => app.frameTime();
+  let lastAt = null;                                 // (where the picture was last clicked: a change starts there)
+  const pointNow = () => (lastAt && performance.now() - lastAt.at < 2500 ? [lastAt.x, lastAt.y] : [null, null]);
+  const styleNow = (r) => (r.keys ? styleAt(r, timeNow()) : r.world);
+  function animate(keys, t) {                        // (paused: the change just made still spreads, app.js keyAnim)
+    const key = keys && keys.find((k) => Math.abs(k.t - t) < 1e-6);
+    if (key && S.video && S.video.paused) S.keyAnim = { key, t0: performance.now() };
+  }
+  // the object mask r turns w (-1: as filmed) at the playhead
+  function timedKey(r, w) {
+    if (busy()) return;
+    const t = timeNow(), [x, y] = pointNow(), keys = withKey(r.keys, r.world, t, w, x, y);
+    if (keys.length === 1 && keys[0].w < 0) { deleteMask(r.id); return; }   // (as filmed all along)
+    dropFresh(r.id); S.region = r.id; S.object = null;
+    edit(() => { r.keys = keys.length > 1 ? keys : null; if (keys.length === 1) r.world = keys[0].w; else if (w >= 0) r.world = w; });
+    animate(r.keys, t);
+    if (w >= 0) app.setWorld(w, true);
+    app.toast(`${r.name} → ${w < 0 ? 'as filmed' : app.displayName(w)} at ${fmt(t)}`, 1600);
+  }
+  function removeKey(r, i) {
+    const ks = r.keys.filter((_, j) => j !== i), keys = ks.filter((k, j) => j === 0 || k.w !== ks[j - 1].w);
+    if (keys.length === 1 && keys[0].w < 0) { deleteMask(r.id); return; }
+    edit(() => { r.keys = keys.length > 1 ? keys : null; if (keys.length === 1) r.world = keys[0].w; });
+  }
+  function setTimed(on = !S.timed) {
+    S.timed = on;
+    app.toast(on ? 'Timed: a style you pick starts at the playhead' : 'A style you pick covers the whole clip', 2200);
+    render();
+  }
   // a world's colour for swatches: the mean of its image (a filter: a fixed one)
   const colours = new WeakMap();                     // (by world object: a scene's old worlds go with it)
   function colourOf(i) {
@@ -167,14 +203,21 @@ export function createEditor(app) {
     // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
     const e = edit(() => {
       r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true;
+      const t = timeNow();
+      if (S.timed && !starting && isObjMask(r) && t > 0.2) { const [x, y] = pointNow(); r.keys = [{ t: 0, w: -1, x: null, y: null }, { t, w: world, x, y }]; }
       if (shape) { painting.setSoft(r.id, r.soft); painting.shape(r.id, shape); }
     }, shape ? 1 : 0);
     if (!shape && !obj && !people) made = e;          // (a Select drag's Brush: its stroke comes next)
+    if (r.keys) animate(r.keys, r.keys[1].t);
     app.setWorld(world, true);
     return r;
   }
   const busy = () => { const b = !!(S.exporting || S.exportWait); if (b) app.toast('Exporting: Stop it first to change the picture', 2000); return b; };
-  function setMaskWorld(id, w) { if (busy()) return; const r = app.regionOf(id); if (!r) return; dropFresh(id); S.region = id; S.object = null; edit(() => { r.world = w; }); app.setWorld(w, true); }
+  function setMaskWorld(id, w) {
+    if (busy()) return; const r = app.regionOf(id); if (!r) return;
+    if (S.timed && isObjMask(r)) { timedKey(r, w); return; }
+    dropFresh(id); S.region = id; S.object = null; edit(() => { r.world = w; r.keys = null; }); app.setWorld(w, true);
+  }
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; S.object = null; openObj = null; changed(false); }
   function deleteMask(id) {
@@ -240,7 +283,8 @@ export function createEditor(app) {
     try {
       data = JSON.stringify({
           v: 1, next: nextId, sel: S.region, strokes: painting.save(), map: objectMap(),
-          regions: S.regions.filter((r) => !r.fresh).map((r) => ({ ...r, worldName: worldId(r.world) })),
+          regions: S.regions.filter((r) => !r.fresh).map((r) => ({ ...r, worldName: worldId(r.world),
+            keys: r.keys ? r.keys.map((k) => ({ ...k, w: k.w < 0 ? null : worldId(k.w) })) : undefined })),
           // object settings, by id; they come back only on the same objects (objSig)
           objSig: S.objs ? objSig(S.objs) : pendingObjs && pendingObjs.sig,
           // (until the objects are found again, the settings waiting for them)
@@ -275,8 +319,14 @@ export function createEditor(app) {
       pendingObjs = { sig: d.objSig, list: d.objects.map(({ worldName, ...o }) => ({ ...o, world: worldName ? byName(worldName) : undefined }))
         .filter((o) => o.mode !== 'world' || o.world >= 0) };
     }
-    const regions = d.regions.map((r) => ({ ...r, world: byName(r.worldName) })).filter((r) => r.world >= 0)
-      .map(({ worldName, ...r }) => r);
+    const keysOf = (ks) => {                         // (a key whose world is gone is dropped)
+      if (!Array.isArray(ks)) return null;
+      const out = ks.map((k) => ({ ...k, w: k.w == null ? -1 : byName(k.w), gone: k.w != null && byName(k.w) < 0 })).filter((k) => !k.gone)
+        .map(({ gone, ...k }) => k);
+      return out.length > 1 ? out : null;
+    };
+    const regions = d.regions.map((r) => ({ ...r, world: byName(r.worldName), keys: keysOf(r.keys) })).filter((r) => r.world >= 0)
+      .map(({ worldName, ...r }) => (r.keys ? r : (delete r.keys, r)));
     // a scene you edited and left with no masks (cleared, say) stays that way: no opening line again
     if (!regions.length) { S.regions = []; S.region = null; return true; }
     nextId = d.next || regions.length + 1;
@@ -294,8 +344,15 @@ export function createEditor(app) {
   function sharedHere() {
     const q = new URLSearchParams(location.hash.slice(1)), sc = S.scenes[S.scene];
     if (!sc || q.get('scene') !== (sc.id || sc.name) || !q.get('w')) return null;
-    const items = q.get('w').split(',').map((it) => it.split(':'))
-      .map(([k, n]) => [k, S.worlds.findIndex((w, i) => slug(i) === n)]).filter(([k, w]) => k && w >= 0);
+    const bySlug = (n) => (n === 'real' ? -1 : S.worlds.findIndex((w, i) => slug(i) === n));
+    const items = q.get('w').split(',').map((it) => it.split(':')).map(([k, n = '']) => {
+      if (!n.includes('~')) return [k, bySlug(n), null];
+      const p = n.split('~'), keys = [];                // (timed: time~style~time~style...)
+      for (let i = 0; i + 1 < p.length; i += 2) { const w = bySlug(p[i + 1]); if (isFinite(+p[i]) && (w >= 0 || p[i + 1] === 'real')) keys.push({ t: +p[i], w, x: null, y: null }); }
+      if (keys.length && keys[0].t > 0) keys.unshift({ t: 0, w: -1, x: null, y: null });
+      const first = keys.find((x) => x.w >= 0);
+      return [k, first ? first.w : -1, keys.length > 1 ? keys : null];
+    }).filter(([k, w]) => k && w >= 0);
     return items.length ? items : null;
   }
   function share() {
@@ -306,7 +363,8 @@ export function createEditor(app) {
     for (const st of painting.save()) { const k = st.clear != null ? st.clear : st.drop != null ? st.drop : st.world; n.set(k, (n.get(k) || 0) + 1); }
     const shown = S.regions.filter((r) => !r.hidden);
     const clicked = (r) => r.obj && r.obj !== 'people' && (n.get(r.id) || 0) === 1;
-    const items = [...shown.filter(clicked).map((r) => `${r.obj}:${slug(r.world)}`),
+    const look = (r) => (r.keys ? r.keys.map((k) => `${+k.t.toFixed(2)}~${k.w < 0 ? 'real' : slug(k.w)}`).join('~') : slug(r.world));
+    const items = [...shown.filter(clicked).map((r) => `${r.obj}:${look(r)}`),
                    ...shown.filter((r) => r.people).slice(0, 1).map((r) => `people:${slug(r.world)}`)];
     const left = shown.filter((r) => !clicked(r) && !(r.people && (n.get(r.id) || 0) === 0)).length;
     if (!items.length) { app.toast(`${phone.matches ? 'Tap' : 'Double-click'} things in the picture first.`, 3000); return; }
@@ -334,7 +392,7 @@ export function createEditor(app) {
     toolSet('select');
     if (shared) {                                   // a shared link: its worlds (saved over yours only once you edit)
       starting = true;
-      try { for (const [k, w] of shared) app.sharedMask(k, w); } finally { starting = false; }
+      try { for (const [k, w, keys] of shared) { const r = app.sharedMask(k, w); if (r && r.id && keys) r.keys = keys; } } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;
       try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
     } else if (!restored && S.scene >= 0) {                 // a built-in scene not yet yours: open on a composition, people already crossing
@@ -386,7 +444,9 @@ export function createEditor(app) {
   function useWorld(i) {
     if (busy()) return;
     if (!region() && S.object != null && objOf(S.object)) { setObj(S.object, { mode: 'world', world: i }); return; }   // (an object: its own world)
-    if (!region()) { startMask(i); return; } setRegion({ world: i }); app.setWorld(i, true); }
+    if (!region()) { startMask(i); return; }
+    if (isObjMask(region())) { setMaskWorld(S.region, i); return; }
+    setRegion({ world: i }); app.setWorld(i, true); }
   function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
 
   // ---------------------------------------------------------------- tools
@@ -401,6 +461,7 @@ export function createEditor(app) {
   // and its settings open in the panel; a click on nothing selects nothing. A phone has no panel: a tap
   // gives what it touches another world (app.js magicAt).
   function pick(x, y) {
+    lastAt = { x, y, at: performance.now() };
     if (phone.matches) { app.magicAt(x, y); return; }
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
     if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
@@ -409,6 +470,7 @@ export function createEditor(app) {
   // Select: a double-click gives what is under it the next world. A mask painted by hand takes it; an object
   // of the still scene (the sky, the road) gets or changes its mask. What moves stays as filmed.
   function roll(x, y) {
+    lastAt = { x, y, at: performance.now() };
     if (phone.matches || tool !== 'select' || S.layers || busy()) return;
     const ord = app.visualOrder(), next = (w) => ord[(ord.indexOf(w) + 1) % ord.length];
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
@@ -671,8 +733,22 @@ export function createEditor(app) {
   }
   phone.addEventListener('change', renderStrip);   // (a window narrowed to a phone's width)
   // a mask's settings: its world, and its edge (sharp: a cut; softer: the world grows out of the scene)
+  function keyList(r) {
+    const rows = r.keys.map((k, i) => {
+      const go = el('button', { type: 'button', className: 'kt', textContent: fmt(k.t), title: 'Go there' });
+      go.addEventListener('click', () => seek(k.t + 0.01));
+      const dot = el('i', { className: 'dot' }); dot.style.background = k.w < 0 ? 'transparent' : colourOf(k.w);
+      const row = el('div', { className: 'key' }, [go, dot, el('span', { className: 'kn', textContent: k.w < 0 ? 'As filmed' : app.displayName(k.w) })]);
+      if (i > 0) {
+        const x = el('button', { type: 'button', className: 'kx', textContent: '✕', title: 'Remove this change' });
+        x.addEventListener('click', () => removeKey(r, i)); row.append(x);
+      }
+      return row;
+    });
+    return el('div', { className: 'keys' }, [el('label', { textContent: 'Over time' }), ...rows]);
+  }
   function maskProps(r) {
-    const kids = [...gallery(r.world, (i) => setMaskWorld(r.id, i))];
+    const kids = [...(r.keys ? [keyList(r)] : []), ...gallery(styleNow(r), (i) => setMaskWorld(r.id, i))];
     // one slider: at Sharp the mask is a cut; past it, a soft edge (Morph) that widens toward Soft
     const word = (v) => (v <= 0 ? 'Sharp' : v < 0.5 ? 'Soft' : 'Softer');
     const v0 = r.grow ? (r.soft - EDGE.min) / (EDGE.max - EDGE.min) * 0.95 + 0.05 : 0;
@@ -789,7 +865,8 @@ export function createEditor(app) {
       } else {
         name = el('span', { className: 'n', textContent: r.name, title: 'Double-click to rename' });
       }
-      const style = el('span', { className: 's', textContent: app.displayName(r.world) + (r.people ? ' · people' : '') });
+      const n = r.keys ? r.keys.length - 1 : 0;
+      const style = el('span', { className: 's', textContent: n ? `Timed · ${n} change${n > 1 ? 's' : ''}` : app.displayName(r.world) + (r.people ? ' · people' : '') });
       const open = r.id === S.region;
       row.append(eye, thumb(r), name, style, svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
       // a click opens the mask's settings under its row; a click on the open one closes them
@@ -799,8 +876,9 @@ export function createEditor(app) {
       row.addEventListener('dblclick', () => { renaming = r.id; render(); });
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); selectMask(r.id); openMenu(e.clientX, e.clientY, r); });
       if (!open) return [row];
-      const del = el('button', { type: 'button', className: 'del', textContent: r.obj && /^o\d+$/.test(r.obj) ? 'Back to filmed' : 'Delete' });
-      del.addEventListener('click', () => deleteMask(r.id));
+      const timedOff = S.timed && isObjMask(r);
+      const del = el('button', { type: 'button', className: 'del', textContent: timedOff ? 'Back to filmed from here' : isObjMask(r) ? 'Back to filmed' : 'Delete' });
+      del.addEventListener('click', () => (timedOff ? timedKey(r, -1) : deleteMask(r.id)));
       const drop = el('div', { className: 'drop pb' }, [...maskProps(r), del]);
       return [row, drop];
     }
@@ -1156,6 +1234,35 @@ export function createEditor(app) {
     const d = v.duration, step = d > 60 ? 10 : d > 30 ? 5 : d > 12 ? 2 : 1, kids = [];
     for (let t = 0; t <= d + 1e-6; t += step) kids.push(el('span', { textContent: fmt(t, false), style: `left:${100 * t / d}%` }));
     ruler.replaceChildren(...kids);
+    renderKeys();
+  }
+  // the selected mask's timed changes on the timeline: a span in each style's colour, a mark where it changes
+  let keysFor = '';
+  function renderKeys() {
+    const track = $('track'), v = S.video; if (!track) return;
+    const r = region(), d = v && isFinite(v.duration) ? v.duration : 0;
+    const key = r && r.keys && d ? `${d}:${JSON.stringify(r.keys)}` : '';
+    if (key === keysFor) return;
+    keysFor = key;
+    let lane = $('keylane');
+    if (!lane) { lane = el('div', { id: 'keylane' }); track.append(lane); }
+    lane.replaceChildren();
+    if (!key) return;
+    r.keys.forEach((k, i) => {
+      const t1 = i + 1 < r.keys.length ? r.keys[i + 1].t : d;
+      if (k.w >= 0) {
+        const seg = el('div', { className: 'seg', title: `${app.displayName(k.w)} ${fmt(k.t, false)}–${fmt(t1, false)}` });
+        Object.assign(seg.style, { left: `${100 * k.t / d}%`, width: `${100 * (t1 - k.t) / d}%`, background: colourOf(k.w) });
+        lane.append(seg);
+      }
+      if (i > 0) {
+        const mk = el('button', { type: 'button', className: 'mk', title: `${k.w < 0 ? 'As filmed' : app.displayName(k.w)} at ${fmt(k.t)}` });
+        mk.style.left = `${100 * k.t / d}%`;
+        mk.addEventListener('pointerdown', (e) => e.stopPropagation());
+        mk.addEventListener('click', () => seek(k.t + 0.01));
+        lane.append(mk);
+      }
+    });
   }
   // a dot on the timeline wherever someone crossed into a world (in its colour); a click jumps just before it
   function renderCrossings() {
@@ -1247,7 +1354,8 @@ export function createEditor(app) {
     for (const [id, on] of [['masks-view', tool === 'select'], ['worlds-view', tool === 'brush']]) {
       if ($(id)) $(id).hidden = !on;
     }
-    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip();
+    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip(); renderKeys();
+    if ($('b-timed')) $('b-timed').setAttribute('aria-pressed', String(!!S.timed));
   }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
@@ -1255,6 +1363,7 @@ export function createEditor(app) {
     on('b-surprise', 'click', () => { const n = app.surprise(); if (n) app.toast('Surprise!', 1200); });
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
+    on('b-timed', 'click', () => setTimed());
     // a button clicked with the mouse lets go of the focus, so Space plays and pauses again (the keyboard keeps it)
     addEventListener('pointerup', (e) => {
       const b = e.pointerType === 'mouse' && e.target.closest && e.target.closest('header button, #timeline button, .cross');
@@ -1320,6 +1429,7 @@ export function createEditor(app) {
     else if (e.key === '[') app.setBrush(S.brush.r / 1.2);
     else if (e.key === ']') app.setBrush(S.brush.r * 1.2);
     else if (k === 'n') addMask();
+    else if (k === 't') setTimed();
     else if (k === 'c') compare();
     else if (k === 'h') how();
     else if (k === 'p') present();

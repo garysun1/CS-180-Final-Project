@@ -173,7 +173,20 @@
   #timeline .ph .ib { width: 22px; height: 22px; color: var(--ink); }
   #time { font-variant-numeric: tabular-nums; color: var(--ink-2); font-weight: 400; }
   #b-loop { width: auto; margin-right: 6px; padding: 0 8px; color: var(--ink-2); font-weight: 400; }
-  #b-loop[aria-pressed=true] { color: var(--accent); }
+  #b-loop[aria-pressed=true], #b-timed[aria-pressed=true] { color: var(--accent); }
+  #b-timed { width: auto; margin-right: 2px; padding: 0 8px; color: var(--ink-2); font-weight: 400; }
+  #keylane { position: absolute; left: 14px; right: 14px; bottom: 3px; height: 8px; pointer-events: none; }
+  #keylane .seg { position: absolute; top: 0; bottom: 0; border-radius: 2px; opacity: .85; }
+  #keylane .mk { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; padding: 0; border: 0; border-radius: 1px;
+    background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.7); cursor: pointer; pointer-events: auto; }
+  .keys { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+  .keys label { color: var(--ink-2); margin-bottom: 2px; }
+  .keys .key { display: grid; grid-template-columns: 64px 10px minmax(0, 1fr) 22px; align-items: center; gap: 6px; }
+  .keys .kt { height: 22px; padding: 0 6px; border: 0; border-radius: 2px; background: var(--field); color: var(--ink); font-variant-numeric: tabular-nums; text-align: left; }
+  .keys .dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--edge); }
+  .keys .kn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .keys .kx { width: 22px; height: 22px; padding: 0; border: 0; background: none; color: var(--ink-2); }
+  .keys .kx:hover { color: var(--ink); }
   .tl { position: relative; flex: 1; display: grid; grid-template-rows: 18px minmax(0, 1fr); }
   #ruler { grid-row: 1; position: relative; margin: 0 14px; color: var(--ink-2); font-size: 10px; font-variant-numeric: tabular-nums; }
   #ruler span { position: absolute; top: 3px; transform: translateX(-50%); }
@@ -291,6 +304,7 @@
       <button type="button" class="ib" id="b-play" aria-label="Pause (Space)"></button>
       <span id="time">0:00.00 / 0:00.00</span>
       <span class="spacer"></span>
+      <button type="button" class="ib" id="b-timed" aria-pressed="false" title="Timed (T): a style you pick starts at the playhead">Timed</button>
       <button type="button" class="ib" id="b-loop" aria-pressed="true" title="Loop">Loop</button>
     </div>
     <div class="tl">
