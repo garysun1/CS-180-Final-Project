@@ -378,14 +378,7 @@ vec3 seamGlow(vec2 px, float a, vec2 uv, bool grow) {
     vec2 fg = farAt(uv);
     float d = (fg.x - uTau) / max(fg.y, 1e-4) / uS;        // distance to the contour, in pixels
     g = exp(-(d / 2.5) * (d / 2.5)) * 0.85 * (1.0 - a);
-  } else if (uMode == 5 && !grow) {                       // a thin outline where the paint crosses half
-    vec2 t = 1.0 / vec2(textureSize(uPaint, 0));
-    float p = texture(uPaint, uv).r;
-    vec2 gr = vec2(texture(uPaint, uv + vec2(t.x, 0.0)).r - texture(uPaint, uv - vec2(t.x, 0.0)).r,
-                   texture(uPaint, uv + vec2(0.0, t.y)).r - texture(uPaint, uv - vec2(0.0, t.y)).r) * 0.5;
-    float d = (p - 0.5) / max(length(gr), 1e-3) / uS;       // distance to the outline, in pixels
-    g = exp(-(d / 2.0) * (d / 2.0)) * 0.6 * (1.0 - a) * step(0.02, length(gr));
-  }
+  }                                                       // (paint draws no outline: a world meets the film directly)
   if (uFloodOn > 0.5) {
     float t = floodIn(px) / (4.5 * uS);
     float keep = uMode == 5 ? clamp(t * 1.5 + 0.5, 0.0, 1.0) : 1.0 - uFloodK;   // (the Reveal: the paint's outline inside it)
