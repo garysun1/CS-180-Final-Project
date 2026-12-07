@@ -1039,7 +1039,7 @@ function magicAt(x, y, { quiet = false } = {}) {
 // A composition (Surprise me): one of the two biggest things people walk on in a world, the other left
 // filmed (so people cross from the real into the painted), and the biggest thing above them in another
 // world. pick(order) chooses a world from each object's ranking (one of the strongest few, at random).
-const GROUND = /grass|road|sidewalk|floor|sand|path|earth|ground|field|dirt|pavement|runway/;
+const GROUND = /grass|lawn|road|car park|sidewalk|floor|sand|gravel|path|earth|ground|field|dirt|pavement|runway/i;
 function compose(pick) {
   const o = S.objects; if (!o) return 0;
   const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
@@ -1047,7 +1047,7 @@ function compose(pick) {
   const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
   const grounds = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
   const ground = grounds.length > 1 ? [grounds[Math.floor(Math.random() * 2)]] : grounds;   // the other one stays filmed
-  const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper/.test(o.names[k])).slice(0, 1);
+  const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper|shop front/i.test(o.names[k])).slice(0, 1);
   let n = 0;
   for (const k of [...ground, ...above]) {
     const hit = { kind: 'object', id: k, name: o.names[k] };

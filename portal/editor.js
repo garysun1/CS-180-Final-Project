@@ -239,7 +239,7 @@ export function createEditor(app) {
     let data = null;
     try {
       data = JSON.stringify({
-          v: 1, next: nextId, sel: S.region, strokes: painting.save(),
+          v: 1, next: nextId, sel: S.region, strokes: painting.save(), map: objectMap(),
           regions: S.regions.filter((r) => !r.fresh).map((r) => ({ ...r, worldName: worldId(r.world) })),
           // object settings, by id; they come back only on the same objects (objSig)
           objSig: S.objs ? objSig(S.objs) : pendingObjs && pendingObjs.sig,
@@ -262,11 +262,14 @@ export function createEditor(app) {
   }
   // the scene is about to change (app.js): a save still pending goes under this scene's name now
   function flushSave() { if (pendingSave) { clearTimeout(saveTimer); pendingSave.write(); } }
+  // the scene's object map: masks made by clicking its objects are saved and restored only on the same one
+  function objectMap() { const sc = S.scenes[S.scene]; return (sc && sc.objects && sc.objects.src) || null; }
   function restore() {
     const k = storeKey(); if (!k) return false;
     let d = null;
     try { d = JSON.parse(localStorage.getItem(k) || 'null'); } catch { d = null; }
     if (!d || d.v !== 1 || !Array.isArray(d.regions)) return false;
+    if (objectMap() && d.map !== objectMap()) return false;   // (made on an older object map: its ids mean other things now)
     const byName = (n) => S.worlds.findIndex((w, i) => worldId(i) === n);
     if (Array.isArray(d.objects) && d.objects.length) {
       pendingObjs = { sig: d.objSig, list: d.objects.map(({ worldName, ...o }) => ({ ...o, world: worldName ? byName(worldName) : undefined }))
