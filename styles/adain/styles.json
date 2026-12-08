@@ -13,7 +13,7 @@
   },
   "charcoal": {
     "label": "Charcoal",
-    "reference": "portal/hosted/media/plaza_k_charcoal.jpg"
+    "reference": "styles/adain/charcoal.jpg"
   },
   "gouache": {
     "label": "Gouache",
@@ -25,7 +25,7 @@
   },
   "woodblock": {
     "label": "Woodblock printing",
-    "reference": "portal/hosted/media/plaza_k_woodcut.jpg"
+    "reference": "styles/adain/woodblock.jpg"
   },
   "lithography": {
     "label": "Lithography",
@@ -41,7 +41,7 @@
   },
   "risograph": {
     "label": "Risograph",
-    "reference": "portal/hosted/media/plaza_k_riso.jpg"
+    "reference": "styles/adain/risograph.jpg"
   },
   "halftone": {
     "label": "Halftone",
@@ -53,27 +53,27 @@
   },
   "stained-glass": {
     "label": "Stained glass",
-    "reference": "portal/hosted/media/plaza_k_stainedglass.jpg"
+    "reference": "styles/adain/stained-glass.jpg"
   },
   "mosaic": {
     "label": "Mosaic",
-    "reference": "portal/hosted/media/plaza_k_mosaic.jpg"
+    "reference": "styles/adain/mosaic.jpg"
   },
   "cyanotype": {
     "label": "Cyanotype",
-    "reference": "portal/hosted/media/plaza_k_cyanotype.jpg"
+    "reference": "styles/adain/cyanotype.jpg"
   },
   "embroidery": {
     "label": "Embroidery",
-    "reference": "portal/hosted/media/plaza_k_embroidery.jpg"
+    "reference": "styles/adain/embroidery.jpg"
   },
   "papercut": {
     "label": "Papercut",
-    "reference": "portal/hosted/media/plaza_k_cutout.jpg"
+    "reference": "styles/adain/papercut.jpg"
   },
   "pointillism": {
     "label": "Pointillism",
-    "reference": "portal/hosted/media/plaza_k_pointillism.jpg"
+    "reference": "styles/adain/pointillism.jpg"
   },
   "impressionism": {
     "label": "Impressionism",
@@ -101,14 +101,14 @@
   },
   "low-poly": {
     "label": "Low-poly art",
-    "reference": "portal/hosted/media/plaza_k_lowpoly.jpg"
+    "reference": "styles/adain/low-poly.jpg"
   },
   "pixel-art": {
     "label": "Pixel art",
-    "reference": "portal/hosted/media/plaza_k_pixel.jpg"
+    "reference": "styles/adain/pixel-art.jpg"
   },
   "ukiyo-e": {
     "label": "Ukiyo-e",
-    "reference": "portal/hosted/media/plaza_k_ukiyoe.jpg"
+    "reference": "styles/adain/ukiyo-e.jpg"
   }
 }
