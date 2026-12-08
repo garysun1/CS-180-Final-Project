@@ -63,6 +63,10 @@ uniform vec3 uRamp[16];                // the world's colours, dark to light (ap
 out vec4 o;
 uniform vec2 uAdaINGrid;
 uniform float uAdaINFrame;
+uniform sampler2D uFluxFlow;
+uniform float uFluxAmount, uFluxHasFlow;
+uniform vec4 uFluxBox;
+uniform vec2 uFluxFlowScale;
 
 float gW;
 
@@ -450,6 +454,24 @@ vec3 compose(vec2 uv) {
   gW = 0.0;
   vec2 px = uv * uRes;
   vec3 F = texture(uCam, uv).rgb;
+  if (uFluxAmount > 0.0) {
+    gW = uFluxAmount * texture(uPaint, uv).r * (1.0 - maskAt(uv));
+    if (gW <= 0.0) return F;
+    vec2 source = uv;
+    float detail = 0.0;
+    if (uFluxHasFlow > 0.5) {
+      vec2 at = (uv - uFluxBox.xy) / uFluxBox.zw;
+      if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) {
+        vec2 flow = (texture(uFluxFlow, at).rg * 255.0 - 128.0) / 127.0;
+        source += flow * uFluxFlowScale;
+        // Recover changes in the live reflection where a still cannot supply newly visible detail.
+        float edge = min(min(at.x, at.y), min(1.0 - at.x, 1.0 - at.y));
+        detail = smoothstep(0.0, 0.07, edge)
+          * clamp(0.55 * luma(F - texture(uPlate, source).rgb), -0.16, 0.16);
+      }
+    }
+    return clamp(texture(uWorld, source).rgb + detail, 0.0, 1.0);
+  }
   if (uAdaINFrame >= 0.0) {
     float objectMask = texture(uPaint, uv).r;
     if (objectMask <= 0.0) return F;
@@ -847,6 +869,10 @@ export class Compositor {
     gl.activeTexture(gl.TEXTURE9);
     gl.bindTexture(gl.TEXTURE_2D, p.paintTex || this.tex.paint);
     gl.uniform1i(this._u('uPaint'), 9);
+    const flow = p.flux?.flow;
+    gl.activeTexture(gl.TEXTURE10);
+    gl.bindTexture(gl.TEXTURE_2D, flow?.tex || this.tex.plate);
+    gl.uniform1i(this._u('uFluxFlow'), 10);
     f0('uLayer', p.layer ? 1 : 0);
     if (p.layer) {                       // over what is drawn: colour by this world's weight, alpha stays 1
       gl.enable(gl.BLEND);
@@ -859,6 +885,12 @@ export class Compositor {
     f0('uMatch', p.match ? 1 : 0);
     f0('uAdaINFrame', p.adain?.frame ?? -1);
     if (p.adain) gl.uniform2f(this._u('uAdaINGrid'), p.adain.columns, p.adain.rows);
+    f0('uFluxAmount', p.flux?.amount ?? 0);
+    f0('uFluxHasFlow', flow ? 1 : 0);
+    if (flow) {
+      gl.uniform4fv(this._u('uFluxBox'), flow.box);
+      gl.uniform2fv(this._u('uFluxFlowScale'), flow.scale);
+    }
     gl.uniform3fv(this._u('uRamp'), p.ramp || GREY_RAMP);
     i1('uBg', p.bg); i1('uPer', p.per); i1('uMode', p.mode); i1('uView', p.view || 0);
     i1('uBgPrev', p.prevKind == null ? 1 : p.prevKind); i1('uBurstPer', p.burstPer == null ? -1 : p.burstPer);

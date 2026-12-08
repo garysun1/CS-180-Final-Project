@@ -330,7 +330,11 @@
 <video id="cam" playsinline muted hidden></video>
 <video id="clip" playsinline muted loop hidden></video>
 <script>
-  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true, scenes: './scenes.json',
-                           editor: true, adain: './media/adain/catalog.json' };
+  const sharedScene = new URLSearchParams(location.hash.slice(1)).get('scene');
+  const legacyScenes = new URLSearchParams(location.search).get('scenes') === 'legacy'
+    || ['plaza', 'crowd', 'street', 'tennis'].includes(sharedScene);
+  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true,
+                           scenes: legacyScenes ? './scenes.json' : './scenes-flux.json',
+                           editor: true, adain: legacyScenes ? './media/adain/catalog.json' : null };
 </script>
 <script type="module" src="./app.js"></script>

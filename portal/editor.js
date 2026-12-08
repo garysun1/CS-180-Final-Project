@@ -81,7 +81,7 @@ export function createEditor(app) {
   };
 
   let styleMode = 'presets', previewSelection = null;
-  const adainThumbs = new Map();
+  const morphThumbs = new Map();
   const reducePreviewMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let tool = 'select', nextId = 1, renaming = null, plateThumb = null, openObj = null;   // (openObj: an object row without a world, open)
   let shape = 'brush', lineSide = 'far', draft = null;   // Paint's shape, the side a line fills, a shape being drawn
@@ -97,8 +97,8 @@ export function createEditor(app) {
   // from where you clicked, instead of covering the whole clip; Back to filmed does the same. The selected
   // object's changes show on the timeline and in its settings.
   const isObjMask = (r) => !!(r && r.obj && /^o\d+$/.test(r.obj));
-  const validAdaIN = (morph) => morph && /^[a-z0-9-]+$/.test(morph.style)
-    && S.adainStyles?.[morph.style] && Number.isFinite(morph.start) && morph.start >= 0
+  const validMorph = (morph) => morph && /^[a-z0-9-]+$/.test(morph.style)
+    && S.morphStyles?.[morph.style] && Number.isFinite(morph.start) && morph.start >= 0
     && Number.isFinite(morph.duration) && morph.duration > 0;
   const timeNow = () => app.frameTime();
   let lastAt = null;                                 // (where the picture was last clicked: a change starts there)
@@ -340,7 +340,7 @@ export function createEditor(app) {
       return out.length > 1 ? out : null;
     };
     const regions = d.regions.map((r) => ({ ...r, world: byName(r.worldName), keys: keysOf(r.keys),
-      adain: isObjMask(r) && validAdaIN(r.adain) ? r.adain : undefined })).filter((r) => r.world >= 0 || r.adain)
+      adain: isObjMask(r) && validMorph(r.adain) ? r.adain : undefined })).filter((r) => r.world >= 0 || r.adain)
       .map(({ worldName, ...r }) => (r.keys ? r : (delete r.keys, r)));
     // a scene you edited and left with no masks (cleared, say) stays that way: no opening line again
     if (!regions.length) { S.regions = []; S.region = null; return true; }
@@ -364,7 +364,7 @@ export function createEditor(app) {
       if (n.startsWith('adain~')) {
         const [, style, start, duration] = n.split('~');
         const morph = { style, start: Number(start), duration: Number(duration) };
-        return [k, -1, null, /^o\d+$/.test(k) && validAdaIN(morph) ? morph : null];
+        return [k, -1, null, /^o\d+$/.test(k) && validMorph(morph) ? morph : null];
       }
       if (!n.includes('~')) return [k, bySlug(n), null];
       const p = n.split('~'), keys = [];                // (timed: time~style~time~style...)
@@ -404,7 +404,7 @@ export function createEditor(app) {
   function sceneLoaded() {
     clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
-    adainThumbs.clear(); previewSelection = null;
+    morphThumbs.clear(); previewSelection = null;
     app.ensurePainting();
     S.regions = []; S.region = null;
     S.objSet = new Map(); S.object = null; openObj = null; hoverObj = null; pendingObjs = null; objRenaming = null; renameText = null;
@@ -417,7 +417,7 @@ export function createEditor(app) {
       try { for (const [k, w, keys, morph] of shared) { const r = app.sharedMask(k, w, morph); if (r && r.id && keys) r.keys = keys; } } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;
       try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
-    } else if (!restored && S.scene >= 0) {                 // a built-in scene not yet yours: open on a composition, people already crossing
+    } else if (!restored && S.scene >= 0 && !S.flux) {      // legacy scenes have a starter composition
       // (your own video opens as filmed: what to paint is yours to say)
       starting = true;
       try { app.starter(); } finally { starting = false; }
@@ -426,7 +426,7 @@ export function createEditor(app) {
     saveState = storeKey() ? 'saved' : 'tab';
     const sc = S.scenes[S.scene];
     // the Worlds subtitle already says how to start, so the toast only reports masks that came back
-    if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${r.adain ? S.adainStyles[r.adain.style].label : app.displayName(r.world)}`).join(', ')}.`, 7000);
+    if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${r.adain ? S.morphStyles[r.adain.style].label : app.displayName(r.world)}`).join(', ')}.`, 7000);
     else if (restored) app.toast('Masks restored', 3000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
@@ -484,11 +484,11 @@ export function createEditor(app) {
   // gives what it touches another world (app.js magicAt).
   function pick(x, y) {
     lastAt = { x, y, at: performance.now() };
-    if (phone.matches) { app.magicAt(x, y); return; }
+    if (phone.matches && !S.flux) { app.magicAt(x, y); return; }
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
     if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
     const hit = app.pickAt(x, y);
-    if (hit?.kind === 'object' && S.adainStyles) {
+    if (hit?.kind === 'object' && S.morphStyles) {
       const mask = S.regions.find((item) => item.obj === `o${hit.id}`);
       if (mask) selectMask(mask.id);
       else { dropFresh(); S.region = null; S.object = null; openObj = hit.id; changed(false); }
@@ -724,15 +724,15 @@ export function createEditor(app) {
   // The gallery previews always use the scene atlas, independently of the selected object's mask.
   function previewImage(style) {
     const src = style.preview || style.src;
-    if (!adainThumbs.has(src)) {
+    if (!morphThumbs.has(src)) {
       const image = new Image();
       image.decoding = 'async';
       image.src = src;
-      adainThumbs.set(src, image.decode().then(() => image, () => null));
+      morphThumbs.set(src, image.decode().then(() => image, () => null));
     }
-    return adainThumbs.get(src);
+    return morphThumbs.get(src);
   }
-  function adainTile(id, r, key, style) {
+  function morphTile(id, r, key, style) {
     const picture = el('canvas', { width: 128, height: 96 });
     const context = picture.getContext('2d');
     const button = el('button', { type: 'button', className: 'sw adain-swatch', ariaLabel: style.label,
@@ -785,7 +785,7 @@ export function createEditor(app) {
     button.addEventListener('blur', () => { focused = false; rest(); });
     button.addEventListener('click', () => {
       if (r?.adain?.style === key) animate();
-      else chooseAdaIN(id, r, key);
+      else chooseMorph(id, r, key);
     });
     const pending = previewSelection;
     if (pending?.id === id && pending.key === key) queueMicrotask(() => {
@@ -795,9 +795,9 @@ export function createEditor(app) {
     });
     return button;
   }
-  function adainGallery(id, r) {
-    return el('div', { className: 'gal', role: 'group', ariaLabel: 'AdaIN styles' },
-      Object.entries(S.adainStyles).map(([key, style]) => adainTile(id, r, key, style)));
+  function morphGallery(id, r) {
+    return el('div', { className: 'gal', role: 'group', ariaLabel: S.flux ? 'FLUX styles' : 'AdaIN styles' },
+      Object.entries(S.morphStyles).map(([key, style]) => morphTile(id, r, key, style)));
   }
   function styleTabs() {
     const tabs = el('div', { className: 'seg style-mode', role: 'group', ariaLabel: 'Style type' });
@@ -841,16 +841,23 @@ export function createEditor(app) {
   let stripFor = '';
   function renderStrip() {
     const box = $('strip-tiles'); if (!box || !phone.matches) return;
-    const r = region(), canMorph = isObjMask(r) && S.adainStyles;
-    const key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${styleMode}:${r ? `${r.id}:${r.world}:${r.name}:${r.adain?.style || ''}` : ''}`;
+    const r = region(), canMorph = isObjMask(r) && S.morphStyles;
+    const key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${styleMode}:${openObj}:${r ? `${r.id}:${r.world}:${r.name}:${r.adain?.style || ''}` : ''}`;
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
-    const title = el('span', { textContent: r ? r.name : 'Tap something in the picture first' });
+    const title = el('span', { textContent: r?.name || (S.flux && S.objects?.names[openObj]) || 'Tap something in the picture first' });
     label.replaceChildren(title);
+    if (S.flux && (canMorph || !r)) {
+      const id = canMorph ? +r.obj.slice(1) : openObj;
+      label.classList.toggle('idle', id == null);
+      box.replaceChildren(...(id == null ? [] : [morphGallery(id, r)]));
+      if (S.exporting) box.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+      return;
+    }
     if (canMorph) label.append(styleTabs());
     label.classList.toggle('idle', !r);
-    const grid = canMorph && styleMode === 'adain' ? adainGallery(+r.obj.slice(1), r) : gallery(r ? r.world : -1, (i) => {
+    const grid = canMorph && styleMode === 'adain' ? morphGallery(+r.obj.slice(1), r) : gallery(r ? r.world : -1, (i) => {
       const q = region(); if (!q || S.exporting) return;
       setMaskWorld(q.id, i); app.toast(`${q.name} → ${app.displayName(i)}`, 1500);
     })[0];
@@ -877,12 +884,17 @@ export function createEditor(app) {
     });
     return el('div', { className: 'keys' }, [el('label', { textContent: 'Over time' }), ...rows]);
   }
-  function chooseAdaIN(id, r, key) {
+  function chooseMorph(id, r, key) {
     if (busy()) return;
     const current = r?.adain;
     if (current?.style === key) return;
     previewSelection = { id, key };
-    const morph = { start: timeNow(), duration: 1.6, ...current, style: key };
+    const duration = 1.6;
+    const start = S.flux && Number.isFinite(S.video?.duration)
+      ? Math.min(timeNow(), Math.max(0, S.video.duration - duration))
+      : timeNow();
+    // Keep the saved 'adain' field readable by older scene links. It stores timing for either renderer.
+    const morph = { start, duration, ...current, style: key };
     if (r) edit(() => { r.adain = morph; r.keys = null; r.world = -1; delete r.people; });
     else {
       const name = S.objects.names[id];
@@ -891,11 +903,11 @@ export function createEditor(app) {
       selectMask(mask.id);
     }
   }
-  function adainProps(r) {
+  function morphProps(r) {
     const current = r?.adain;
     const settings = [];
     if (current) {
-      const credit = S.adainStyles[current.style]?.credit;
+      const credit = S.morphStyles[current.style]?.credit;
       if (credit) {
         const source = el('a', { href: credit.source, target: '_blank', rel: 'noopener noreferrer',
                                  textContent: `${credit.title} by ${credit.creator}` });
@@ -926,9 +938,10 @@ export function createEditor(app) {
   }
   function maskProps(r) {
     const kids = [];
-    if (isObjMask(r) && S.adainStyles) {
+    if (isObjMask(r) && S.morphStyles) {
+      if (S.flux) return [...morphProps(r), morphGallery(+r.obj.slice(1), r)];
       kids.push(styleTabs());
-      if (styleMode === 'adain') return [...kids, ...adainProps(r), adainGallery(+r.obj.slice(1), r)];
+      if (styleMode === 'adain') return [...kids, ...morphProps(r), morphGallery(+r.obj.slice(1), r)];
     }
     kids.push(...(r.keys ? [keyList(r)] : []), ...gallery(styleNow(r), (i) => setMaskWorld(r.id, i)));
     if (r.adain) return kids;
@@ -1004,8 +1017,8 @@ export function createEditor(app) {
     row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(key); });
     row.addEventListener('mouseleave', () => setHover(null));
     if (!open) return [row];
-    const settings = S.adainStyles ? [styleTabs()] : [];
-    if (S.adainStyles && styleMode === 'adain') settings.push(adainGallery(id, null));
+    const settings = S.morphStyles && !S.flux ? [styleTabs()] : [];
+    if (S.flux || (S.morphStyles && styleMode === 'adain')) settings.push(morphGallery(id, null));
     else settings.push(...gallery(-1, (i) => {
       if (busy()) return;
       const r = app.giveObject(id, i); if (!r) return;
@@ -1052,7 +1065,7 @@ export function createEditor(app) {
         name = el('span', { className: 'n', textContent: r.name, title: 'Double-click to rename' });
       }
       const n = r.keys ? r.keys.length - 1 : 0;
-      const style = el('span', { className: 's', textContent: r.adain ? S.adainStyles?.[r.adain.style]?.label : n ? `Timed · ${n} change${n > 1 ? 's' : ''}` : app.displayName(r.world) + (r.people ? ' · people' : '') });
+      const style = el('span', { className: 's', textContent: r.adain ? S.morphStyles?.[r.adain.style]?.label : n ? `Timed · ${n} change${n > 1 ? 's' : ''}` : app.displayName(r.world) + (r.people ? ' · people' : '') });
       const open = r.id === S.region;
       row.append(eye, thumb(r), name, style, svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
       // a click opens the mask's settings under its row; a click on the open one closes them
@@ -1436,10 +1449,10 @@ export function createEditor(app) {
     if (!key) return;
     if (r.adain) {
       const { start, duration, style } = r.adain;
-      const seg = el('div', { className: 'seg', title: `${S.adainStyles?.[style]?.label || 'AdaIN'} · ${fmt(start)}–${fmt(start + duration)}` });
+      const seg = el('div', { className: 'seg', title: `${S.morphStyles?.[style]?.label || 'Style'} · ${fmt(start)}–${fmt(start + duration)}` });
       Object.assign(seg.style, { left: `${100 * start / d}%`, width: `${100 * Math.max(0, Math.min(d - start, duration)) / d}%`,
                                  background: 'var(--accent)' });
-      const mark = el('button', { type: 'button', className: 'mk', title: 'Go to the start of the AdaIN morph' });
+      const mark = el('button', { type: 'button', className: 'mk', title: 'Go to the start of the style morph' });
       mark.style.left = `${100 * start / d}%`;
       mark.addEventListener('pointerdown', (e) => e.stopPropagation());
       mark.addEventListener('click', () => seek(start));

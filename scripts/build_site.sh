@@ -44,7 +44,7 @@ mkdir -p "$OUT/vendor"
 } > "$OUT/index.html"
 
 for f in "$ROOT"/portal/*.js; do cp "$f" "$OUT/"; done
-cp "$HOSTED/scenes.json" "$OUT/"
+cp "$HOSTED"/scenes*.json "$OUT/"
 cp -r "$HOSTED/media" "$OUT/media"
 
 if [ -s "$ROOT/portal/vendor/mediabunny.min.mjs" ]; then

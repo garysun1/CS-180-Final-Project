@@ -1,0 +1,208 @@
+[
+  {
+    "id": "mirror",
+    "name": "Mirror",
+    "clip": "media/flux/mirror/clip.mp4",
+    "plate": "media/flux/mirror/plate.webp",
+    "worlds": [],
+    "objects": {
+      "src": "media/flux/mirror/objects.png",
+      "names": {
+        "1": "Mirror",
+        "2": "Tile wall",
+        "3": "Floor"
+      }
+    },
+    "matte": {
+      "src": "media/flux/mirror/matte.bin.gz",
+      "w": 216,
+      "h": 384,
+      "fps": 24
+    },
+    "flux": {
+      "flow": {
+        "src": "media/flux/mirror/flow.bin.gz",
+        "w": 89,
+        "h": 154,
+        "fps": 24,
+        "box": [
+          0.0,
+          0.24348958333333334,
+          0.41203703703703703,
+          0.4010416666666667
+        ],
+        "scale": [
+          0.1111111111111111,
+          0.0625
+        ]
+      },
+      "styles": {
+        "impasto": {
+          "label": "Impasto oil painting",
+          "src": "media/flux/mirror/impasto.webp",
+          "preview": "media/flux/mirror/impasto-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2
+        },
+        "watercolor": {
+          "label": "Watercolor",
+          "src": "media/flux/mirror/watercolor.webp",
+          "preview": "media/flux/mirror/watercolor-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "After the Hurricane, Bahamas",
+            "creator": "Winslow Homer",
+            "date": "1899",
+            "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+            "institution": "Art Institute of Chicago",
+            "source": "https://www.artic.edu/artworks/16776",
+            "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+            "license": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "changes": "Resized as needed and converted to JPEG."
+          }
+        },
+        "stained-glass": {
+          "label": "Stained glass",
+          "src": "media/flux/mirror/stained-glass.webp",
+          "preview": "media/flux/mirror/stained-glass-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "Lilies (Corey Memorial Window)",
+            "creator": "Louis Comfort Tiffany",
+            "date": "1892\u201395",
+            "medium": "Leaded Favrile glass",
+            "institution": "Art Institute of Chicago",
+            "source": "https://www.artic.edu/artworks/192781",
+            "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+            "license": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+          }
+        },
+        "halftone": {
+          "label": "Halftone comic",
+          "src": "media/flux/mirror/halftone.webp",
+          "preview": "media/flux/mirror/halftone-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "Two dingoes standing in a grassy bushland",
+            "creator": "Unknown artist",
+            "date": "1926",
+            "medium": "Color halftone",
+            "institution": "Wellcome Collection",
+            "source": "https://wellcomecollection.org/works/puc7mh52",
+            "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "changes": "Resized as needed and converted to JPEG."
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "hallway",
+    "name": "Hallway",
+    "clip": "media/flux/hallway/clip.mp4",
+    "plate": "media/flux/hallway/plate.webp",
+    "worlds": [],
+    "objects": {
+      "src": "media/flux/hallway/objects.png",
+      "names": {
+        "1": "First door",
+        "2": "Second door",
+        "3": "Third door",
+        "4": "Fourth door",
+        "5": "Wall",
+        "6": "Floor",
+        "7": "Ceiling"
+      }
+    },
+    "matte": {
+      "src": "media/flux/hallway/matte.bin.gz",
+      "w": 384,
+      "h": 216,
+      "fps": 30
+    },
+    "flux": {
+      "styles": {
+        "impasto": {
+          "label": "Impasto oil painting",
+          "src": "media/flux/hallway/impasto.webp",
+          "preview": "media/flux/hallway/impasto-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2
+        },
+        "watercolor": {
+          "label": "Watercolor",
+          "src": "media/flux/hallway/watercolor.webp",
+          "preview": "media/flux/hallway/watercolor-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "After the Hurricane, Bahamas",
+            "creator": "Winslow Homer",
+            "date": "1899",
+            "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+            "institution": "Art Institute of Chicago",
+            "source": "https://www.artic.edu/artworks/16776",
+            "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+            "license": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "changes": "Resized as needed and converted to JPEG."
+          }
+        },
+        "stained-glass": {
+          "label": "Stained glass",
+          "src": "media/flux/hallway/stained-glass.webp",
+          "preview": "media/flux/hallway/stained-glass-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "Lilies (Corey Memorial Window)",
+            "creator": "Louis Comfort Tiffany",
+            "date": "1892\u201395",
+            "medium": "Leaded Favrile glass",
+            "institution": "Art Institute of Chicago",
+            "source": "https://www.artic.edu/artworks/192781",
+            "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+            "license": "CC0 1.0",
+            "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+          }
+        },
+        "halftone": {
+          "label": "Halftone comic",
+          "src": "media/flux/hallway/halftone.webp",
+          "preview": "media/flux/hallway/halftone-preview.webp",
+          "columns": 2,
+          "rows": 1,
+          "samples": 2,
+          "credit": {
+            "title": "Two dingoes standing in a grassy bushland",
+            "creator": "Unknown artist",
+            "date": "1926",
+            "medium": "Color halftone",
+            "institution": "Wellcome Collection",
+            "source": "https://wellcomecollection.org/works/puc7mh52",
+            "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "changes": "Resized as needed and converted to JPEG."
+          }
+        }
+      }
+    }
+  }
+]
