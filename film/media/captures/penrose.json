@@ -1,0 +1,2223 @@
+{
+ "frames": [
+  {
+   "i": 0,
+   "clip_t": 29.4,
+   "cursor": [
+    1578.4,
+    615.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 1,
+   "clip_t": 29.4,
+   "cursor": [
+    883,
+    313
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 2,
+   "clip_t": 29.4,
+   "cursor": [
+    187.6,
+    65.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 3,
+   "clip_t": 29.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 4,
+   "clip_t": 28,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": "penrose starts (mask drawn by a script every frame)",
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 5,
+   "clip_t": 28,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 6,
+   "clip_t": 28,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 7,
+   "clip_t": 28.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 8,
+   "clip_t": 28.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 9,
+   "clip_t": 28.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 10,
+   "clip_t": 28.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 11,
+   "clip_t": 28.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 12,
+   "clip_t": 28.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 13,
+   "clip_t": 28.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 14,
+   "clip_t": 28.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 15,
+   "clip_t": 28.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 16,
+   "clip_t": 28.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 17,
+   "clip_t": 28.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 18,
+   "clip_t": 28.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 19,
+   "clip_t": 28.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 20,
+   "clip_t": 28.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 21,
+   "clip_t": 28.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 22,
+   "clip_t": 28.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 23,
+   "clip_t": 28.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 24,
+   "clip_t": 28.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 25,
+   "clip_t": 28.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 26,
+   "clip_t": 28.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 27,
+   "clip_t": 28.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 28,
+   "clip_t": 28.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 29,
+   "clip_t": 28.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 30,
+   "clip_t": 28.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 31,
+   "clip_t": 28.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 32,
+   "clip_t": 28.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 33,
+   "clip_t": 28.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 34,
+   "clip_t": 29,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 35,
+   "clip_t": 29,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 36,
+   "clip_t": 29,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 37,
+   "clip_t": 29.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 38,
+   "clip_t": 29.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 39,
+   "clip_t": 29.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 40,
+   "clip_t": 29.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 41,
+   "clip_t": 29.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 42,
+   "clip_t": 29.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 43,
+   "clip_t": 29.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 44,
+   "clip_t": 29.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 45,
+   "clip_t": 29.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 46,
+   "clip_t": 29.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 47,
+   "clip_t": 29.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 48,
+   "clip_t": 29.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 49,
+   "clip_t": 29.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 50,
+   "clip_t": 29.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 51,
+   "clip_t": 29.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 52,
+   "clip_t": 29.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 53,
+   "clip_t": 29.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 54,
+   "clip_t": 29.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 55,
+   "clip_t": 29.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 56,
+   "clip_t": 29.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 57,
+   "clip_t": 29.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 58,
+   "clip_t": 29.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 59,
+   "clip_t": 29.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 60,
+   "clip_t": 29.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 61,
+   "clip_t": 29.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 62,
+   "clip_t": 29.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 63,
+   "clip_t": 29.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 64,
+   "clip_t": 30,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 65,
+   "clip_t": 30,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 66,
+   "clip_t": 30,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 67,
+   "clip_t": 30.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 68,
+   "clip_t": 30.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 69,
+   "clip_t": 30.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 70,
+   "clip_t": 30.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 71,
+   "clip_t": 30.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 72,
+   "clip_t": 30.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 73,
+   "clip_t": 30.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 74,
+   "clip_t": 30.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 75,
+   "clip_t": 30.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 76,
+   "clip_t": 30.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 77,
+   "clip_t": 30.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 78,
+   "clip_t": 30.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 79,
+   "clip_t": 30.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 80,
+   "clip_t": 30.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 81,
+   "clip_t": 30.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 82,
+   "clip_t": 30.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 83,
+   "clip_t": 30.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 84,
+   "clip_t": 30.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 85,
+   "clip_t": 30.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 86,
+   "clip_t": 30.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 87,
+   "clip_t": 30.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 88,
+   "clip_t": 30.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 89,
+   "clip_t": 30.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 90,
+   "clip_t": 30.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 91,
+   "clip_t": 30.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 92,
+   "clip_t": 30.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 93,
+   "clip_t": 30.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 94,
+   "clip_t": 31,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 95,
+   "clip_t": 31,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 96,
+   "clip_t": 31,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 97,
+   "clip_t": 31.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 98,
+   "clip_t": 31.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 99,
+   "clip_t": 31.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 100,
+   "clip_t": 31.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 101,
+   "clip_t": 31.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 102,
+   "clip_t": 31.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 103,
+   "clip_t": 31.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 104,
+   "clip_t": 31.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 105,
+   "clip_t": 31.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 106,
+   "clip_t": 31.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 107,
+   "clip_t": 31.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 108,
+   "clip_t": 31.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 109,
+   "clip_t": 31.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 110,
+   "clip_t": 31.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 111,
+   "clip_t": 31.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 112,
+   "clip_t": 31.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 113,
+   "clip_t": 31.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 114,
+   "clip_t": 31.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 115,
+   "clip_t": 31.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 116,
+   "clip_t": 31.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 117,
+   "clip_t": 31.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 118,
+   "clip_t": 31.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 119,
+   "clip_t": 31.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 120,
+   "clip_t": 31.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 121,
+   "clip_t": 31.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 122,
+   "clip_t": 31.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 123,
+   "clip_t": 31.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 124,
+   "clip_t": 32,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 125,
+   "clip_t": 32,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 126,
+   "clip_t": 32,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 127,
+   "clip_t": 32.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 128,
+   "clip_t": 32.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 129,
+   "clip_t": 32.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 130,
+   "clip_t": 32.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 131,
+   "clip_t": 32.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 132,
+   "clip_t": 32.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 133,
+   "clip_t": 32.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 134,
+   "clip_t": 32.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 135,
+   "clip_t": 32.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 136,
+   "clip_t": 32.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 137,
+   "clip_t": 32.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 138,
+   "clip_t": 32.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 139,
+   "clip_t": 32.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 140,
+   "clip_t": 32.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 141,
+   "clip_t": 32.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 142,
+   "clip_t": 32.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 143,
+   "clip_t": 32.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 144,
+   "clip_t": 32.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 145,
+   "clip_t": 32.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 146,
+   "clip_t": 32.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 147,
+   "clip_t": 32.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 148,
+   "clip_t": 32.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 149,
+   "clip_t": 32.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 150,
+   "clip_t": 32.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 151,
+   "clip_t": 32.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 152,
+   "clip_t": 32.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 153,
+   "clip_t": 32.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 154,
+   "clip_t": 33,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 155,
+   "clip_t": 33,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 156,
+   "clip_t": 33,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 157,
+   "clip_t": 33.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 158,
+   "clip_t": 33.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 159,
+   "clip_t": 33.1,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 160,
+   "clip_t": 33.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 161,
+   "clip_t": 33.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 162,
+   "clip_t": 33.2,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 163,
+   "clip_t": 33.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 164,
+   "clip_t": 33.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 165,
+   "clip_t": 33.3,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 166,
+   "clip_t": 33.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 167,
+   "clip_t": 33.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 168,
+   "clip_t": 33.4,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 169,
+   "clip_t": 33.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 170,
+   "clip_t": 33.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 171,
+   "clip_t": 33.5,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 172,
+   "clip_t": 33.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 173,
+   "clip_t": 33.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 174,
+   "clip_t": 33.6,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 175,
+   "clip_t": 33.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 176,
+   "clip_t": 33.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 177,
+   "clip_t": 33.7,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 178,
+   "clip_t": 33.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 179,
+   "clip_t": 33.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 180,
+   "clip_t": 33.8,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 181,
+   "clip_t": 33.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 182,
+   "clip_t": 33.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  },
+  {
+   "i": 183,
+   "clip_t": 33.9,
+   "cursor": [
+    6,
+    6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null,
+   "flood": null
+  }
+ ],
+ "logs": [
+  "warning: [.WebGL-0x31bc00191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x31bc00191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x31bc00191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x31bc00191400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "log: [portal] objects: 16 in 400 frames",
+  "warning: W1208 07:51:17.334000 2210688 gl_context.cc:1136] OpenGL error checking is disabled",
+  "log: [portal] objects: tracked 400 frames in 996.3 s, named in 4.2 s"
+ ]
+}

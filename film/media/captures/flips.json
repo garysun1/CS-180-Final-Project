@@ -1,0 +1,615 @@
+{
+ "frames": [
+  {
+   "i": 0,
+   "clip_t": 0.5,
+   "event": "world -1 everywhere"
+  },
+  {
+   "i": 1,
+   "clip_t": 0.5,
+   "event": null
+  },
+  {
+   "i": 2,
+   "clip_t": 0.5334,
+   "event": null
+  },
+  {
+   "i": 3,
+   "clip_t": 0.5667,
+   "event": null
+  },
+  {
+   "i": 4,
+   "clip_t": 0.6001,
+   "event": null
+  },
+  {
+   "i": 5,
+   "clip_t": 0.6335,
+   "event": null
+  },
+  {
+   "i": 6,
+   "clip_t": 0.6668,
+   "event": null
+  },
+  {
+   "i": 7,
+   "clip_t": 0.7002,
+   "event": null
+  },
+  {
+   "i": 8,
+   "clip_t": 0.7336,
+   "event": null
+  },
+  {
+   "i": 9,
+   "clip_t": 0.7669,
+   "event": null
+  },
+  {
+   "i": 10,
+   "clip_t": 0.8003,
+   "event": null
+  },
+  {
+   "i": 11,
+   "clip_t": 0.8337,
+   "event": null
+  },
+  {
+   "i": 12,
+   "clip_t": 0.867,
+   "event": null
+  },
+  {
+   "i": 13,
+   "clip_t": 0.9004,
+   "event": null
+  },
+  {
+   "i": 14,
+   "clip_t": 0.9338,
+   "event": null
+  },
+  {
+   "i": 15,
+   "clip_t": 0.9671,
+   "event": null
+  },
+  {
+   "i": 16,
+   "clip_t": 1.0005,
+   "event": null
+  },
+  {
+   "i": 17,
+   "clip_t": 1.0339,
+   "event": null
+  },
+  {
+   "i": 18,
+   "clip_t": 1.0672,
+   "event": null
+  },
+  {
+   "i": 19,
+   "clip_t": 1.1006,
+   "event": null
+  },
+  {
+   "i": 20,
+   "clip_t": 1.134,
+   "event": null
+  },
+  {
+   "i": 21,
+   "clip_t": 1.1673,
+   "event": null
+  },
+  {
+   "i": 22,
+   "clip_t": 1.2007,
+   "event": null
+  },
+  {
+   "i": 23,
+   "clip_t": 1.2341,
+   "event": null
+  },
+  {
+   "i": 24,
+   "clip_t": 1.2674,
+   "event": null
+  },
+  {
+   "i": 25,
+   "clip_t": 1.3008,
+   "event": null
+  },
+  {
+   "i": 26,
+   "clip_t": 1.3342,
+   "event": null
+  },
+  {
+   "i": 27,
+   "clip_t": 1.3675,
+   "event": "world 0 everywhere"
+  },
+  {
+   "i": 28,
+   "clip_t": 1.4009,
+   "event": null
+  },
+  {
+   "i": 29,
+   "clip_t": 1.4343,
+   "event": null
+  },
+  {
+   "i": 30,
+   "clip_t": 1.4676,
+   "event": null
+  },
+  {
+   "i": 31,
+   "clip_t": 1.501,
+   "event": null
+  },
+  {
+   "i": 32,
+   "clip_t": 1.5344,
+   "event": null
+  },
+  {
+   "i": 33,
+   "clip_t": 1.5677,
+   "event": null
+  },
+  {
+   "i": 34,
+   "clip_t": 1.6011,
+   "event": null
+  },
+  {
+   "i": 35,
+   "clip_t": 1.6345,
+   "event": null
+  },
+  {
+   "i": 36,
+   "clip_t": 1.6678,
+   "event": null
+  },
+  {
+   "i": 37,
+   "clip_t": 1.7012,
+   "event": null
+  },
+  {
+   "i": 38,
+   "clip_t": 1.7346,
+   "event": null
+  },
+  {
+   "i": 39,
+   "clip_t": 1.7679,
+   "event": null
+  },
+  {
+   "i": 40,
+   "clip_t": 1.8013,
+   "event": null
+  },
+  {
+   "i": 41,
+   "clip_t": 1.8347,
+   "event": null
+  },
+  {
+   "i": 42,
+   "clip_t": 1.868,
+   "event": null
+  },
+  {
+   "i": 43,
+   "clip_t": 1.9014,
+   "event": null
+  },
+  {
+   "i": 44,
+   "clip_t": 1.9348,
+   "event": null
+  },
+  {
+   "i": 45,
+   "clip_t": 1.9681,
+   "event": null
+  },
+  {
+   "i": 46,
+   "clip_t": 2.0015,
+   "event": null
+  },
+  {
+   "i": 47,
+   "clip_t": 2.0349,
+   "event": null
+  },
+  {
+   "i": 48,
+   "clip_t": 2.0682,
+   "event": null
+  },
+  {
+   "i": 49,
+   "clip_t": 2.1016,
+   "event": null
+  },
+  {
+   "i": 50,
+   "clip_t": 2.135,
+   "event": null
+  },
+  {
+   "i": 51,
+   "clip_t": 2.1683,
+   "event": null
+  },
+  {
+   "i": 52,
+   "clip_t": 2.2017,
+   "event": null
+  },
+  {
+   "i": 53,
+   "clip_t": 2.2351,
+   "event": null
+  },
+  {
+   "i": 54,
+   "clip_t": 2.2684,
+   "event": null
+  },
+  {
+   "i": 55,
+   "clip_t": 2.3018,
+   "event": null
+  },
+  {
+   "i": 56,
+   "clip_t": 2.3352,
+   "event": null
+  },
+  {
+   "i": 57,
+   "clip_t": 2.3685,
+   "event": "world 1 everywhere"
+  },
+  {
+   "i": 58,
+   "clip_t": 2.4019,
+   "event": null
+  },
+  {
+   "i": 59,
+   "clip_t": 2.4353,
+   "event": null
+  },
+  {
+   "i": 60,
+   "clip_t": 2.4686,
+   "event": null
+  },
+  {
+   "i": 61,
+   "clip_t": 2.502,
+   "event": null
+  },
+  {
+   "i": 62,
+   "clip_t": 2.5354,
+   "event": null
+  },
+  {
+   "i": 63,
+   "clip_t": 2.5687,
+   "event": null
+  },
+  {
+   "i": 64,
+   "clip_t": 2.6021,
+   "event": null
+  },
+  {
+   "i": 65,
+   "clip_t": 2.6355,
+   "event": null
+  },
+  {
+   "i": 66,
+   "clip_t": 2.6688,
+   "event": null
+  },
+  {
+   "i": 67,
+   "clip_t": 2.7022,
+   "event": null
+  },
+  {
+   "i": 68,
+   "clip_t": 2.7356,
+   "event": null
+  },
+  {
+   "i": 69,
+   "clip_t": 2.7689,
+   "event": null
+  },
+  {
+   "i": 70,
+   "clip_t": 2.8023,
+   "event": null
+  },
+  {
+   "i": 71,
+   "clip_t": 2.8357,
+   "event": null
+  },
+  {
+   "i": 72,
+   "clip_t": 2.869,
+   "event": null
+  },
+  {
+   "i": 73,
+   "clip_t": 2.9024,
+   "event": null
+  },
+  {
+   "i": 74,
+   "clip_t": 2.9358,
+   "event": null
+  },
+  {
+   "i": 75,
+   "clip_t": 2.9691,
+   "event": null
+  },
+  {
+   "i": 76,
+   "clip_t": 3.0025,
+   "event": null
+  },
+  {
+   "i": 77,
+   "clip_t": 3.0359,
+   "event": null
+  },
+  {
+   "i": 78,
+   "clip_t": 3.0692,
+   "event": null
+  },
+  {
+   "i": 79,
+   "clip_t": 3.1026,
+   "event": null
+  },
+  {
+   "i": 80,
+   "clip_t": 3.136,
+   "event": null
+  },
+  {
+   "i": 81,
+   "clip_t": 3.1693,
+   "event": null
+  },
+  {
+   "i": 82,
+   "clip_t": 3.2027,
+   "event": null
+  },
+  {
+   "i": 83,
+   "clip_t": 3.2361,
+   "event": null
+  },
+  {
+   "i": 84,
+   "clip_t": 3.2694,
+   "event": null
+  },
+  {
+   "i": 85,
+   "clip_t": 3.3028,
+   "event": null
+  },
+  {
+   "i": 86,
+   "clip_t": 3.3362,
+   "event": null
+  },
+  {
+   "i": 87,
+   "clip_t": 3.3695,
+   "event": "world 2 everywhere"
+  },
+  {
+   "i": 88,
+   "clip_t": 3.4029,
+   "event": null
+  },
+  {
+   "i": 89,
+   "clip_t": 3.4363,
+   "event": null
+  },
+  {
+   "i": 90,
+   "clip_t": 3.4696,
+   "event": null
+  },
+  {
+   "i": 91,
+   "clip_t": 3.503,
+   "event": null
+  },
+  {
+   "i": 92,
+   "clip_t": 3.5364,
+   "event": null
+  },
+  {
+   "i": 93,
+   "clip_t": 3.5697,
+   "event": null
+  },
+  {
+   "i": 94,
+   "clip_t": 3.6031,
+   "event": null
+  },
+  {
+   "i": 95,
+   "clip_t": 3.6365,
+   "event": null
+  },
+  {
+   "i": 96,
+   "clip_t": 3.6698,
+   "event": null
+  },
+  {
+   "i": 97,
+   "clip_t": 3.7032,
+   "event": null
+  },
+  {
+   "i": 98,
+   "clip_t": 3.7366,
+   "event": null
+  },
+  {
+   "i": 99,
+   "clip_t": 3.7699,
+   "event": null
+  },
+  {
+   "i": 100,
+   "clip_t": 3.8033,
+   "event": null
+  },
+  {
+   "i": 101,
+   "clip_t": 3.8367,
+   "event": null
+  },
+  {
+   "i": 102,
+   "clip_t": 3.87,
+   "event": null
+  },
+  {
+   "i": 103,
+   "clip_t": 3.9034,
+   "event": null
+  },
+  {
+   "i": 104,
+   "clip_t": 3.9368,
+   "event": null
+  },
+  {
+   "i": 105,
+   "clip_t": 3.9701,
+   "event": null
+  },
+  {
+   "i": 106,
+   "clip_t": 4.0035,
+   "event": null
+  },
+  {
+   "i": 107,
+   "clip_t": 4.0369,
+   "event": null
+  },
+  {
+   "i": 108,
+   "clip_t": 4.0702,
+   "event": null
+  },
+  {
+   "i": 109,
+   "clip_t": 4.1036,
+   "event": null
+  },
+  {
+   "i": 110,
+   "clip_t": 4.137,
+   "event": null
+  },
+  {
+   "i": 111,
+   "clip_t": 4.1703,
+   "event": null
+  },
+  {
+   "i": 112,
+   "clip_t": 4.2037,
+   "event": null
+  },
+  {
+   "i": 113,
+   "clip_t": 4.2371,
+   "event": null
+  },
+  {
+   "i": 114,
+   "clip_t": 4.2704,
+   "event": null
+  },
+  {
+   "i": 115,
+   "clip_t": 4.3038,
+   "event": null
+  },
+  {
+   "i": 116,
+   "clip_t": 4.3372,
+   "event": null
+  },
+  {
+   "i": 117,
+   "clip_t": 4.3705,
+   "event": null
+  },
+  {
+   "i": 118,
+   "clip_t": 4.4039,
+   "event": null
+  },
+  {
+   "i": 119,
+   "clip_t": 4.4373,
+   "event": null
+  }
+ ],
+ "logs": [
+  "warning: [.WebGL-0x63c00aede00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x63c00aede00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x63c00aede00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x63c00aede00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "log: [portal] objects: 56 in 532 frames",
+  "warning: W1208 08:48:02.963000 2210688 gl_context.cc:1136] OpenGL error checking is disabled",
+  "log: [portal] objects: tracked 532 frames in 997.2 s, named in 0.3 s"
+ ]
+}

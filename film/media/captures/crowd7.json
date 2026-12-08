@@ -1,0 +1,2171 @@
+{
+ "frames": [
+  {
+   "i": 0,
+   "clip_t": 1,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 1,
+   "clip_t": 1,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 2,
+   "clip_t": 1.0334,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 3,
+   "clip_t": 1.0667,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 4,
+   "clip_t": 1.1001,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 5,
+   "clip_t": 1.1335,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 6,
+   "clip_t": 1.1668,
+   "cursor": [
+    1754.9,
+    699
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 7,
+   "clip_t": 1.2002,
+   "cursor": [
+    1723.9,
+    692.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 8,
+   "clip_t": 1.2336,
+   "cursor": [
+    1652.3,
+    678.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 9,
+   "clip_t": 1.2669,
+   "cursor": [
+    1535.7,
+    656.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 10,
+   "clip_t": 1.3003,
+   "cursor": [
+    1378,
+    627
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 11,
+   "clip_t": 1.3337,
+   "cursor": [
+    1189.6,
+    594.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 12,
+   "clip_t": 1.367,
+   "cursor": [
+    984.8,
+    564.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 13,
+   "clip_t": 1.4004,
+   "cursor": [
+    780,
+    539.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 14,
+   "clip_t": 1.4338,
+   "cursor": [
+    591.6,
+    520
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 15,
+   "clip_t": 1.4671,
+   "cursor": [
+    433.9,
+    506.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 16,
+   "clip_t": 1.5005,
+   "cursor": [
+    317.3,
+    497.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 17,
+   "clip_t": 1.5339,
+   "cursor": [
+    245.7,
+    491.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 18,
+   "clip_t": 1.5672,
+   "cursor": [
+    214.7,
+    489.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 19,
+   "clip_t": 1.6006,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 20,
+   "clip_t": 1.634,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "down",
+   "event": "press double-click on Building 1 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 21,
+   "clip_t": 1.6673,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "down",
+   "event": null,
+   "toast": "Building 1 → Memphis"
+  },
+  {
+   "i": 22,
+   "clip_t": 1.7007,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": "release double-click on Building 1 (Select, Timed)",
+   "toast": "Building 1 → Memphis"
+  },
+  {
+   "i": 23,
+   "clip_t": 1.7341,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": "Building 1 → Memphis"
+  },
+  {
+   "i": 24,
+   "clip_t": 1.7674,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 25,
+   "clip_t": 1.8008,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 26,
+   "clip_t": 1.8342,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 27,
+   "clip_t": 1.8675,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 28,
+   "clip_t": 1.9009,
+   "cursor": [
+    209.6,
+    488.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 29,
+   "clip_t": 1.9343,
+   "cursor": [
+    210.2,
+    488.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 30,
+   "clip_t": 1.9676,
+   "cursor": [
+    213.8,
+    487.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 31,
+   "clip_t": 2.001,
+   "cursor": [
+    222,
+    484.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 32,
+   "clip_t": 2.0344,
+   "cursor": [
+    235.4,
+    480.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 33,
+   "clip_t": 2.0677,
+   "cursor": [
+    253.6,
+    476.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 34,
+   "clip_t": 2.1011,
+   "cursor": [
+    275.3,
+    473.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 35,
+   "clip_t": 2.1345,
+   "cursor": [
+    298.9,
+    475.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 36,
+   "clip_t": 2.1678,
+   "cursor": [
+    322.5,
+    482.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 37,
+   "clip_t": 2.2012,
+   "cursor": [
+    344.2,
+    493.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 38,
+   "clip_t": 2.2346,
+   "cursor": [
+    362.3,
+    504.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 39,
+   "clip_t": 2.2679,
+   "cursor": [
+    375.7,
+    513.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 40,
+   "clip_t": 2.3013,
+   "cursor": [
+    384,
+    519.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 41,
+   "clip_t": 2.3347,
+   "cursor": [
+    387.6,
+    522.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 42,
+   "clip_t": 2.368,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 43,
+   "clip_t": 2.4014,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "down",
+   "event": "press double-click on Building 2 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 44,
+   "clip_t": 2.4348,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "down",
+   "event": null,
+   "toast": "Building 2 → Watercolour anime"
+  },
+  {
+   "i": 45,
+   "clip_t": 2.4681,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": "release double-click on Building 2 (Select, Timed)",
+   "toast": "Building 2 → Watercolour anime"
+  },
+  {
+   "i": 46,
+   "clip_t": 2.5015,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 47,
+   "clip_t": 2.5349,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 48,
+   "clip_t": 2.5682,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 49,
+   "clip_t": 2.6016,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 50,
+   "clip_t": 2.635,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 51,
+   "clip_t": 2.6683,
+   "cursor": [
+    388.1,
+    522.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 52,
+   "clip_t": 2.7017,
+   "cursor": [
+    389.7,
+    521.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 53,
+   "clip_t": 2.7351,
+   "cursor": [
+    399.4,
+    514.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 54,
+   "clip_t": 2.7684,
+   "cursor": [
+    421.8,
+    497.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 55,
+   "clip_t": 2.8018,
+   "cursor": [
+    458.3,
+    470.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 56,
+   "clip_t": 2.8352,
+   "cursor": [
+    507.6,
+    434.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 57,
+   "clip_t": 2.8685,
+   "cursor": [
+    566.6,
+    394.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 58,
+   "clip_t": 2.9019,
+   "cursor": [
+    630.7,
+    356.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 59,
+   "clip_t": 2.9353,
+   "cursor": [
+    694.8,
+    322.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 60,
+   "clip_t": 2.9686,
+   "cursor": [
+    753.7,
+    296.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 61,
+   "clip_t": 3.002,
+   "cursor": [
+    803,
+    276.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 62,
+   "clip_t": 3.0354,
+   "cursor": [
+    839.5,
+    262.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 63,
+   "clip_t": 3.0687,
+   "cursor": [
+    861.9,
+    254.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 64,
+   "clip_t": 3.1021,
+   "cursor": [
+    871.6,
+    250.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 65,
+   "clip_t": 3.1355,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 66,
+   "clip_t": 3.1688,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "down",
+   "event": "press double-click on Tower 1 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 67,
+   "clip_t": 3.2022,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "down",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 68,
+   "clip_t": 3.2356,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": "release double-click on Tower 1 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 69,
+   "clip_t": 3.2689,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 70,
+   "clip_t": 3.3023,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 71,
+   "clip_t": 3.3357,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 72,
+   "clip_t": 3.369,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 73,
+   "clip_t": 3.4024,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 74,
+   "clip_t": 3.4358,
+   "cursor": [
+    873.2,
+    250.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 75,
+   "clip_t": 3.4691,
+   "cursor": [
+    873.6,
+    249.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 76,
+   "clip_t": 3.5025,
+   "cursor": [
+    875.8,
+    245.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 77,
+   "clip_t": 3.5359,
+   "cursor": [
+    881,
+    236.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 78,
+   "clip_t": 3.5692,
+   "cursor": [
+    889.4,
+    222.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 79,
+   "clip_t": 3.6026,
+   "cursor": [
+    900.8,
+    204.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 80,
+   "clip_t": 3.636,
+   "cursor": [
+    914.5,
+    186
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 81,
+   "clip_t": 3.6693,
+   "cursor": [
+    929.3,
+    170.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 82,
+   "clip_t": 3.7027,
+   "cursor": [
+    944.1,
+    159.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 83,
+   "clip_t": 3.7361,
+   "cursor": [
+    957.7,
+    154.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 84,
+   "clip_t": 3.7694,
+   "cursor": [
+    969.1,
+    151.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 85,
+   "clip_t": 3.8028,
+   "cursor": [
+    977.6,
+    151
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 86,
+   "clip_t": 3.8362,
+   "cursor": [
+    982.8,
+    150.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 87,
+   "clip_t": 3.8695,
+   "cursor": [
+    985,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 88,
+   "clip_t": 3.9029,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 89,
+   "clip_t": 3.9363,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "down",
+   "event": "press double-click on Tower 2 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 90,
+   "clip_t": 3.9696,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "down",
+   "event": null,
+   "toast": "Tower 2 → Cyberpunk"
+  },
+  {
+   "i": 91,
+   "clip_t": 4.003,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": "release double-click on Tower 2 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 92,
+   "clip_t": 4.0364,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 93,
+   "clip_t": 4.0697,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 94,
+   "clip_t": 4.1031,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 95,
+   "clip_t": 4.1365,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 96,
+   "clip_t": 4.1698,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 97,
+   "clip_t": 4.2032,
+   "cursor": [
+    985.4,
+    150.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 98,
+   "clip_t": 4.2366,
+   "cursor": [
+    986.3,
+    150.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 99,
+   "clip_t": 4.2699,
+   "cursor": [
+    992.1,
+    149.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 100,
+   "clip_t": 4.3033,
+   "cursor": [
+    1005.5,
+    147.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 101,
+   "clip_t": 4.3367,
+   "cursor": [
+    1027.2,
+    144.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 102,
+   "clip_t": 4.37,
+   "cursor": [
+    1056.6,
+    141.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 103,
+   "clip_t": 4.4034,
+   "cursor": [
+    1091.7,
+    140.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 104,
+   "clip_t": 4.4368,
+   "cursor": [
+    1130,
+    144.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 105,
+   "clip_t": 4.4701,
+   "cursor": [
+    1168.2,
+    152.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 106,
+   "clip_t": 4.5035,
+   "cursor": [
+    1203.3,
+    165.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 107,
+   "clip_t": 4.5369,
+   "cursor": [
+    1232.7,
+    177.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 108,
+   "clip_t": 4.5702,
+   "cursor": [
+    1254.4,
+    187.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 109,
+   "clip_t": 4.6036,
+   "cursor": [
+    1267.8,
+    194.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 110,
+   "clip_t": 4.637,
+   "cursor": [
+    1273.6,
+    197.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 111,
+   "clip_t": 4.6703,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 112,
+   "clip_t": 4.7037,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "down",
+   "event": "press double-click on Building 3 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 113,
+   "clip_t": 4.7371,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "down",
+   "event": null,
+   "toast": "Building 3 → Crayon"
+  },
+  {
+   "i": 114,
+   "clip_t": 4.7704,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": "release double-click on Building 3 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 115,
+   "clip_t": 4.8038,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 116,
+   "clip_t": 4.8372,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 117,
+   "clip_t": 4.8705,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 118,
+   "clip_t": 4.9039,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 119,
+   "clip_t": 4.9373,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 120,
+   "clip_t": 4.9706,
+   "cursor": [
+    1274.5,
+    197.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 121,
+   "clip_t": 5.004,
+   "cursor": [
+    1275.2,
+    198.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 122,
+   "clip_t": 5.0374,
+   "cursor": [
+    1279.7,
+    202.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 123,
+   "clip_t": 5.0707,
+   "cursor": [
+    1289.9,
+    213.3
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 124,
+   "clip_t": 5.1041,
+   "cursor": [
+    1306.5,
+    230.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 125,
+   "clip_t": 5.1375,
+   "cursor": [
+    1329,
+    255.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 126,
+   "clip_t": 5.1708,
+   "cursor": [
+    1355.9,
+    287.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 127,
+   "clip_t": 5.2042,
+   "cursor": [
+    1385.1,
+    327.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 128,
+   "clip_t": 5.2376,
+   "cursor": [
+    1414.3,
+    371.7
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 129,
+   "clip_t": 5.2709,
+   "cursor": [
+    1441.2,
+    416.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 130,
+   "clip_t": 5.3043,
+   "cursor": [
+    1463.7,
+    457.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 131,
+   "clip_t": 5.3377,
+   "cursor": [
+    1480.4,
+    487.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 132,
+   "clip_t": 5.371,
+   "cursor": [
+    1490.6,
+    506.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 133,
+   "clip_t": 5.4044,
+   "cursor": [
+    1495,
+    515.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 134,
+   "clip_t": 5.4378,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 135,
+   "clip_t": 5.4711,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "down",
+   "event": "press double-click on Shop front 3 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 136,
+   "clip_t": 5.5045,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "down",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 137,
+   "clip_t": 5.5379,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": "release double-click on Shop front 3 (Select, Timed)",
+   "toast": null
+  },
+  {
+   "i": 138,
+   "clip_t": 5.5712,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 139,
+   "clip_t": 5.6046,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 140,
+   "clip_t": 5.638,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 141,
+   "clip_t": 5.6713,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 142,
+   "clip_t": 5.7047,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 143,
+   "clip_t": 5.7381,
+   "cursor": [
+    1495.7,
+    516.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 144,
+   "clip_t": 5.7714,
+   "cursor": [
+    1497.1,
+    516.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 145,
+   "clip_t": 5.8048,
+   "cursor": [
+    1505.1,
+    519.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 146,
+   "clip_t": 5.8382,
+   "cursor": [
+    1523.1,
+    525.9
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 147,
+   "clip_t": 5.8715,
+   "cursor": [
+    1551.2,
+    536.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 148,
+   "clip_t": 5.9049,
+   "cursor": [
+    1587.3,
+    553.5
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 149,
+   "clip_t": 5.9383,
+   "cursor": [
+    1627.9,
+    578.2
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 150,
+   "clip_t": 5.9716,
+   "cursor": [
+    1668.4,
+    609.8
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 151,
+   "clip_t": 6.005,
+   "cursor": [
+    1704.5,
+    643.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 152,
+   "clip_t": 6.0384,
+   "cursor": [
+    1732.6,
+    671.4
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 153,
+   "clip_t": 6.0717,
+   "cursor": [
+    1750.6,
+    690.1
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 154,
+   "clip_t": 6.1051,
+   "cursor": [
+    1758.7,
+    698.6
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 155,
+   "clip_t": 6.1385,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 156,
+   "clip_t": 6.1718,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 157,
+   "clip_t": 6.2052,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 158,
+   "clip_t": 6.2386,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 159,
+   "clip_t": 6.2719,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 160,
+   "clip_t": 6.3053,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 161,
+   "clip_t": 6.3387,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 162,
+   "clip_t": 6.372,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 163,
+   "clip_t": 6.4054,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 164,
+   "clip_t": 6.4388,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 165,
+   "clip_t": 6.4721,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 166,
+   "clip_t": 6.5055,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 167,
+   "clip_t": 6.5389,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 168,
+   "clip_t": 6.5722,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 169,
+   "clip_t": 6.6056,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 170,
+   "clip_t": 6.639,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 171,
+   "clip_t": 6.6723,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 172,
+   "clip_t": 6.7057,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 173,
+   "clip_t": 6.7391,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 174,
+   "clip_t": 6.7724,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 175,
+   "clip_t": 6.8058,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 176,
+   "clip_t": 6.8392,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 177,
+   "clip_t": 6.8725,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 178,
+   "clip_t": 6.9059,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 179,
+   "clip_t": 6.9393,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 180,
+   "clip_t": 6.9726,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 181,
+   "clip_t": 7.006,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 182,
+   "clip_t": 7.0394,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 183,
+   "clip_t": 7.0727,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 184,
+   "clip_t": 7.1061,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 185,
+   "clip_t": 7.1395,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 186,
+   "clip_t": 7.1728,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 187,
+   "clip_t": 7.2062,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 188,
+   "clip_t": 7.2396,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 189,
+   "clip_t": 7.2729,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 190,
+   "clip_t": 7.3063,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 191,
+   "clip_t": 7.3397,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 192,
+   "clip_t": 7.373,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 193,
+   "clip_t": 7.4064,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 194,
+   "clip_t": 7.4398,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  },
+  {
+   "i": 195,
+   "clip_t": 7.4731,
+   "cursor": [
+    1760,
+    700
+   ],
+   "button": "up",
+   "event": null,
+   "toast": null
+  }
+ ],
+ "logs": [
+  "warning: [.WebGL-0x158c001a3000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x158c001a3000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x158c001a3000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+  "warning: [.WebGL-0x158c001a3000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+  "log: [portal] objects: 56 in 532 frames",
+  "warning: W1208 08:45:25.416999 2210688 gl_context.cc:1136] OpenGL error checking is disabled",
+  "log: [portal] objects: tracked 532 frames in 998.7 s, named in 0.3 s"
+ ]
+}
