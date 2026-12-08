@@ -795,6 +795,16 @@ export function createEditor(app) {
     }
     const settings = [field('AdaIN morph', style)];
     if (current) {
+      const credit = S.adainStyles[current.style]?.credit;
+      if (credit) {
+        const source = el('a', { href: credit.source, target: '_blank', rel: 'noopener noreferrer',
+                                 textContent: `${credit.title} by ${credit.creator}` });
+        const license = el('a', { href: credit.license_url, target: '_blank', rel: 'noopener noreferrer',
+                                  textContent: credit.license });
+        const institution = credit.institution ? ` (${credit.institution})` : '';
+        settings.push(el('p', { className: 'adain-credit', title: credit.changes || '' },
+                         ['Reference ', source, institution, ' · ', license]));
+      }
       const seconds = (key, label, min, max) => {
         const input = el('input', { type: 'number', className: 'dd', min, max, step: 0.01,
                                     value: current[key].toFixed(2), ariaLabel: label });

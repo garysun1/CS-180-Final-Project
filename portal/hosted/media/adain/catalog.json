@@ -1,200 +1,536 @@
 {
   "plaza": {
-    "stained-glass": {
-      "label": "Stained glass",
-      "src": "media/adain/plaza-stained-glass.webp",
-      "samples": 16,
-      "columns": 4,
-      "rows": 4
-    },
     "impasto": {
       "label": "Impasto oil painting",
       "src": "media/adain/plaza-impasto.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Poet's Garden",
+        "creator": "Vincent van Gogh",
+        "date": "1888",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14586",
+        "image": "https://www.artic.edu/iiif/2/fa5aaa98-8095-07d6-3b7d-3dfccc518191/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "watercolor": {
       "label": "Watercolor",
       "src": "media/adain/plaza-watercolor.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "After the Hurricane, Bahamas",
+        "creator": "Winslow Homer",
+        "date": "1899",
+        "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/16776",
+        "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "ink-wash": {
       "label": "Chinese ink wash",
       "src": "media/adain/plaza-ink-wash.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Landscapes of the Four Seasons",
+        "creator": "Shitao (Zhu Ruoji)",
+        "date": "",
+        "medium": "Album of eight leaves; ink and color on paper",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/49180",
+        "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP162815.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "charcoal": {
       "label": "Charcoal",
       "src": "media/adain/plaza-charcoal.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Guardian Spirit of the Waters",
+        "creator": "Odilon Redon",
+        "date": "1878",
+        "medium": "Various charcoals, with touches of black chalk, stumping, erasing, incising, and subtractive sponge work, heightened with traces of white chalk, on cream wove paper altered to a golden tone",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/90316",
+        "image": "https://www.artic.edu/iiif/2/d2905eaf-73c2-7796-5121-54600b4b2df4/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "gouache": {
       "label": "Gouache",
       "src": "media/adain/plaza-gouache.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Summit of the Sierras",
+        "creator": "Thomas Moran",
+        "date": "1872/75",
+        "medium": "Gouache over graphite, on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24342",
+        "image": "https://www.artic.edu/iiif/2/fdca1465-3f25-bba8-8692-ac4697c0e3e8/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pastel": {
       "label": "Pastel",
       "src": "media/adain/plaza-pastel.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Ballet at the Paris Op\u00e9ra",
+        "creator": "Hilaire Germain Edgar Degas",
+        "date": "1877",
+        "medium": "Pastel over monotype on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61603",
+        "image": "https://www.artic.edu/iiif/2/cb34b0a8-bc51-d063-aab1-47c7debf3a7b/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "woodblock": {
       "label": "Woodblock printing",
       "src": "media/adain/plaza-woodblock.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bull",
+        "creator": "Franz Marc",
+        "date": "1912",
+        "medium": "Woodcut on ivory wove Japanese paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61204",
+        "image": "https://www.artic.edu/iiif/2/66011122-fd4f-6110-0b83-01a26d9cff2e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
+      }
     },
     "lithography": {
       "label": "Lithography",
       "src": "media/adain/plaza-lithography.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Jane Avril",
+        "creator": "Henri de Toulouse-Lautrec",
+        "date": "1893",
+        "medium": "Color lithograph on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/67170",
+        "image": "https://www.artic.edu/iiif/2/4d57383a-0f32-20d0-b09a-afb9c81357d3/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "engraving": {
       "label": "Engraving",
       "src": "media/adain/plaza-engraving.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Knight, Death, and the Devil",
+        "creator": "Albrecht D\u00fcrer",
+        "date": "1513",
+        "medium": "Engraving in black on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/11100",
+        "image": "https://www.artic.edu/iiif/2/ba78a8c5-6fa2-4263-a702-c1ce74467c8a/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "linocut": {
       "label": "Linocut",
       "src": "media/adain/plaza-linocut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Weiblicher Akt am Fenster",
+        "creator": "Anton Peschka; digitized by Wien Museum",
+        "date": "1909",
+        "medium": "Linocut",
+        "institution": "Wien Museum via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Cropped to the inked print. Resized and converted to JPEG."
+      }
     },
     "risograph": {
       "label": "Risograph",
       "src": "media/adain/plaza-risograph.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two-color risograph print",
+        "creator": "Mario Felipe (print and photograph)",
+        "date": "2014",
+        "medium": "Two-color risograph",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
+      }
     },
     "halftone": {
       "label": "Halftone",
       "src": "media/adain/plaza-halftone.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two dingoes standing in a grassy bushland",
+        "creator": "Unknown artist",
+        "date": "1926",
+        "medium": "Color halftone",
+        "institution": "Wellcome Collection",
+        "source": "https://wellcomecollection.org/works/puc7mh52",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "etching": {
       "label": "Etching",
       "src": "media/adain/plaza-etching.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Three Trees",
+        "creator": "Rembrandt van Rijn",
+        "date": "1643",
+        "medium": "Etching and drypoint on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/29271",
+        "image": "https://www.artic.edu/iiif/2/eddb4b52-5694-6d5e-fc33-b062244d9025/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
+    },
+    "stained-glass": {
+      "label": "Stained glass",
+      "src": "media/adain/plaza-stained-glass.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4,
+      "credit": {
+        "title": "Lilies (Corey Memorial Window)",
+        "creator": "Louis Comfort Tiffany",
+        "date": "1892\u201395",
+        "medium": "Leaded Favrile glass",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/192781",
+        "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+      }
     },
     "mosaic": {
       "label": "Mosaic",
       "src": "media/adain/plaza-mosaic.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mosaic Floor Panel Depicting Marine Life",
+        "creator": "Ancient Roman",
+        "date": "200-230",
+        "medium": "Stone and mortar",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/23276",
+        "image": "https://www.artic.edu/iiif/2/f59db4d0-7cba-e122-9f1d-5185afc6f6e9/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
+      }
     },
     "cyanotype": {
       "label": "Cyanotype",
       "src": "media/adain/plaza-cyanotype.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Untitled (Fern Study), c. 1850, from the Hatton Fern Album",
+        "creator": "Unknown",
+        "date": "c. 1850",
+        "medium": "Cyanotype and fern",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/125577",
+        "image": "https://www.artic.edu/iiif/2/047e93a7-0ee1-0b36-7ef0-db30bf5badca/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
+      }
     },
     "embroidery": {
       "label": "Embroidery",
       "src": "media/adain/plaza-embroidery.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mihrab or Jai-namaz Suzani",
+        "creator": "Bukhara Khanate (in present-day Uzbekistan)",
+        "date": "18th century",
+        "medium": "Linen, plain weave; pieced; embroidered with silk",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/15768",
+        "image": "https://www.artic.edu/iiif/2/28128004-fd8b-a78b-7ff8-0d48b696f09e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
+      }
     },
     "papercut": {
       "label": "Papercut",
       "src": "media/adain/plaza-papercut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Paper Cut-Out",
+        "creator": "Unknown artist, Egypt",
+        "date": "10th century",
+        "medium": "Paper; cut-out",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/452902",
+        "image": "https://images.metmuseum.org/CRDImages/is/web-large/sf1978-546-41.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pointillism": {
       "label": "Pointillism",
       "src": "media/adain/plaza-pointillism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "A Sunday on La Grande Jatte \u2014 1884",
+        "creator": "Georges Seurat",
+        "date": "1884\u201386, border added 1888\u201389",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/27992",
+        "image": "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "impressionism": {
       "label": "Impressionism",
       "src": "media/adain/plaza-impressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Cliff Walk at Pourville",
+        "creator": "Claude Monet",
+        "date": "1882",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14620",
+        "image": "https://www.artic.edu/iiif/2/b0effb1c-ff23-bbaa-f809-9fd94e31c1a0/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "cubism": {
       "label": "Cubism",
       "src": "media/adain/plaza-cubism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Portrait of Pablo Picasso",
+        "creator": "Juan Gris",
+        "date": "1912",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg/960px-Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "art-nouveau": {
       "label": "Art Nouveau",
       "src": "media/adain/plaza-art-nouveau.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Zodiaque (\"La Plume\")",
+        "creator": "Alphonse Marie Mucha",
+        "date": "1896\u201397",
+        "medium": "Color lithograph from multiple stones on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/111986",
+        "image": "https://www.artic.edu/iiif/2/119dba14-acf2-cdcd-e9e6-b9cd38bc3aad/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "fauvism": {
       "label": "Fauvism",
       "src": "media/adain/plaza-fauvism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Charing Cross Bridge, London",
+        "creator": "Andr\u00e9 Derain",
+        "date": "1906",
+        "medium": "Oil on canvas",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Derain_CharingCrossBridge.png",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Derain_CharingCrossBridge.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "expressionism": {
       "label": "Expressionism",
       "src": "media/adain/plaza-expressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bewitched Mill",
+        "creator": "Franz Marc",
+        "date": "1913",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/9021",
+        "image": "https://www.artic.edu/iiif/2/6829aab0-8d0e-9438-aebf-a1a379572951/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "byzantine": {
       "label": "Byzantine art",
       "src": "media/adain/plaza-byzantine.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Presentation in the Temple",
+        "creator": "Byzantine Painter",
+        "date": "",
+        "medium": "Tempera on wood, gold ground",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/435828",
+        "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT242201.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "low-poly": {
       "label": "Low-poly art",
       "src": "media/adain/plaza-low-poly.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Low-Poly Lighthouse Scene",
+        "creator": "ultr4vis1tor (brick texture by Screaming Brain Studios)",
+        "date": "2025",
+        "medium": "Low-poly Blender render",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/low-poly-lighthouse-scene",
+        "image": "https://opengameart.org/sites/default/files/lighthousesunset.png",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pixel-art": {
       "label": "Pixel art",
       "src": "media/adain/plaza-pixel-art.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Magic Cliffs Environment",
+        "creator": "Luis Zuno (Ansimuz)",
+        "date": "2016",
+        "medium": "Pixel art",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/magic-cliffs-environment",
+        "image": "https://opengameart.org/sites/default/files/Magic-Cliffs-Environment.zip",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
+      }
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
       "src": "media/adain/plaza-ukiyo-e.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
+        "creator": "Katsushika Hokusai",
+        "date": "1830/33",
+        "medium": "Color woodblock print; oban",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24645",
+        "image": "https://www.artic.edu/iiif/2/b3974542-b9b4-7568-fc4b-966738f61d78/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     }
   },
   "crowd": {
@@ -203,196 +539,532 @@
       "src": "media/adain/crowd-impasto.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Poet's Garden",
+        "creator": "Vincent van Gogh",
+        "date": "1888",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14586",
+        "image": "https://www.artic.edu/iiif/2/fa5aaa98-8095-07d6-3b7d-3dfccc518191/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "watercolor": {
       "label": "Watercolor",
       "src": "media/adain/crowd-watercolor.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "After the Hurricane, Bahamas",
+        "creator": "Winslow Homer",
+        "date": "1899",
+        "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/16776",
+        "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "ink-wash": {
       "label": "Chinese ink wash",
       "src": "media/adain/crowd-ink-wash.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Landscapes of the Four Seasons",
+        "creator": "Shitao (Zhu Ruoji)",
+        "date": "",
+        "medium": "Album of eight leaves; ink and color on paper",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/49180",
+        "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP162815.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "charcoal": {
       "label": "Charcoal",
       "src": "media/adain/crowd-charcoal.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Guardian Spirit of the Waters",
+        "creator": "Odilon Redon",
+        "date": "1878",
+        "medium": "Various charcoals, with touches of black chalk, stumping, erasing, incising, and subtractive sponge work, heightened with traces of white chalk, on cream wove paper altered to a golden tone",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/90316",
+        "image": "https://www.artic.edu/iiif/2/d2905eaf-73c2-7796-5121-54600b4b2df4/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "gouache": {
       "label": "Gouache",
       "src": "media/adain/crowd-gouache.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Summit of the Sierras",
+        "creator": "Thomas Moran",
+        "date": "1872/75",
+        "medium": "Gouache over graphite, on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24342",
+        "image": "https://www.artic.edu/iiif/2/fdca1465-3f25-bba8-8692-ac4697c0e3e8/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pastel": {
       "label": "Pastel",
       "src": "media/adain/crowd-pastel.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Ballet at the Paris Op\u00e9ra",
+        "creator": "Hilaire Germain Edgar Degas",
+        "date": "1877",
+        "medium": "Pastel over monotype on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61603",
+        "image": "https://www.artic.edu/iiif/2/cb34b0a8-bc51-d063-aab1-47c7debf3a7b/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "woodblock": {
       "label": "Woodblock printing",
       "src": "media/adain/crowd-woodblock.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bull",
+        "creator": "Franz Marc",
+        "date": "1912",
+        "medium": "Woodcut on ivory wove Japanese paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61204",
+        "image": "https://www.artic.edu/iiif/2/66011122-fd4f-6110-0b83-01a26d9cff2e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
+      }
     },
     "lithography": {
       "label": "Lithography",
       "src": "media/adain/crowd-lithography.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Jane Avril",
+        "creator": "Henri de Toulouse-Lautrec",
+        "date": "1893",
+        "medium": "Color lithograph on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/67170",
+        "image": "https://www.artic.edu/iiif/2/4d57383a-0f32-20d0-b09a-afb9c81357d3/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "engraving": {
       "label": "Engraving",
       "src": "media/adain/crowd-engraving.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Knight, Death, and the Devil",
+        "creator": "Albrecht D\u00fcrer",
+        "date": "1513",
+        "medium": "Engraving in black on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/11100",
+        "image": "https://www.artic.edu/iiif/2/ba78a8c5-6fa2-4263-a702-c1ce74467c8a/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "linocut": {
       "label": "Linocut",
       "src": "media/adain/crowd-linocut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Weiblicher Akt am Fenster",
+        "creator": "Anton Peschka; digitized by Wien Museum",
+        "date": "1909",
+        "medium": "Linocut",
+        "institution": "Wien Museum via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Cropped to the inked print. Resized and converted to JPEG."
+      }
     },
     "risograph": {
       "label": "Risograph",
       "src": "media/adain/crowd-risograph.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two-color risograph print",
+        "creator": "Mario Felipe (print and photograph)",
+        "date": "2014",
+        "medium": "Two-color risograph",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
+      }
     },
     "halftone": {
       "label": "Halftone",
       "src": "media/adain/crowd-halftone.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two dingoes standing in a grassy bushland",
+        "creator": "Unknown artist",
+        "date": "1926",
+        "medium": "Color halftone",
+        "institution": "Wellcome Collection",
+        "source": "https://wellcomecollection.org/works/puc7mh52",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "etching": {
       "label": "Etching",
       "src": "media/adain/crowd-etching.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Three Trees",
+        "creator": "Rembrandt van Rijn",
+        "date": "1643",
+        "medium": "Etching and drypoint on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/29271",
+        "image": "https://www.artic.edu/iiif/2/eddb4b52-5694-6d5e-fc33-b062244d9025/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "stained-glass": {
       "label": "Stained glass",
       "src": "media/adain/crowd-stained-glass.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Lilies (Corey Memorial Window)",
+        "creator": "Louis Comfort Tiffany",
+        "date": "1892\u201395",
+        "medium": "Leaded Favrile glass",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/192781",
+        "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+      }
     },
     "mosaic": {
       "label": "Mosaic",
       "src": "media/adain/crowd-mosaic.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mosaic Floor Panel Depicting Marine Life",
+        "creator": "Ancient Roman",
+        "date": "200-230",
+        "medium": "Stone and mortar",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/23276",
+        "image": "https://www.artic.edu/iiif/2/f59db4d0-7cba-e122-9f1d-5185afc6f6e9/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
+      }
     },
     "cyanotype": {
       "label": "Cyanotype",
       "src": "media/adain/crowd-cyanotype.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Untitled (Fern Study), c. 1850, from the Hatton Fern Album",
+        "creator": "Unknown",
+        "date": "c. 1850",
+        "medium": "Cyanotype and fern",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/125577",
+        "image": "https://www.artic.edu/iiif/2/047e93a7-0ee1-0b36-7ef0-db30bf5badca/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
+      }
     },
     "embroidery": {
       "label": "Embroidery",
       "src": "media/adain/crowd-embroidery.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mihrab or Jai-namaz Suzani",
+        "creator": "Bukhara Khanate (in present-day Uzbekistan)",
+        "date": "18th century",
+        "medium": "Linen, plain weave; pieced; embroidered with silk",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/15768",
+        "image": "https://www.artic.edu/iiif/2/28128004-fd8b-a78b-7ff8-0d48b696f09e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
+      }
     },
     "papercut": {
       "label": "Papercut",
       "src": "media/adain/crowd-papercut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Paper Cut-Out",
+        "creator": "Unknown artist, Egypt",
+        "date": "10th century",
+        "medium": "Paper; cut-out",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/452902",
+        "image": "https://images.metmuseum.org/CRDImages/is/web-large/sf1978-546-41.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pointillism": {
       "label": "Pointillism",
       "src": "media/adain/crowd-pointillism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "A Sunday on La Grande Jatte \u2014 1884",
+        "creator": "Georges Seurat",
+        "date": "1884\u201386, border added 1888\u201389",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/27992",
+        "image": "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "impressionism": {
       "label": "Impressionism",
       "src": "media/adain/crowd-impressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Cliff Walk at Pourville",
+        "creator": "Claude Monet",
+        "date": "1882",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14620",
+        "image": "https://www.artic.edu/iiif/2/b0effb1c-ff23-bbaa-f809-9fd94e31c1a0/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "cubism": {
       "label": "Cubism",
       "src": "media/adain/crowd-cubism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Portrait of Pablo Picasso",
+        "creator": "Juan Gris",
+        "date": "1912",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg/960px-Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "art-nouveau": {
       "label": "Art Nouveau",
       "src": "media/adain/crowd-art-nouveau.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Zodiaque (\"La Plume\")",
+        "creator": "Alphonse Marie Mucha",
+        "date": "1896\u201397",
+        "medium": "Color lithograph from multiple stones on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/111986",
+        "image": "https://www.artic.edu/iiif/2/119dba14-acf2-cdcd-e9e6-b9cd38bc3aad/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "fauvism": {
       "label": "Fauvism",
       "src": "media/adain/crowd-fauvism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Charing Cross Bridge, London",
+        "creator": "Andr\u00e9 Derain",
+        "date": "1906",
+        "medium": "Oil on canvas",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Derain_CharingCrossBridge.png",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Derain_CharingCrossBridge.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "expressionism": {
       "label": "Expressionism",
       "src": "media/adain/crowd-expressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bewitched Mill",
+        "creator": "Franz Marc",
+        "date": "1913",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/9021",
+        "image": "https://www.artic.edu/iiif/2/6829aab0-8d0e-9438-aebf-a1a379572951/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "byzantine": {
       "label": "Byzantine art",
       "src": "media/adain/crowd-byzantine.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Presentation in the Temple",
+        "creator": "Byzantine Painter",
+        "date": "",
+        "medium": "Tempera on wood, gold ground",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/435828",
+        "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT242201.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "low-poly": {
       "label": "Low-poly art",
       "src": "media/adain/crowd-low-poly.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Low-Poly Lighthouse Scene",
+        "creator": "ultr4vis1tor (brick texture by Screaming Brain Studios)",
+        "date": "2025",
+        "medium": "Low-poly Blender render",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/low-poly-lighthouse-scene",
+        "image": "https://opengameart.org/sites/default/files/lighthousesunset.png",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pixel-art": {
       "label": "Pixel art",
       "src": "media/adain/crowd-pixel-art.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Magic Cliffs Environment",
+        "creator": "Luis Zuno (Ansimuz)",
+        "date": "2016",
+        "medium": "Pixel art",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/magic-cliffs-environment",
+        "image": "https://opengameart.org/sites/default/files/Magic-Cliffs-Environment.zip",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
+      }
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
       "src": "media/adain/crowd-ukiyo-e.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
+        "creator": "Katsushika Hokusai",
+        "date": "1830/33",
+        "medium": "Color woodblock print; oban",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24645",
+        "image": "https://www.artic.edu/iiif/2/b3974542-b9b4-7568-fc4b-966738f61d78/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     }
   },
   "street": {
@@ -401,196 +1073,532 @@
       "src": "media/adain/street-impasto.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Poet's Garden",
+        "creator": "Vincent van Gogh",
+        "date": "1888",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14586",
+        "image": "https://www.artic.edu/iiif/2/fa5aaa98-8095-07d6-3b7d-3dfccc518191/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "watercolor": {
       "label": "Watercolor",
       "src": "media/adain/street-watercolor.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "After the Hurricane, Bahamas",
+        "creator": "Winslow Homer",
+        "date": "1899",
+        "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/16776",
+        "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "ink-wash": {
       "label": "Chinese ink wash",
       "src": "media/adain/street-ink-wash.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Landscapes of the Four Seasons",
+        "creator": "Shitao (Zhu Ruoji)",
+        "date": "",
+        "medium": "Album of eight leaves; ink and color on paper",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/49180",
+        "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP162815.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "charcoal": {
       "label": "Charcoal",
       "src": "media/adain/street-charcoal.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Guardian Spirit of the Waters",
+        "creator": "Odilon Redon",
+        "date": "1878",
+        "medium": "Various charcoals, with touches of black chalk, stumping, erasing, incising, and subtractive sponge work, heightened with traces of white chalk, on cream wove paper altered to a golden tone",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/90316",
+        "image": "https://www.artic.edu/iiif/2/d2905eaf-73c2-7796-5121-54600b4b2df4/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "gouache": {
       "label": "Gouache",
       "src": "media/adain/street-gouache.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Summit of the Sierras",
+        "creator": "Thomas Moran",
+        "date": "1872/75",
+        "medium": "Gouache over graphite, on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24342",
+        "image": "https://www.artic.edu/iiif/2/fdca1465-3f25-bba8-8692-ac4697c0e3e8/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pastel": {
       "label": "Pastel",
       "src": "media/adain/street-pastel.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Ballet at the Paris Op\u00e9ra",
+        "creator": "Hilaire Germain Edgar Degas",
+        "date": "1877",
+        "medium": "Pastel over monotype on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61603",
+        "image": "https://www.artic.edu/iiif/2/cb34b0a8-bc51-d063-aab1-47c7debf3a7b/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "woodblock": {
       "label": "Woodblock printing",
       "src": "media/adain/street-woodblock.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bull",
+        "creator": "Franz Marc",
+        "date": "1912",
+        "medium": "Woodcut on ivory wove Japanese paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61204",
+        "image": "https://www.artic.edu/iiif/2/66011122-fd4f-6110-0b83-01a26d9cff2e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
+      }
     },
     "lithography": {
       "label": "Lithography",
       "src": "media/adain/street-lithography.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Jane Avril",
+        "creator": "Henri de Toulouse-Lautrec",
+        "date": "1893",
+        "medium": "Color lithograph on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/67170",
+        "image": "https://www.artic.edu/iiif/2/4d57383a-0f32-20d0-b09a-afb9c81357d3/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "engraving": {
       "label": "Engraving",
       "src": "media/adain/street-engraving.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Knight, Death, and the Devil",
+        "creator": "Albrecht D\u00fcrer",
+        "date": "1513",
+        "medium": "Engraving in black on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/11100",
+        "image": "https://www.artic.edu/iiif/2/ba78a8c5-6fa2-4263-a702-c1ce74467c8a/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "linocut": {
       "label": "Linocut",
       "src": "media/adain/street-linocut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Weiblicher Akt am Fenster",
+        "creator": "Anton Peschka; digitized by Wien Museum",
+        "date": "1909",
+        "medium": "Linocut",
+        "institution": "Wien Museum via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Cropped to the inked print. Resized and converted to JPEG."
+      }
     },
     "risograph": {
       "label": "Risograph",
       "src": "media/adain/street-risograph.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two-color risograph print",
+        "creator": "Mario Felipe (print and photograph)",
+        "date": "2014",
+        "medium": "Two-color risograph",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
+      }
     },
     "halftone": {
       "label": "Halftone",
       "src": "media/adain/street-halftone.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two dingoes standing in a grassy bushland",
+        "creator": "Unknown artist",
+        "date": "1926",
+        "medium": "Color halftone",
+        "institution": "Wellcome Collection",
+        "source": "https://wellcomecollection.org/works/puc7mh52",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "etching": {
       "label": "Etching",
       "src": "media/adain/street-etching.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Three Trees",
+        "creator": "Rembrandt van Rijn",
+        "date": "1643",
+        "medium": "Etching and drypoint on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/29271",
+        "image": "https://www.artic.edu/iiif/2/eddb4b52-5694-6d5e-fc33-b062244d9025/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "stained-glass": {
       "label": "Stained glass",
       "src": "media/adain/street-stained-glass.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Lilies (Corey Memorial Window)",
+        "creator": "Louis Comfort Tiffany",
+        "date": "1892\u201395",
+        "medium": "Leaded Favrile glass",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/192781",
+        "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+      }
     },
     "mosaic": {
       "label": "Mosaic",
       "src": "media/adain/street-mosaic.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mosaic Floor Panel Depicting Marine Life",
+        "creator": "Ancient Roman",
+        "date": "200-230",
+        "medium": "Stone and mortar",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/23276",
+        "image": "https://www.artic.edu/iiif/2/f59db4d0-7cba-e122-9f1d-5185afc6f6e9/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
+      }
     },
     "cyanotype": {
       "label": "Cyanotype",
       "src": "media/adain/street-cyanotype.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Untitled (Fern Study), c. 1850, from the Hatton Fern Album",
+        "creator": "Unknown",
+        "date": "c. 1850",
+        "medium": "Cyanotype and fern",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/125577",
+        "image": "https://www.artic.edu/iiif/2/047e93a7-0ee1-0b36-7ef0-db30bf5badca/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
+      }
     },
     "embroidery": {
       "label": "Embroidery",
       "src": "media/adain/street-embroidery.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mihrab or Jai-namaz Suzani",
+        "creator": "Bukhara Khanate (in present-day Uzbekistan)",
+        "date": "18th century",
+        "medium": "Linen, plain weave; pieced; embroidered with silk",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/15768",
+        "image": "https://www.artic.edu/iiif/2/28128004-fd8b-a78b-7ff8-0d48b696f09e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
+      }
     },
     "papercut": {
       "label": "Papercut",
       "src": "media/adain/street-papercut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Paper Cut-Out",
+        "creator": "Unknown artist, Egypt",
+        "date": "10th century",
+        "medium": "Paper; cut-out",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/452902",
+        "image": "https://images.metmuseum.org/CRDImages/is/web-large/sf1978-546-41.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pointillism": {
       "label": "Pointillism",
       "src": "media/adain/street-pointillism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "A Sunday on La Grande Jatte \u2014 1884",
+        "creator": "Georges Seurat",
+        "date": "1884\u201386, border added 1888\u201389",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/27992",
+        "image": "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "impressionism": {
       "label": "Impressionism",
       "src": "media/adain/street-impressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Cliff Walk at Pourville",
+        "creator": "Claude Monet",
+        "date": "1882",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14620",
+        "image": "https://www.artic.edu/iiif/2/b0effb1c-ff23-bbaa-f809-9fd94e31c1a0/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "cubism": {
       "label": "Cubism",
       "src": "media/adain/street-cubism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Portrait of Pablo Picasso",
+        "creator": "Juan Gris",
+        "date": "1912",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg/960px-Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "art-nouveau": {
       "label": "Art Nouveau",
       "src": "media/adain/street-art-nouveau.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Zodiaque (\"La Plume\")",
+        "creator": "Alphonse Marie Mucha",
+        "date": "1896\u201397",
+        "medium": "Color lithograph from multiple stones on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/111986",
+        "image": "https://www.artic.edu/iiif/2/119dba14-acf2-cdcd-e9e6-b9cd38bc3aad/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "fauvism": {
       "label": "Fauvism",
       "src": "media/adain/street-fauvism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Charing Cross Bridge, London",
+        "creator": "Andr\u00e9 Derain",
+        "date": "1906",
+        "medium": "Oil on canvas",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Derain_CharingCrossBridge.png",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Derain_CharingCrossBridge.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "expressionism": {
       "label": "Expressionism",
       "src": "media/adain/street-expressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bewitched Mill",
+        "creator": "Franz Marc",
+        "date": "1913",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/9021",
+        "image": "https://www.artic.edu/iiif/2/6829aab0-8d0e-9438-aebf-a1a379572951/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "byzantine": {
       "label": "Byzantine art",
       "src": "media/adain/street-byzantine.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Presentation in the Temple",
+        "creator": "Byzantine Painter",
+        "date": "",
+        "medium": "Tempera on wood, gold ground",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/435828",
+        "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT242201.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "low-poly": {
       "label": "Low-poly art",
       "src": "media/adain/street-low-poly.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Low-Poly Lighthouse Scene",
+        "creator": "ultr4vis1tor (brick texture by Screaming Brain Studios)",
+        "date": "2025",
+        "medium": "Low-poly Blender render",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/low-poly-lighthouse-scene",
+        "image": "https://opengameart.org/sites/default/files/lighthousesunset.png",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pixel-art": {
       "label": "Pixel art",
       "src": "media/adain/street-pixel-art.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Magic Cliffs Environment",
+        "creator": "Luis Zuno (Ansimuz)",
+        "date": "2016",
+        "medium": "Pixel art",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/magic-cliffs-environment",
+        "image": "https://opengameart.org/sites/default/files/Magic-Cliffs-Environment.zip",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
+      }
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
       "src": "media/adain/street-ukiyo-e.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
+        "creator": "Katsushika Hokusai",
+        "date": "1830/33",
+        "medium": "Color woodblock print; oban",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24645",
+        "image": "https://www.artic.edu/iiif/2/b3974542-b9b4-7568-fc4b-966738f61d78/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     }
   },
   "tennis": {
@@ -599,196 +1607,532 @@
       "src": "media/adain/tennis-impasto.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Poet's Garden",
+        "creator": "Vincent van Gogh",
+        "date": "1888",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14586",
+        "image": "https://www.artic.edu/iiif/2/fa5aaa98-8095-07d6-3b7d-3dfccc518191/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "watercolor": {
       "label": "Watercolor",
       "src": "media/adain/tennis-watercolor.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "After the Hurricane, Bahamas",
+        "creator": "Winslow Homer",
+        "date": "1899",
+        "medium": "Transparent watercolor, with touches of opaque watercolor, rewetting, blotting and scraping, over graphite, on moderately thick, moderately textured (twill texture on verso), ivory wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/16776",
+        "image": "https://www.artic.edu/iiif/2/b34de958-1cbe-065f-4941-c34f64d2b366/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "ink-wash": {
       "label": "Chinese ink wash",
       "src": "media/adain/tennis-ink-wash.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Landscapes of the Four Seasons",
+        "creator": "Shitao (Zhu Ruoji)",
+        "date": "",
+        "medium": "Album of eight leaves; ink and color on paper",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/49180",
+        "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP162815.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "charcoal": {
       "label": "Charcoal",
       "src": "media/adain/tennis-charcoal.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Guardian Spirit of the Waters",
+        "creator": "Odilon Redon",
+        "date": "1878",
+        "medium": "Various charcoals, with touches of black chalk, stumping, erasing, incising, and subtractive sponge work, heightened with traces of white chalk, on cream wove paper altered to a golden tone",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/90316",
+        "image": "https://www.artic.edu/iiif/2/d2905eaf-73c2-7796-5121-54600b4b2df4/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "gouache": {
       "label": "Gouache",
       "src": "media/adain/tennis-gouache.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Summit of the Sierras",
+        "creator": "Thomas Moran",
+        "date": "1872/75",
+        "medium": "Gouache over graphite, on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24342",
+        "image": "https://www.artic.edu/iiif/2/fdca1465-3f25-bba8-8692-ac4697c0e3e8/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pastel": {
       "label": "Pastel",
       "src": "media/adain/tennis-pastel.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Ballet at the Paris Op\u00e9ra",
+        "creator": "Hilaire Germain Edgar Degas",
+        "date": "1877",
+        "medium": "Pastel over monotype on cream laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61603",
+        "image": "https://www.artic.edu/iiif/2/cb34b0a8-bc51-d063-aab1-47c7debf3a7b/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "woodblock": {
       "label": "Woodblock printing",
       "src": "media/adain/tennis-woodblock.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bull",
+        "creator": "Franz Marc",
+        "date": "1912",
+        "medium": "Woodcut on ivory wove Japanese paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/61204",
+        "image": "https://www.artic.edu/iiif/2/66011122-fd4f-6110-0b83-01a26d9cff2e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
+      }
     },
     "lithography": {
       "label": "Lithography",
       "src": "media/adain/tennis-lithography.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Jane Avril",
+        "creator": "Henri de Toulouse-Lautrec",
+        "date": "1893",
+        "medium": "Color lithograph on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/67170",
+        "image": "https://www.artic.edu/iiif/2/4d57383a-0f32-20d0-b09a-afb9c81357d3/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "engraving": {
       "label": "Engraving",
       "src": "media/adain/tennis-engraving.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Knight, Death, and the Devil",
+        "creator": "Albrecht D\u00fcrer",
+        "date": "1513",
+        "medium": "Engraving in black on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/11100",
+        "image": "https://www.artic.edu/iiif/2/ba78a8c5-6fa2-4263-a702-c1ce74467c8a/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "linocut": {
       "label": "Linocut",
       "src": "media/adain/tennis-linocut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Weiblicher Akt am Fenster",
+        "creator": "Anton Peschka; digitized by Wien Museum",
+        "date": "1909",
+        "medium": "Linocut",
+        "institution": "Wien Museum via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Anton_Peschka_Weiblicher_Akt_am_Fenster_Wien_Museum_HMW_142681.jpg",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Cropped to the inked print. Resized and converted to JPEG."
+      }
     },
     "risograph": {
       "label": "Risograph",
       "src": "media/adain/tennis-risograph.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two-color risograph print",
+        "creator": "Mario Felipe (print and photograph)",
+        "date": "2014",
+        "medium": "Two-color risograph",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Impress%C3%A3o_em_risografia_em_dua_cores%2C_2014.jpg",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
+      }
     },
     "halftone": {
       "label": "Halftone",
       "src": "media/adain/tennis-halftone.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Two dingoes standing in a grassy bushland",
+        "creator": "Unknown artist",
+        "date": "1926",
+        "medium": "Color halftone",
+        "institution": "Wellcome Collection",
+        "source": "https://wellcomecollection.org/works/puc7mh52",
+        "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg/960px-Two_dingoes_standing_in_a_grassy_bushland._Colour_halftone._Wellcome_V0021304.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "etching": {
       "label": "Etching",
       "src": "media/adain/tennis-etching.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Three Trees",
+        "creator": "Rembrandt van Rijn",
+        "date": "1643",
+        "medium": "Etching and drypoint on ivory laid paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/29271",
+        "image": "https://www.artic.edu/iiif/2/eddb4b52-5694-6d5e-fc33-b062244d9025/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "stained-glass": {
       "label": "Stained glass",
       "src": "media/adain/tennis-stained-glass.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Lilies (Corey Memorial Window)",
+        "creator": "Louis Comfort Tiffany",
+        "date": "1892\u201395",
+        "medium": "Leaded Favrile glass",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/192781",
+        "image": "https://www.artic.edu/iiif/2/8cead5e1-0e73-405f-4e50-8088bd336c61/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
+      }
     },
     "mosaic": {
       "label": "Mosaic",
       "src": "media/adain/tennis-mosaic.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mosaic Floor Panel Depicting Marine Life",
+        "creator": "Ancient Roman",
+        "date": "200-230",
+        "medium": "Stone and mortar",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/23276",
+        "image": "https://www.artic.edu/iiif/2/f59db4d0-7cba-e122-9f1d-5185afc6f6e9/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
+      }
     },
     "cyanotype": {
       "label": "Cyanotype",
       "src": "media/adain/tennis-cyanotype.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Untitled (Fern Study), c. 1850, from the Hatton Fern Album",
+        "creator": "Unknown",
+        "date": "c. 1850",
+        "medium": "Cyanotype and fern",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/125577",
+        "image": "https://www.artic.edu/iiif/2/047e93a7-0ee1-0b36-7ef0-db30bf5badca/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
+      }
     },
     "embroidery": {
       "label": "Embroidery",
       "src": "media/adain/tennis-embroidery.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Mihrab or Jai-namaz Suzani",
+        "creator": "Bukhara Khanate (in present-day Uzbekistan)",
+        "date": "18th century",
+        "medium": "Linen, plain weave; pieced; embroidered with silk",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/15768",
+        "image": "https://www.artic.edu/iiif/2/28128004-fd8b-a78b-7ff8-0d48b696f09e/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
+      }
     },
     "papercut": {
       "label": "Papercut",
       "src": "media/adain/tennis-papercut.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Paper Cut-Out",
+        "creator": "Unknown artist, Egypt",
+        "date": "10th century",
+        "medium": "Paper; cut-out",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/452902",
+        "image": "https://images.metmuseum.org/CRDImages/is/web-large/sf1978-546-41.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pointillism": {
       "label": "Pointillism",
       "src": "media/adain/tennis-pointillism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "A Sunday on La Grande Jatte \u2014 1884",
+        "creator": "Georges Seurat",
+        "date": "1884\u201386, border added 1888\u201389",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/27992",
+        "image": "https://www.artic.edu/iiif/2/2d484387-2509-5e8e-2c43-22f9981972eb/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "impressionism": {
       "label": "Impressionism",
       "src": "media/adain/tennis-impressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Cliff Walk at Pourville",
+        "creator": "Claude Monet",
+        "date": "1882",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/14620",
+        "image": "https://www.artic.edu/iiif/2/b0effb1c-ff23-bbaa-f809-9fd94e31c1a0/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "cubism": {
       "label": "Cubism",
       "src": "media/adain/tennis-cubism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Portrait of Pablo Picasso",
+        "creator": "Juan Gris",
+        "date": "1912",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago via Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg/960px-Juan_Gris_-_Portrait_of_Pablo_Picasso_-_Google_Art_Project.jpg",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "art-nouveau": {
       "label": "Art Nouveau",
       "src": "media/adain/tennis-art-nouveau.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Zodiaque (\"La Plume\")",
+        "creator": "Alphonse Marie Mucha",
+        "date": "1896\u201397",
+        "medium": "Color lithograph from multiple stones on tan wove paper",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/111986",
+        "image": "https://www.artic.edu/iiif/2/119dba14-acf2-cdcd-e9e6-b9cd38bc3aad/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "fauvism": {
       "label": "Fauvism",
       "src": "media/adain/tennis-fauvism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Charing Cross Bridge, London",
+        "creator": "Andr\u00e9 Derain",
+        "date": "1906",
+        "medium": "Oil on canvas",
+        "institution": "Wikimedia Commons",
+        "source": "https://commons.wikimedia.org/wiki/File:Derain_CharingCrossBridge.png",
+        "image": "https://upload.wikimedia.org/wikipedia/commons/0/05/Derain_CharingCrossBridge.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "license": "Public domain",
+        "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "expressionism": {
       "label": "Expressionism",
       "src": "media/adain/tennis-expressionism.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Bewitched Mill",
+        "creator": "Franz Marc",
+        "date": "1913",
+        "medium": "Oil on canvas",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/9021",
+        "image": "https://www.artic.edu/iiif/2/6829aab0-8d0e-9438-aebf-a1a379572951/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "byzantine": {
       "label": "Byzantine art",
       "src": "media/adain/tennis-byzantine.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "The Presentation in the Temple",
+        "creator": "Byzantine Painter",
+        "date": "",
+        "medium": "Tempera on wood, gold ground",
+        "institution": "The Metropolitan Museum of Art",
+        "source": "https://www.metmuseum.org/art/collection/search/435828",
+        "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT242201.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "low-poly": {
       "label": "Low-poly art",
       "src": "media/adain/tennis-low-poly.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Low-Poly Lighthouse Scene",
+        "creator": "ultr4vis1tor (brick texture by Screaming Brain Studios)",
+        "date": "2025",
+        "medium": "Low-poly Blender render",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/low-poly-lighthouse-scene",
+        "image": "https://opengameart.org/sites/default/files/lighthousesunset.png",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     },
     "pixel-art": {
       "label": "Pixel art",
       "src": "media/adain/tennis-pixel-art.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Magic Cliffs Environment",
+        "creator": "Luis Zuno (Ansimuz)",
+        "date": "2016",
+        "medium": "Pixel art",
+        "institution": "OpenGameArt",
+        "source": "https://opengameart.org/content/magic-cliffs-environment",
+        "image": "https://opengameart.org/sites/default/files/Magic-Cliffs-Environment.zip",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
+      }
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
       "src": "media/adain/tennis-ukiyo-e.webp",
       "samples": 16,
       "columns": 4,
-      "rows": 4
+      "rows": 4,
+      "credit": {
+        "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave",
+        "creator": "Katsushika Hokusai",
+        "date": "1830/33",
+        "medium": "Color woodblock print; oban",
+        "institution": "Art Institute of Chicago",
+        "source": "https://www.artic.edu/artworks/24645",
+        "image": "https://www.artic.edu/iiif/2/b3974542-b9b4-7568-fc4b-966738f61d78/full/843,/0/default.jpg",
+        "license": "CC0 1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "changes": "Resized as needed and converted to JPEG."
+      }
     }
   }
 }

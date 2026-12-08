@@ -74,7 +74,8 @@ def bake_atlas(scene, names, hosted, out, encoder, decoder, references, args):
     scene_id = scene["id"]
     styles = {}
     for style_id in names:
-        label, target_mean, target_std = references[style_id]
+        style, target_mean, target_std = references[style_id]
+        label = style['label']
         target = normalized * target_std + target_mean
         atlas = Image.new("RGB", (width * columns, height * rows))
         atlas.paste(plate, (0, 0))
@@ -89,8 +90,11 @@ def bake_atlas(scene, names, hosted, out, encoder, decoder, references, args):
         print(f"{scene_id}: {label}", flush=True)
         filename = f"{scene_id}-{style_id}.webp"
         atlas.save(out / filename, "WEBP", quality=args.quality, method=4)
-        styles[style_id] = {"label": label, "src": f"media/adain/{filename}", "samples": args.samples,
-                            "columns": columns, "rows": rows}
+        entry = {"label": label, "src": f"media/adain/{filename}", "samples": args.samples,
+                 "columns": columns, "rows": rows}
+        if "credit" in style:
+            entry["credit"] = style["credit"]
+        styles[style_id] = entry
     return styles
 
 
@@ -115,7 +119,7 @@ def bake(args):
         style = styles[style_id]
         image = read_rgb(ROOT / style["reference"])
         image = ImageOps.fit(image, (320, 320), Image.Resampling.LANCZOS)
-        references[style_id] = (style["label"], *stats(encoder(as_tensor(image, args.device))))
+        references[style_id] = (style, *stats(encoder(as_tensor(image, args.device))))
 
     out = hosted / "media" / "adain"
     out.mkdir(parents=True, exist_ok=True)
