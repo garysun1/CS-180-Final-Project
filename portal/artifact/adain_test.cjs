@@ -50,7 +50,10 @@ const url = process.argv[2] || 'http://127.0.0.1:8767';
     const bounds = await canvas.boundingBox();
     const choose = async (point) => {
       await page.mouse.click(bounds.x + point.u * bounds.width, bounds.y + point.v * bounds.height);
-      await page.getByLabel('AdaIN style').waitFor();
+      const modes = page.locator('#mask-list').getByRole('group', { name: 'Style type' });
+      await modes.waitFor();
+      await modes.getByRole('button', { name: 'AdaIN Morph' }).click();
+      await page.getByRole('group', { name: 'AdaIN styles' }).waitFor();
     };
     const errorsAt = () => page.evaluate(({ first, second }) => {
       const p = window.__portal;
@@ -59,8 +62,33 @@ const url = process.argv[2] || 'http://127.0.0.1:8767';
     }, boxes);
 
     await choose(boxes.first);
+    const palette = page.getByRole('group', { name: 'AdaIN styles' });
+    const modes = page.locator('#mask-list').getByRole('group', { name: 'Style type' });
+    const presets = page.locator('#mask-list').getByRole('group', { name: 'Preset styles' });
+    assert.equal(await presets.count(), 0, 'AdaIN and presets occupy separate views');
+    await modes.getByRole('button', { name: 'Presets', exact: true }).click();
+    await presets.waitFor();
+    assert.equal(await palette.count(), 0);
+    await modes.getByRole('button', { name: 'AdaIN Morph' }).click();
+    const tile = palette.getByRole('button', { name: 'Impasto oil painting', exact: true });
+    const preview = tile.locator('canvas');
+    await page.waitForFunction(() => {
+      const c = document.querySelector('#mask-list [aria-label="Impasto oil painting"] canvas');
+      return c && c.getContext('2d').getImageData(0, 0, 1, 1).data[3] === 255;
+    });
+    const readPreview = (selection) => preview.evaluate((c, { u, v }) => {
+      const pixels = c.getContext('2d').getImageData(
+        Math.floor(c.width * u), Math.floor(c.height * v), 1, 1).data;
+      return Array.from(pixels);
+    }, selection);
+    const poster = await readPreview(boxes.second);
+    await tile.hover();
+    const previewing = await readPreview(boxes.second);
+    assert.notDeepEqual(previewing, poster, 'the preview animates pixels outside the selected object');
+    assert.equal(await page.evaluate(() => window.__portal.state.regions.length), 0, 'preview does not edit the scene');
+
     const request = page.waitForResponse((response) => response.url().endsWith('/adain/plaza-impasto.webp') && response.ok());
-    await page.getByLabel('AdaIN style').selectOption('impasto');
+    await tile.click();
     await request;
     const source = page.getByRole('link', { name: "The Poet's Garden by Vincent van Gogh" });
     assert.equal(await source.getAttribute('href'), 'https://www.artic.edu/artworks/14586');
@@ -83,7 +111,7 @@ const url = process.argv[2] || 'http://127.0.0.1:8767';
     assert.ok(middle[1] < 0.5 && full[1] < 0.5, `second object stays filmed: ${middle}, ${full} in ${JSON.stringify(boxes)}`);
 
     await choose(boxes.second);
-    await page.getByLabel('AdaIN style').selectOption('impasto');
+    await palette.getByRole('button', { name: 'Impasto oil painting', exact: true }).click();
     assert.equal(await page.getByLabel('Start (s)').inputValue(), '2.00');
     assert.equal(await page.evaluate(() => window.__portal.state.regions.filter((region) => region.adain).length), 2);
     const settings = await page.evaluate(() => window.__portal.state.regions.map((r) => r.adain).filter(Boolean));
@@ -121,10 +149,12 @@ const url = process.argv[2] || 'http://127.0.0.1:8767';
       && window.__portal.state.video?.readyState >= 2 && window.__portal.state.worlds.length > 10);
     const small = await phone.locator('#view').boundingBox();
     await phone.touchscreen.tap(small.x + small.width * boxes.second.u, small.y + small.height * boxes.second.v);
-    const mobileStyle = phone.locator('#strip-for select');
-    await mobileStyle.selectOption('watercolor');
+    await phone.locator('#strip-for').getByRole('button', { name: 'AdaIN Morph' }).tap();
+    const mobilePalette = phone.locator('#strip-tiles').getByRole('group', { name: 'AdaIN styles' });
+    assert.equal(await phone.locator('#strip-tiles').getByRole('group', { name: 'Preset styles' }).count(), 0);
+    await mobilePalette.getByRole('button', { name: 'Watercolor', exact: true }).tap();
     await phone.waitForFunction(() => window.__portal.state.regions.some((r) => r.adain?.style === 'watercolor'));
-    console.log(`AdaIN playback, mask isolation, per-object timing, undo/redo, save/restore, share links, phone selection, and export passed (${probe} frames)`);
+    console.log(`Full-scene preview, separate style views, AdaIN playback, mask isolation, per-object timing, undo/redo, save/restore, share links, phone selection, and export passed (${probe} frames)`);
   } finally {
     await browser.close();
   }

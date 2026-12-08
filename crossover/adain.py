@@ -59,6 +59,46 @@ def read_rgb(path):
         return ImageOps.exif_transpose(image).convert("RGB")
 
 
+def write_preview_atlas(atlas, output, columns, rows, samples):
+    """Downsample each tile separately so its edges cannot bleed into neighbouring frames."""
+    width, height = atlas.width // columns, atlas.height // rows
+    scale = min(1, 128 / max(width, height))
+    thumb_width, thumb_height = max(1, round(width * scale)), max(1, round(height * scale))
+    preview = Image.new("RGB", (thumb_width * columns, thumb_height * rows))
+    for index in range(samples):
+        column, row = index % columns, index // columns
+        x, y = column * width, row * height
+        tile = atlas.crop((x, y, x + width, y + height))
+        tile = tile.resize((thumb_width, thumb_height), Image.Resampling.LANCZOS)
+        preview.paste(tile, (column * thumb_width, row * thumb_height))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    preview.save(output, "WEBP", quality=70, method=4)
+
+
+def add_preview(atlas, hosted, entry):
+    source = Path(entry["src"])
+    preview = source.parent / "previews" / source.name
+    write_preview_atlas(atlas, hosted / preview, entry["columns"], entry["rows"], entry["samples"])
+    entry["preview"] = preview.as_posix()
+
+
+def write_catalog(path, catalog):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(catalog, indent=2) + "\n")
+    temporary.replace(path)
+
+
+def refresh_previews(hosted):
+    """Build gallery previews from existing atlases without running AdaIN."""
+    path = hosted / "media" / "adain" / "catalog.json"
+    catalog = json.loads(path.read_text())
+    for styles in catalog.values():
+        for entry in styles.values():
+            with Image.open(hosted / entry["src"]) as atlas:
+                add_preview(atlas, hosted, entry)
+    write_catalog(path, catalog)
+
+
 def bake_atlas(scene, names, hosted, out, encoder, decoder, references, args):
     plate = read_rgb(hosted / scene["plate"])
     scale = args.size / max(plate.size)
@@ -94,6 +134,7 @@ def bake_atlas(scene, names, hosted, out, encoder, decoder, references, args):
                  "columns": columns, "rows": rows}
         if "credit" in style:
             entry["credit"] = style["credit"]
+        add_preview(atlas, hosted, entry)
         styles[style_id] = entry
     return styles
 
@@ -130,9 +171,7 @@ def bake(args):
             continue
         rendered = bake_atlas(scene, requested, hosted, out, encoder, decoder, references, args)
         catalog.setdefault(scene["id"], {}).update(rendered)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(catalog, indent=2) + "\n")
-        temporary.replace(path)
+        write_catalog(path, catalog)
 
 
 def main():
@@ -140,6 +179,7 @@ def main():
     parser.add_argument("--hosted", type=Path, default=ROOT / "portal" / "hosted")
     parser.add_argument("--models", type=Path, default=ROOT / "models")
     parser.add_argument("--styles", type=Path, default=ROOT / "styles" / "adain" / "styles.json")
+    parser.add_argument("--previews-only", action="store_true", help="Refresh the gallery from the baked atlases.")
     parser.add_argument("--scene", action="append", help="Bake one scene. Repeat for more scenes.")
     parser.add_argument("--style", action="append", help="Bake one style. Repeat for more styles.")
     parser.add_argument("--samples", type=int, default=16, help="Samples per transition, including both ends.")
@@ -154,7 +194,10 @@ def main():
     if not 1 <= args.quality <= 100:
         parser.error("WebP quality must be between 1 and 100.")
     try:
-        bake(args)
+        if args.previews_only:
+            refresh_previews(args.hosted.resolve())
+        else:
+            bake(args)
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")
 

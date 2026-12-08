@@ -80,6 +80,9 @@ export function createEditor(app) {
     return s;
   };
 
+  let styleMode = 'presets', previewSelection = null;
+  const adainThumbs = new Map();
+  const reducePreviewMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let tool = 'select', nextId = 1, renaming = null, plateThumb = null, openObj = null;   // (openObj: an object row without a world, open)
   let shape = 'brush', lineSide = 'far', draft = null;   // Paint's shape, the side a line fills, a shape being drawn
   const hist = [], redos = [];
@@ -232,7 +235,14 @@ export function createEditor(app) {
   }
   function clearMask(id) { edit(() => app.clearPaint(id), 1); }
   function setRegion(patch) { const r = region(); if (r) edit(() => Object.assign(r, patch)); }
-  function selectMask(id) { dropFresh(id); S.object = null; openObj = null; S.region = id; const r = region(); if (r) app.setWorld(r.world, true); changed(false); }
+  function selectMask(id) {
+    dropFresh(id);
+    S.object = null; openObj = null; S.region = id;
+    const r = region();
+    if (r?.adain) styleMode = 'adain';
+    if (r) app.setWorld(r.world, true);
+    changed(false);
+  }
 
   // ---------------------------------------------------------------- history
   function undoEntry(e) {
@@ -394,6 +404,7 @@ export function createEditor(app) {
   function sceneLoaded() {
     clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
+    adainThumbs.clear(); previewSelection = null;
     app.ensurePainting();
     S.regions = []; S.region = null;
     S.objSet = new Map(); S.object = null; openObj = null; hoverObj = null; pendingObjs = null; objRenaming = null; renameText = null;
@@ -686,7 +697,7 @@ export function createEditor(app) {
       groups.get(g).push(i);
     }
     // one grid: the AI-generated worlds, then the filters (and your images, when they are on)
-    const grid = el('div', { className: 'gal' });
+    const grid = el('div', { className: 'gal', role: 'group', ariaLabel: 'Preset styles' });
     for (const g of ['generated', 'filter', 'yours']) {
       if (g === 'yours' && !YOUR_IMAGES) continue;
       for (const i of groups.get(g) || []) {
@@ -710,6 +721,104 @@ export function createEditor(app) {
     const kids = [grid];
     return kids;
   }
+  // The gallery previews always use the scene atlas, independently of the selected object's mask.
+  function previewImage(style) {
+    const src = style.preview || style.src;
+    if (!adainThumbs.has(src)) {
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = src;
+      adainThumbs.set(src, image.decode().then(() => image, () => null));
+    }
+    return adainThumbs.get(src);
+  }
+  function adainTile(id, r, key, style) {
+    const picture = el('canvas', { width: 128, height: 96 });
+    const context = picture.getContext('2d');
+    const button = el('button', { type: 'button', className: 'sw adain-swatch', ariaLabel: style.label,
+                                  title: `${style.label} · full-scene preview` },
+                      [picture, el('span', { textContent: style.label })]);
+    button.setAttribute('aria-pressed', String(r?.adain?.style === key));
+    const last = style.samples - 1;
+    let image = null, tick = 0, hover = false, focused = false, playOnLoad = false;
+    function draw(frame) {
+      const { width, height } = picture;
+      const tile = (index) => context.drawImage(image, index % style.columns * width,
+        Math.floor(index / style.columns) * height, width, height, 0, 0, width, height);
+      tile(Math.floor(frame));
+      if (frame % 1) { context.globalAlpha = frame % 1; tile(Math.ceil(frame)); context.globalAlpha = 1; }
+    }
+    function animate() {
+      if (reducePreviewMotion.matches) return;
+      if (!image) { playOnLoad = true; return; }
+      cancelAnimationFrame(tick);
+      const start = performance.now();
+      draw(0);
+      function step(now) {
+        if (!button.isConnected) return;
+        const t = Math.min(1, (now - start) / 1300);
+        draw(last * t * t * (3 - 2 * t));
+        if (t < 1) tick = requestAnimationFrame(step);
+      }
+      tick = requestAnimationFrame(step);
+    }
+    function rest() {
+      if (hover || focused) return;
+      playOnLoad = false;
+      cancelAnimationFrame(tick);
+      if (image) draw(last);
+    }
+    previewImage(style).then((asset) => {
+      if (!asset || !button.isConnected) return;
+      image = asset;
+      picture.width = asset.naturalWidth / style.columns;
+      picture.height = asset.naturalHeight / style.rows;
+      draw(last);
+      if (playOnLoad) animate();
+    });
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      hover = true; animate();
+    });
+    button.addEventListener('pointerleave', () => { hover = false; rest(); });
+    button.addEventListener('focus', () => { if (!hover) { focused = true; animate(); } });
+    button.addEventListener('blur', () => { focused = false; rest(); });
+    button.addEventListener('click', () => {
+      if (r?.adain?.style === key) animate();
+      else chooseAdaIN(id, r, key);
+    });
+    const pending = previewSelection;
+    if (pending?.id === id && pending.key === key) queueMicrotask(() => {
+      if (pending !== previewSelection || !button.getClientRects().length) return;
+      previewSelection = null;
+      animate();
+    });
+    return button;
+  }
+  function adainGallery(id, r) {
+    return el('div', { className: 'gal', role: 'group', ariaLabel: 'AdaIN styles' },
+      Object.entries(S.adainStyles).map(([key, style]) => adainTile(id, r, key, style)));
+  }
+  function styleTabs() {
+    const tabs = el('div', { className: 'seg style-mode', role: 'group', ariaLabel: 'Style type' });
+    for (const [mode, name] of [['presets', 'Presets'], ['adain', 'AdaIN Morph']]) {
+      const button = el('button', { type: 'button', textContent: name });
+      button.setAttribute('aria-pressed', String(mode === styleMode));
+      button.addEventListener('click', (event) => {
+        if (styleMode === mode) return;
+        styleMode = mode;
+        app.preview(null);
+        renderMasks();
+        renderStrip();
+        if (event.detail === 0) {
+          const view = $(phone.matches ? 'strip-for' : 'mask-list');
+          view.querySelector('.style-mode [aria-pressed=true]')?.focus();
+        }
+      });
+      tabs.append(button);
+    }
+    return tabs;
+  }
   // Paint's worlds: what the next stroke paints with. The selected mask's world is shown chosen; another
   // world starts a new mask in it (a mask not yet painted just changes world). A mask's world is changed in
   // its settings, under Select.
@@ -732,18 +841,19 @@ export function createEditor(app) {
   let stripFor = '';
   function renderStrip() {
     const box = $('strip-tiles'); if (!box || !phone.matches) return;
-    const r = region(), key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${r ? `${r.id}:${r.world}:${r.name}:${r.adain?.style || ''}` : ''}`;
+    const r = region(), canMorph = isObjMask(r) && S.adainStyles;
+    const key = `${S.scene}:${S.worlds.length}:${!!S.plate}:${!!S.exporting}:${styleMode}:${r ? `${r.id}:${r.world}:${r.name}:${r.adain?.style || ''}` : ''}`;
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
-    const title = el('span', { textContent: r ? `${r.name}: pick a world` : 'Tap something in the picture first' });
-    const morph = isObjMask(r) ? adainProps(+r.obj.slice(1), r, true) : [];
-    label.replaceChildren(title, ...morph);
+    const title = el('span', { textContent: r ? r.name : 'Tap something in the picture first' });
+    label.replaceChildren(title);
+    if (canMorph) label.append(styleTabs());
     label.classList.toggle('idle', !r);
-    const [grid] = gallery(r ? r.world : -1, (i) => {
+    const grid = canMorph && styleMode === 'adain' ? adainGallery(+r.obj.slice(1), r) : gallery(r ? r.world : -1, (i) => {
       const q = region(); if (!q || S.exporting) return;
       setMaskWorld(q.id, i); app.toast(`${q.name} → ${app.displayName(i)}`, 1500);
-    });
+    })[0];
     for (const b of grid.children) b.disabled = !r || !!S.exporting;   // (nothing changes while exporting)
     box.replaceChildren(grid);
     const on = grid.querySelector('[aria-pressed=true]');   // (its world in view)
@@ -767,33 +877,23 @@ export function createEditor(app) {
     });
     return el('div', { className: 'keys' }, [el('label', { textContent: 'Over time' }), ...rows]);
   }
-  function adainProps(id, r, compact = false) {
-    if (!S.adainStyles) return [];
+  function chooseAdaIN(id, r, key) {
+    if (busy()) return;
     const current = r?.adain;
-    const style = el('select', { className: 'dd', ariaLabel: 'AdaIN style' });
-    style.append(el('option', { value: '', disabled: true, textContent: 'Choose a style' }));
-    for (const [key, { label }] of Object.entries(S.adainStyles)) {
-      style.append(el('option', { value: key, textContent: label }));
+    if (current?.style === key) return;
+    previewSelection = { id, key };
+    const morph = { start: timeNow(), duration: 1.6, ...current, style: key };
+    if (r) edit(() => { r.adain = morph; r.keys = null; r.world = -1; delete r.people; });
+    else {
+      const name = S.objects.names[id];
+      const mask = makeMask({ world: -1, name: name.charAt(0).toUpperCase() + name.slice(1), obj: `o${id}`,
+                              shape: { kind: 'object', id }, adain: morph });
+      selectMask(mask.id);
     }
-    style.value = current?.style || '';
-    style.disabled = !!S.exporting;
-    style.addEventListener('change', () => {
-      if (busy()) return;
-      const morph = { start: timeNow(), duration: 1.6, ...current, style: style.value };
-      if (r) edit(() => { r.adain = morph; r.keys = null; r.world = -1; delete r.people; });
-      else {
-        const name = S.objects.names[id];
-        const mask = makeMask({ world: -1, name: name.charAt(0).toUpperCase() + name.slice(1), obj: `o${id}`,
-                                shape: { kind: 'object', id }, adain: morph });
-        selectMask(mask.id);
-      }
-    });
-    if (compact) {
-      style.classList.add('strip-morph');
-      style.options[0].textContent = 'AdaIN morph';
-      return [style];
-    }
-    const settings = [field('AdaIN morph', style)];
+  }
+  function adainProps(r) {
+    const current = r?.adain;
+    const settings = [];
     if (current) {
       const credit = S.adainStyles[current.style]?.credit;
       if (credit) {
@@ -825,7 +925,12 @@ export function createEditor(app) {
     return settings;
   }
   function maskProps(r) {
-    const kids = [...(isObjMask(r) ? adainProps(+r.obj.slice(1), r) : []), ...(r.keys ? [keyList(r)] : []), ...gallery(styleNow(r), (i) => setMaskWorld(r.id, i))];
+    const kids = [];
+    if (isObjMask(r) && S.adainStyles) {
+      kids.push(styleTabs());
+      if (styleMode === 'adain') return [...kids, ...adainProps(r), adainGallery(+r.obj.slice(1), r)];
+    }
+    kids.push(...(r.keys ? [keyList(r)] : []), ...gallery(styleNow(r), (i) => setMaskWorld(r.id, i)));
     if (r.adain) return kids;
     // one slider: at Sharp the mask is a cut; past it, a soft edge (Morph) that widens toward Soft
     const word = (v) => (v <= 0 ? 'Sharp' : v < 0.5 ? 'Soft' : 'Softer');
@@ -899,11 +1004,14 @@ export function createEditor(app) {
     row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(key); });
     row.addEventListener('mouseleave', () => setHover(null));
     if (!open) return [row];
-    const drop = el('div', { className: 'drop pb' }, [...adainProps(id, null), ...gallery(-1, (i) => {
+    const settings = S.adainStyles ? [styleTabs()] : [];
+    if (S.adainStyles && styleMode === 'adain') settings.push(adainGallery(id, null));
+    else settings.push(...gallery(-1, (i) => {
       if (busy()) return;
       const r = app.giveObject(id, i); if (!r) return;
       selectMask(r.id); app.toast(`${r.name} → ${app.displayName(i)}`, 1500);
-    })]);
+    }));
+    const drop = el('div', { className: 'drop pb' }, settings);
     return [row, drop];
   }
   function renderMasks() {

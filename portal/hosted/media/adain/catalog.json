@@ -17,7 +17,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-impasto.webp"
     },
     "watercolor": {
       "label": "Watercolor",
@@ -36,7 +37,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-watercolor.webp"
     },
     "ink-wash": {
       "label": "Chinese ink wash",
@@ -55,7 +57,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-ink-wash.webp"
     },
     "charcoal": {
       "label": "Charcoal",
@@ -74,7 +77,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-charcoal.webp"
     },
     "gouache": {
       "label": "Gouache",
@@ -93,7 +97,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-gouache.webp"
     },
     "pastel": {
       "label": "Pastel",
@@ -112,7 +117,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-pastel.webp"
     },
     "woodblock": {
       "label": "Woodblock printing",
@@ -131,7 +137,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-woodblock.webp"
     },
     "lithography": {
       "label": "Lithography",
@@ -150,7 +157,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-lithography.webp"
     },
     "engraving": {
       "label": "Engraving",
@@ -169,7 +177,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-engraving.webp"
     },
     "linocut": {
       "label": "Linocut",
@@ -188,7 +197,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Cropped to the inked print. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-linocut.webp"
     },
     "risograph": {
       "label": "Risograph",
@@ -207,7 +217,8 @@
         "license": "CC BY 2.0",
         "license_url": "https://creativecommons.org/licenses/by/2.0/",
         "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-risograph.webp"
     },
     "halftone": {
       "label": "Halftone",
@@ -226,7 +237,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-halftone.webp"
     },
     "etching": {
       "label": "Etching",
@@ -245,7 +257,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-etching.webp"
     },
     "stained-glass": {
       "label": "Stained glass",
@@ -264,7 +277,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-stained-glass.webp"
     },
     "mosaic": {
       "label": "Mosaic",
@@ -283,7 +297,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-mosaic.webp"
     },
     "cyanotype": {
       "label": "Cyanotype",
@@ -302,7 +317,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-cyanotype.webp"
     },
     "embroidery": {
       "label": "Embroidery",
@@ -321,7 +337,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-embroidery.webp"
     },
     "papercut": {
       "label": "Papercut",
@@ -340,7 +357,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-papercut.webp"
     },
     "pointillism": {
       "label": "Pointillism",
@@ -359,7 +377,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-pointillism.webp"
     },
     "impressionism": {
       "label": "Impressionism",
@@ -378,7 +397,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-impressionism.webp"
     },
     "cubism": {
       "label": "Cubism",
@@ -397,7 +417,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-cubism.webp"
     },
     "art-nouveau": {
       "label": "Art Nouveau",
@@ -416,7 +437,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-art-nouveau.webp"
     },
     "fauvism": {
       "label": "Fauvism",
@@ -435,7 +457,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-fauvism.webp"
     },
     "expressionism": {
       "label": "Expressionism",
@@ -454,7 +477,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-expressionism.webp"
     },
     "byzantine": {
       "label": "Byzantine art",
@@ -473,7 +497,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-byzantine.webp"
     },
     "low-poly": {
       "label": "Low-poly art",
@@ -492,7 +517,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-low-poly.webp"
     },
     "pixel-art": {
       "label": "Pixel art",
@@ -511,7 +537,8 @@
         "license": "CC BY 3.0",
         "license_url": "https://creativecommons.org/licenses/by/3.0/",
         "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-pixel-art.webp"
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
@@ -530,7 +557,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/plaza-ukiyo-e.webp"
     }
   },
   "crowd": {
@@ -551,7 +579,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-impasto.webp"
     },
     "watercolor": {
       "label": "Watercolor",
@@ -570,7 +599,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-watercolor.webp"
     },
     "ink-wash": {
       "label": "Chinese ink wash",
@@ -589,7 +619,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-ink-wash.webp"
     },
     "charcoal": {
       "label": "Charcoal",
@@ -608,7 +639,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-charcoal.webp"
     },
     "gouache": {
       "label": "Gouache",
@@ -627,7 +659,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-gouache.webp"
     },
     "pastel": {
       "label": "Pastel",
@@ -646,7 +679,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-pastel.webp"
     },
     "woodblock": {
       "label": "Woodblock printing",
@@ -665,7 +699,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-woodblock.webp"
     },
     "lithography": {
       "label": "Lithography",
@@ -684,7 +719,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-lithography.webp"
     },
     "engraving": {
       "label": "Engraving",
@@ -703,7 +739,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-engraving.webp"
     },
     "linocut": {
       "label": "Linocut",
@@ -722,7 +759,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Cropped to the inked print. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-linocut.webp"
     },
     "risograph": {
       "label": "Risograph",
@@ -741,7 +779,8 @@
         "license": "CC BY 2.0",
         "license_url": "https://creativecommons.org/licenses/by/2.0/",
         "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-risograph.webp"
     },
     "halftone": {
       "label": "Halftone",
@@ -760,7 +799,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-halftone.webp"
     },
     "etching": {
       "label": "Etching",
@@ -779,7 +819,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-etching.webp"
     },
     "stained-glass": {
       "label": "Stained glass",
@@ -798,7 +839,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-stained-glass.webp"
     },
     "mosaic": {
       "label": "Mosaic",
@@ -817,7 +859,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-mosaic.webp"
     },
     "cyanotype": {
       "label": "Cyanotype",
@@ -836,7 +879,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-cyanotype.webp"
     },
     "embroidery": {
       "label": "Embroidery",
@@ -855,7 +899,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-embroidery.webp"
     },
     "papercut": {
       "label": "Papercut",
@@ -874,7 +919,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-papercut.webp"
     },
     "pointillism": {
       "label": "Pointillism",
@@ -893,7 +939,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-pointillism.webp"
     },
     "impressionism": {
       "label": "Impressionism",
@@ -912,7 +959,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-impressionism.webp"
     },
     "cubism": {
       "label": "Cubism",
@@ -931,7 +979,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-cubism.webp"
     },
     "art-nouveau": {
       "label": "Art Nouveau",
@@ -950,7 +999,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-art-nouveau.webp"
     },
     "fauvism": {
       "label": "Fauvism",
@@ -969,7 +1019,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-fauvism.webp"
     },
     "expressionism": {
       "label": "Expressionism",
@@ -988,7 +1039,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-expressionism.webp"
     },
     "byzantine": {
       "label": "Byzantine art",
@@ -1007,7 +1059,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-byzantine.webp"
     },
     "low-poly": {
       "label": "Low-poly art",
@@ -1026,7 +1079,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-low-poly.webp"
     },
     "pixel-art": {
       "label": "Pixel art",
@@ -1045,7 +1099,8 @@
         "license": "CC BY 3.0",
         "license_url": "https://creativecommons.org/licenses/by/3.0/",
         "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-pixel-art.webp"
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
@@ -1064,7 +1119,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/crowd-ukiyo-e.webp"
     }
   },
   "street": {
@@ -1085,7 +1141,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-impasto.webp"
     },
     "watercolor": {
       "label": "Watercolor",
@@ -1104,7 +1161,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-watercolor.webp"
     },
     "ink-wash": {
       "label": "Chinese ink wash",
@@ -1123,7 +1181,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-ink-wash.webp"
     },
     "charcoal": {
       "label": "Charcoal",
@@ -1142,7 +1201,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-charcoal.webp"
     },
     "gouache": {
       "label": "Gouache",
@@ -1161,7 +1221,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-gouache.webp"
     },
     "pastel": {
       "label": "Pastel",
@@ -1180,7 +1241,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-pastel.webp"
     },
     "woodblock": {
       "label": "Woodblock printing",
@@ -1199,7 +1261,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-woodblock.webp"
     },
     "lithography": {
       "label": "Lithography",
@@ -1218,7 +1281,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-lithography.webp"
     },
     "engraving": {
       "label": "Engraving",
@@ -1237,7 +1301,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-engraving.webp"
     },
     "linocut": {
       "label": "Linocut",
@@ -1256,7 +1321,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Cropped to the inked print. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-linocut.webp"
     },
     "risograph": {
       "label": "Risograph",
@@ -1275,7 +1341,8 @@
         "license": "CC BY 2.0",
         "license_url": "https://creativecommons.org/licenses/by/2.0/",
         "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-risograph.webp"
     },
     "halftone": {
       "label": "Halftone",
@@ -1294,7 +1361,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-halftone.webp"
     },
     "etching": {
       "label": "Etching",
@@ -1313,7 +1381,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-etching.webp"
     },
     "stained-glass": {
       "label": "Stained glass",
@@ -1332,7 +1401,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-stained-glass.webp"
     },
     "mosaic": {
       "label": "Mosaic",
@@ -1351,7 +1421,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-mosaic.webp"
     },
     "cyanotype": {
       "label": "Cyanotype",
@@ -1370,7 +1441,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-cyanotype.webp"
     },
     "embroidery": {
       "label": "Embroidery",
@@ -1389,7 +1461,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-embroidery.webp"
     },
     "papercut": {
       "label": "Papercut",
@@ -1408,7 +1481,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-papercut.webp"
     },
     "pointillism": {
       "label": "Pointillism",
@@ -1427,7 +1501,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-pointillism.webp"
     },
     "impressionism": {
       "label": "Impressionism",
@@ -1446,7 +1521,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-impressionism.webp"
     },
     "cubism": {
       "label": "Cubism",
@@ -1465,7 +1541,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-cubism.webp"
     },
     "art-nouveau": {
       "label": "Art Nouveau",
@@ -1484,7 +1561,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-art-nouveau.webp"
     },
     "fauvism": {
       "label": "Fauvism",
@@ -1503,7 +1581,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-fauvism.webp"
     },
     "expressionism": {
       "label": "Expressionism",
@@ -1522,7 +1601,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-expressionism.webp"
     },
     "byzantine": {
       "label": "Byzantine art",
@@ -1541,7 +1621,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-byzantine.webp"
     },
     "low-poly": {
       "label": "Low-poly art",
@@ -1560,7 +1641,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-low-poly.webp"
     },
     "pixel-art": {
       "label": "Pixel art",
@@ -1579,7 +1661,8 @@
         "license": "CC BY 3.0",
         "license_url": "https://creativecommons.org/licenses/by/3.0/",
         "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-pixel-art.webp"
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
@@ -1598,7 +1681,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/street-ukiyo-e.webp"
     }
   },
   "tennis": {
@@ -1619,7 +1703,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-impasto.webp"
     },
     "watercolor": {
       "label": "Watercolor",
@@ -1638,7 +1723,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-watercolor.webp"
     },
     "ink-wash": {
       "label": "Chinese ink wash",
@@ -1657,7 +1743,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-ink-wash.webp"
     },
     "charcoal": {
       "label": "Charcoal",
@@ -1676,7 +1763,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-charcoal.webp"
     },
     "gouache": {
       "label": "Gouache",
@@ -1695,7 +1783,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-gouache.webp"
     },
     "pastel": {
       "label": "Pastel",
@@ -1714,7 +1803,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-pastel.webp"
     },
     "woodblock": {
       "label": "Woodblock printing",
@@ -1733,7 +1823,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped away the sheet margins. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-woodblock.webp"
     },
     "lithography": {
       "label": "Lithography",
@@ -1752,7 +1843,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-lithography.webp"
     },
     "engraving": {
       "label": "Engraving",
@@ -1771,7 +1863,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-engraving.webp"
     },
     "linocut": {
       "label": "Linocut",
@@ -1790,7 +1883,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Cropped to the inked print. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-linocut.webp"
     },
     "risograph": {
       "label": "Risograph",
@@ -1809,7 +1903,8 @@
         "license": "CC BY 2.0",
         "license_url": "https://creativecommons.org/licenses/by/2.0/",
         "changes": "Cropped to the printed sheet. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-risograph.webp"
     },
     "halftone": {
       "label": "Halftone",
@@ -1828,7 +1923,8 @@
         "license": "CC BY 4.0",
         "license_url": "https://creativecommons.org/licenses/by/4.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-halftone.webp"
     },
     "etching": {
       "label": "Etching",
@@ -1847,7 +1943,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-etching.webp"
     },
     "stained-glass": {
       "label": "Stained glass",
@@ -1866,7 +1963,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the stained-glass panels. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-stained-glass.webp"
     },
     "mosaic": {
       "label": "Mosaic",
@@ -1885,7 +1983,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the interior tesserae. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-mosaic.webp"
     },
     "cyanotype": {
       "label": "Cyanotype",
@@ -1904,7 +2003,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to the blue cyanotype on the right. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-cyanotype.webp"
     },
     "embroidery": {
       "label": "Embroidery",
@@ -1923,7 +2023,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Cropped to an embroidered floral border. Resized and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-embroidery.webp"
     },
     "papercut": {
       "label": "Papercut",
@@ -1942,7 +2043,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-papercut.webp"
     },
     "pointillism": {
       "label": "Pointillism",
@@ -1961,7 +2063,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-pointillism.webp"
     },
     "impressionism": {
       "label": "Impressionism",
@@ -1980,7 +2083,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-impressionism.webp"
     },
     "cubism": {
       "label": "Cubism",
@@ -1999,7 +2103,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-cubism.webp"
     },
     "art-nouveau": {
       "label": "Art Nouveau",
@@ -2018,7 +2123,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-art-nouveau.webp"
     },
     "fauvism": {
       "label": "Fauvism",
@@ -2037,7 +2143,8 @@
         "license": "Public domain",
         "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-fauvism.webp"
     },
     "expressionism": {
       "label": "Expressionism",
@@ -2056,7 +2163,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-expressionism.webp"
     },
     "byzantine": {
       "label": "Byzantine art",
@@ -2075,7 +2183,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-byzantine.webp"
     },
     "low-poly": {
       "label": "Low-poly art",
@@ -2094,7 +2203,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-low-poly.webp"
     },
     "pixel-art": {
       "label": "Pixel art",
@@ -2113,7 +2223,8 @@
         "license": "CC BY 3.0",
         "license_url": "https://creativecommons.org/licenses/by/3.0/",
         "changes": "Cropped a square from the artist\u2019s original preview and converted it to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-pixel-art.webp"
     },
     "ukiyo-e": {
       "label": "Ukiyo-e",
@@ -2132,7 +2243,8 @@
         "license": "CC0 1.0",
         "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
         "changes": "Resized as needed and converted to JPEG."
-      }
+      },
+      "preview": "media/adain/previews/tennis-ukiyo-e.webp"
     }
   }
 }

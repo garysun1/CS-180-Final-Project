@@ -28,7 +28,7 @@ On a phone the page is just the picture and a strip of worlds under it: tap anyt
 
 ## AdaIN object morphs
 
-In **Select**, click a stationary object in Plaza, Crowd, Street, or Tennis. In its settings, choose an **AdaIN morph** style and set the start and duration in seconds. Scrub through the transition or use **Share → Export**. Objects can share a style and animate on separate schedules. All 28 reference images live in [`styles/adain/`](styles/adain/), alongside the [AdaIN style catalog](styles/adain/styles.json). The images are sourced from museum open-access collections, Wikimedia Commons, and OpenGameArt. Each catalog entry records the artwork, creator, source, reuse terms, and any crop. The editor shows those credits with the selected style.
+In **Select**, click a stationary object in Plaza, Crowd, Street, or Tennis. Switch from **Presets** to **AdaIN Morph** in the object's settings. Hover or focus a style tile to preview the entire scene morphing. Choose a tile to apply it to the object, then set the start and duration in seconds. Scrub through the transition or use **Share → Export**. Objects can share a style and animate on separate schedules. All 28 reference images live in [`styles/adain/`](styles/adain/), alongside the [AdaIN style catalog](styles/adain/styles.json). The images are sourced from museum open-access collections, Wikimedia Commons, and OpenGameArt. Each catalog entry records the artwork, creator, source, reuse terms, and any crop. The editor shows those credits with the selected style.
 
 The offline renderer encodes each clean background once, interpolates from its original features to the AdaIN features for each reference, and decodes a series of full-scene samples. The browser loads the selected style's WebP atlas on demand, blends between adjacent samples, and composites only the selected mask. The foreground matte keeps walkers in front. This effect uses the clean background of a fixed-camera scene. Live people, moving objects, reflections, and uploaded clips need their own per-frame style render.
 
@@ -45,7 +45,7 @@ python -m crossover.adain --scene plaza --style watercolor --size 448 --samples 
 bash scripts/build_site.sh
 ```
 
-Omit `--scene` and `--style` to bake the full catalog. The output lives in `portal/hosted/media/adain/` and is included in the static site build. Existing AdaIN atlases are kept when refreshing the main scene assets. For a new scene, first add its clip, clean plate, and object map to the hosted scenes.
+Omit `--scene` and `--style` to bake the full catalog. Run `python -m crossover.adain --previews-only` to regenerate the lightweight gallery previews from the existing atlases. The output lives in `portal/hosted/media/adain/` and is included in the static site build. Existing AdaIN atlases are kept when refreshing the main scene assets. For a new scene, first add its clip, clean plate, and object map to the hosted scenes.
 
 ## How it works
 
