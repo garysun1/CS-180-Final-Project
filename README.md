@@ -26,6 +26,27 @@ The hosted page is an editor. It opens on a filmed plaza with one world beyond a
 
 On a phone the page is just the picture and a strip of worlds under it: tap anything, then a world in the strip (or tap again for the next one), or Surprise me. The live-camera kiosk keeps its own line, ring, lens and flood.
 
+## AdaIN object morphs
+
+In **Select**, click a stationary object in Plaza, Crowd, Street, or Tennis. In its settings, choose an **AdaIN morph** style and set the start and duration in seconds. Scrub through the transition or use **Share → Export**. Objects can share a style and animate on separate schedules. The 28 reference styles are listed in [the AdaIN style catalog](styles/adain/styles.json). The catalog uses existing Worlds art and generated artwork reference swatches.
+
+The offline renderer encodes each clean background once, interpolates from its original features to the AdaIN features for each reference, and decodes a series of full-scene samples. The browser loads the selected style's WebP atlas on demand, blends between adjacent samples, and composites only the selected mask. The foreground matte keeps walkers in front. This effect uses the clean background of a fixed-camera scene. Live people, moving objects, reflections, and uploaded clips need their own per-frame style render.
+
+### Rebuild the AdaIN assets
+
+Install the Python dependencies and download the official PyTorch AdaIN encoder and decoder into `models/`.
+
+```sh
+python -m pip install -r requirements.txt -r requirements-adain.txt
+mkdir -p models
+curl -fL https://github.com/naoto0804/pytorch-AdaIN/releases/download/v0.0.0/vgg_normalised.pth -o models/vgg_normalised.pth
+curl -fL https://github.com/naoto0804/pytorch-AdaIN/releases/download/v0.0.0/decoder.pth -o models/decoder.pth
+python -m crossover.adain --scene plaza --style watercolor --size 448 --samples 16 --quality 76
+bash scripts/build_site.sh
+```
+
+Omit `--scene` and `--style` to bake the full catalog. The output lives in `portal/hosted/media/adain/` and is included in the static site build. Existing AdaIN atlases are kept when refreshing the main scene assets. For a new scene, first add its clip, clean plate, and object map to the hosted scenes.
+
 ## How it works
 
 1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.

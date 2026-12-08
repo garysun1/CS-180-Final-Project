@@ -100,6 +100,42 @@ function keyWorld(k) {                           // (a mask since deleted: -1; a
 }
 function keyGrow(k) { if (isOwnKey(k)) return false; const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
 function paintKey() { return CFG.editor ? S.region : S.world; }
+// The hosted scenes share one atlas per style across all their stationary object masks.
+let adainCatalog = {};
+const adainTextures = new Map(), adainMasks = new Set();
+function adainTexture(id) {
+  const style = S.adainStyles?.[id];
+  if (!style) return null;
+  if (adainTextures.has(id)) return adainTextures.get(id);
+  const entry = { texture: null };
+  entry.ready = fetchBlob(style.src).then((blob) => createImageBitmap(blob)).then((image) => {
+    try {
+      if (adainTextures.get(id) !== entry) return false;
+      const max = comp.gl.getParameter(comp.gl.MAX_TEXTURE_SIZE);
+      if (image.width > max || image.height > max) throw new Error('AdaIN texture exceeds this device’s size limit');
+      entry.texture = comp.newTexture();
+      comp.uploadImage(entry.texture, image);
+      return true;
+    } finally { image.close(); }
+  }).catch((error) => {
+    if (adainTextures.get(id) === entry) {
+      if (entry.texture) comp.gl.deleteTexture(entry.texture);
+      adainTextures.delete(id);
+      log(`AdaIN: ${error.message || error}`);
+      toast(`Could not load ${style.label}. Select the style again to retry.`);
+    }
+    return false;
+  });
+  adainTextures.set(id, entry);
+  return entry;
+}
+function retainAdaINTextures(ids) {
+  for (const [id, { texture }] of adainTextures) {
+    if (ids.has(id)) continue;
+    if (texture) comp.gl.deleteTexture(texture);
+    adainTextures.delete(id);
+  }
+}
 // the key everyone walking wears (Select): the kiosk's world for them, or the editor's mask marked people
 function peopleKey() {
   if (!editor) return S.people;
@@ -502,6 +538,7 @@ function personRule(b, fl) {
   if (pk != null) return { w: 1, u: 1, world: pk };   // Select gave the people a world
   if (S.mode === 5) {
     const t = painting.top(x, y);
+    if (regionOf(t.world)?.adain) return { w: 0, u: 0, world: -1 };
     return { w: Math.min(1, Math.max(0, (t.v - 0.5) / 0.06 + 0.5)), u: t.v, world: t.world };
   }
   let w = ruleWeight(x, y), u = ruleU(x, y);
@@ -766,6 +803,11 @@ function displayName(w) {
   const clash = S.worlds.some((o) => o.kind === 0 && o.name.toLowerCase() === w.name.toLowerCase());
   return clash ? `${w.name} (filter)` : w.name;
 }
+function regionStyleName(r) {
+  if (r?.adain) return S.adainStyles?.[r.adain.style]?.label;
+  const world = r && S.worlds[r.world];
+  return world ? displayName(world) : '';
+}
 function worldLabel(w) {
   const g = groupOf(w);
   return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image` : `${displayName(w)} · filter`;
@@ -864,7 +906,7 @@ function setMode(m, quiet = false, tool = m === 5 ? S.tool : undefined) {
 // Several worlds can be painted at once: the current world chip is the brush's world.
 function brushPx(r = S.brush.r) { return r * canvas.width / 768; }
 function ensurePainting() { if (painting.resize(canvas.width, canvas.height)) dropPaintTex(); }
-function dropPaintTex() { for (const t of paintTex.values()) comp.gl.deleteTexture(t); paintTex.clear(); infection.clear(); }
+function dropPaintTex() { for (const t of paintTex.values()) comp.gl.deleteTexture(t); paintTex.clear(); infection.clear(); adainMasks.clear(); }
 function texOf(k) { if (!paintTex.has(k)) paintTex.set(k, comp.newTexture()); return paintTex.get(k); }
 function beginStroke(x, y, erase, r = S.brush.r) {
   ensurePainting();
@@ -890,7 +932,7 @@ function undoPaint() {
   const ok = painting.undo(); S.pwStale = true; renderControls();
   toast(ok ? 'Undone' : 'Nothing to undo', 1000);
 }
-function resetPaint() { painting.reset(); S.people = null; S.hover = null; objectCanvases.clear(); outlines.clear(); if (comp) dropPaintTex(); S.pwStale = true; }   // a new scene
+function resetPaint() { painting.reset(); S.people = null; S.hover = null; objectCanvases.clear(); outlines.clear(); if (comp) { dropPaintTex(); retainAdaINTextures(new Set()); } S.pwStale = true; }   // a new scene
 // ------------------------------------------------------------------ Select: objects (crossover.objects) and moving people
 // An object of the empty scene (the sky, a building, a parked car) is a region of its id map: picking it
 // fills that region in the world's paint, so it works with the brush, undo and Clear. The people (everyone
@@ -973,7 +1015,7 @@ function selectObject(x, y) {
   const hit = pickAt(x, y);
   if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only the people can be selected', 3000); return null; }
   editor.ensureRegion();
-  const r = regionOf(S.region), wn = displayName(S.worlds[r.world]);
+  const r = regionOf(S.region), wn = regionStyleName(r);
   let back;
   if (hit.kind === 'people') {
     back = !!r.people;
@@ -1100,12 +1142,12 @@ function giveObject(k, w) {
 }
 // A shared link's mask (editor.js share): an object of the empty scene (an older link's opening line opens
 // as the opening ground; its people stay as filmed)
-function sharedMask(key, w) {
+function sharedMask(key, w, adain = null) {
   if (key === 'line') return starter(w);
   if (key === 'people') return null;
   const id = +key.slice(1), o = S.objects;
   if (!o || !o.names[id] || !/^o\d+$/.test(key)) return null;
-  return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id } });
+  return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id }, adain });
 }
 function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
@@ -1157,6 +1199,7 @@ function revealFrom() {
 }
 async function exportClip({ start = 0, end = null, save = true, stack = false, reveal = !!editor && !stack } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
+  if (S.exportWait) { S.exportWait = null; toast('Export stopped'); renderControls(); return null; }
   if (save && S.unsaved) return saveExport(true);
   const v = S.video;
   if (!comp || !v || S.source !== 'clip' || !S.plate || switching || !isFinite(v.duration)) {
@@ -1165,7 +1208,6 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
   }
   if (save && !canSave()) { toast('Saving isn’t available here', 4000); return null; }
   if (prepJob && !S.objs && S.objTracked) {       // the export reads the objects the preview shows
-    if (S.exportWait) { S.exportWait = null; toast('Export stopped'); renderControls(); return null; }   // (Export again: stop waiting)
     const wait = S.exportWait = {}, g = sceneGen;
     toast('Finding objects first…', 60000); renderControls();
     await S.objTracked;                             // (always settles: prepareObjects' finally)
@@ -1174,6 +1216,17 @@ async function exportClip({ start = 0, end = null, save = true, stack = false, r
     // (another clip, or the same one again, may have been opened meanwhile: that one is not ready)
     if (exportJob || S.exporting || g !== sceneGen || S.video !== v || switching || !S.plate) { renderControls(); return null; }
     if (editor) editor.present(false);              // (P meanwhile: the export's progress and Stop must show)
+  }
+  const morphs = [...new Set(S.regions.filter((r) => !r.hidden && r.adain).map((r) => r.adain.style))];
+  if (morphs.some((id) => !adainTextures.get(id)?.texture)) {
+    const wait = S.exportWait = {};
+    toast('Loading AdaIN textures…', 60000); renderControls();
+    const ready = await Promise.all(morphs.map((id) => adainTexture(id)?.ready));
+    if (S.exportWait !== wait) return null;
+    S.exportWait = null;
+    if (!ready.every(Boolean)) { toast('Could not load the AdaIN textures for export'); renderControls(); return null; }
+    if (S.video !== v || switching || exportJob) { renderControls(); return null; }
+    toast('', 0);
   }
   const stop = Math.min(end == null ? v.duration : end, v.duration);
   const was = { playing: !v.paused };
@@ -1339,6 +1392,7 @@ async function loadScene(i) {
     S.scene = i; S.upload = null;
     S.unsaved = null;
     resetPaint();
+    S.adainStyles = adainCatalog[sc.id] || null;
     S.objects = objects;
     S.matte = matte;
     S.objDefault = OBJ_REAL;
@@ -1376,6 +1430,7 @@ async function useVideoFile(file) {
   movedSince = 0; movedWarned = false;
   S.unsaved = null; S.upload = null; S.matte = null; S.objDefault = OBJ_REAL;
   resetPaint();
+  S.adainStyles = null;
   S.objects = null;
   try {
     const [id] = await Promise.all([fileId(file).catch(() => null), useSource('clip', { src: URL.createObjectURL(file), file })]);
@@ -1604,8 +1659,20 @@ function render(now, over = {}) {
     if (m.empty) {                                 // nothing painted (cleared, deleted): no texture (it comes back when painted)
       for (const q of [k, `${k}~`]) { const t = paintTex.get(q); if (t) { comp.gl.deleteTexture(t); paintTex.delete(q); } }
       infection.drop(k);
+      adainMasks.delete(k);
       continue;
     }
+    const r = regionOf(k);
+    if (r?.adain) {
+      if (!adainMasks.has(k) || m.dirty) {
+        comp.uploadPaint(texOf(k), m.canvas);
+        adainMasks.add(k);
+        m.dirty = false;
+        m.box = null;
+      }
+      continue;
+    }
+    if (adainMasks.delete(k)) m.dirty = true;
     const sp = splashes.get(k);
     if (sp) {                                      // a new world splashes out from where it was clicked
       const f = Math.min(1, Math.max(0, (performance.now() - sp.t0) / SPLASH_MS)), e = 1 - (1 - f) ** 3;
@@ -1623,7 +1690,6 @@ function render(now, over = {}) {
       }
     }
     // a mask made from an object: tendrils around it, and its timed changes spreading (timed.js)
-    const r = regionOf(k);
     if (r && r.obj && /^o\d+$/.test(r.obj)) {
       const F = infection.fields(k, m, m.dirty); m.dirty = false; m.box = null;
       const ch = r.keys ? changeAt(r, frameTime(), keyAnim(), !S.exporting && !!S.video && S.video.paused) : null;
@@ -1719,6 +1785,7 @@ function drawPainted(p, bs, grow) {
     n++;
   };
   for (const k of ws) {
+    if (regionOf(k)?.adain) continue;
     const g = keyGrow(k);
     if (painted.includes(k)) {
       uploadPW(lastBlobs, (b) => (b.world === k && pk == null ? (g ? b.u : b.w) * gate(b, g) : 0));
@@ -1741,6 +1808,16 @@ function drawPainted(p, bs, grow) {
       uploadPW(lastBlobs, (b) => (b.world === k ? Math.min(1, b.w) * gate(b) : 0));
       pass(k, { paintTex: null });
     }
+  }
+  if (!n) { uploadPW(lastBlobs, () => 0); comp.draw({ ...p, paintTex: null }); }
+  for (const k of painted) {
+    const edit = regionOf(k)?.adain;
+    if (!edit) continue;
+    const style = S.adainStyles?.[edit.style], entry = adainTextures.get(edit.style);
+    const t = smooth01((frameTime() - edit.start) / edit.duration);
+    if (!style || !entry?.texture || t <= 0) continue;
+    comp.draw({ ...p, worldTex: entry.texture, layer: true, paintTex: texOf(k), flash: 0, glitch: 0,
+                adain: { columns: style.columns, rows: style.rows, frame: t * (style.samples - 1) } });
   }
 }
 // the flood's sound follows its growth (0 lets it go); the master gain mutes it like the rest
@@ -1888,7 +1965,8 @@ function placeHover() {
   const at = S.brush.at || [0.5, 0.5];
   if (sel) {                                       // what it is, and its world if it has one
     const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));
-    hoverTag.textContent = `${cap(h.name)}${r ? ` · ${displayName(S.worlds[r.world])}` : ''}`;
+    const name = regionStyleName(r);
+    hoverTag.textContent = `${cap(h.name)}${name ? ` · ${name}` : ''}`;
   } else {
     const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
     hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
@@ -2235,6 +2313,10 @@ async function start() {
     try { S.scenes = await (await fetchBlob(CFG.scenes)).text().then(JSON.parse); }
     catch (e) { log(`scenes: ${e.message || e}`); S.scenes = []; }
   } else S.scenes = CFG.scenes || [];
+  if (CFG.adain) {
+    try { adainCatalog = await (await fetchBlob(CFG.adain)).text().then(JSON.parse); }
+    catch (error) { log(`AdaIN catalog: ${error.message || error}`); }
+  }
   if (editor) S.mode = 5;
   requestAnimationFrame(frame);
   // a shared link names its scene (editor.js share)
@@ -2260,7 +2342,12 @@ const editor = CFG.editor ? createEditor({
   preview: (i) => { S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
   setWorld, setBrush, paintShape, selectObject, magicAt, giveObject, stillObject, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, nextWorldFor, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip, exportBusy,
-  changed: () => { S.pwStale = true; renderControls(); },
+  changed: () => {
+    const ids = new Set(S.regions.filter((r) => r.adain && !r.hidden).map((r) => r.adain.style));
+    retainAdaINTextures(ids);
+    for (const id of ids) adainTexture(id);
+    S.pwStale = true; renderControls();
+  },
   // the object at a point of the frame shown now (objects.js), or null
   objectAt: (x, y) => (S.objs && S.video ? S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) : null),
   frameTime,

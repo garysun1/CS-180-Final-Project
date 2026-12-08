@@ -61,6 +61,9 @@ uniform float uLayer;
 uniform float uMatch;
 uniform vec3 uRamp[16];                // the world's colours, dark to light (app.js rampOf)
 out vec4 o;
+uniform vec2 uAdaINGrid;
+uniform float uAdaINFrame;
+
 float gW;
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -436,10 +439,28 @@ vec3 growBackground(float t, bool prev, vec2 uv, vec2 px, vec3 B, vec3 Rn, vec3 
 // (the old world's colour behind the front, the new one's beyond), so at the front, where the rim is,
 // the picture is the filmed scene. A flood adds its ring to u (growU) and to Cut's w (cutWeight), and
 // people then go by their feet, as on the portal.
+vec3 adainAt(float frame, vec2 uv) {
+  vec2 size = vec2(textureSize(uWorld, 0));
+  vec2 tile = size / uAdaINGrid;
+  vec2 origin = tile * vec2(mod(frame, uAdaINGrid.x), floor(frame / uAdaINGrid.x));
+  // Stay a half texel inside the tile so linear sampling cannot pick up its neighbours.
+  return textureLod(uWorld, (origin + 0.5 + clamp(uv, 0.0, 1.0) * (tile - 1.0)) / size, 0.0).rgb;
+}
 vec3 compose(vec2 uv) {
   gW = 0.0;
   vec2 px = uv * uRes;
   vec3 F = texture(uCam, uv).rgb;
+  if (uAdaINFrame >= 0.0) {
+    float objectMask = texture(uPaint, uv).r;
+    if (objectMask <= 0.0) return F;
+    vec3 plate = plateAt(uv) * uGain;
+    float difference, backgroundMask;
+    float foreground = uClean > 0.5 ? maskAt(uv) : alphaAt(uv, F, plate, difference, backgroundMask);
+    gW = objectMask * (1.0 - foreground);
+    vec3 style = mix(adainAt(floor(uAdaINFrame), uv), adainAt(ceil(uAdaINFrame), uv), fract(uAdaINFrame));
+    // The change relative to the atlas's first frame preserves the filmed shadow and the exact start.
+    return clamp(F + uGain * (style - adainAt(0.0, uv)), 0.0, 1.0);
+  }
   bool grow = uSeam == 1;
   if (uHasPlate < 0.5) return 1.0 - (1.0 - F) * (1.0 - seamGlow(px, 0.0, uv, false));
   // Paint, Cut, the base pass: no paint here or at the outline's taps, and nobody's feet, so w = 0, no glow,
@@ -836,6 +857,8 @@ export class Compositor {
     gl.uniform2f(this._u('uRes'), W, H);
     gl.uniform4f(this._u('uVP'), vp[0], vp[1], vp[2], vp[3]);
     f0('uMatch', p.match ? 1 : 0);
+    f0('uAdaINFrame', p.adain?.frame ?? -1);
+    if (p.adain) gl.uniform2f(this._u('uAdaINGrid'), p.adain.columns, p.adain.rows);
     gl.uniform3fv(this._u('uRamp'), p.ramp || GREY_RAMP);
     i1('uBg', p.bg); i1('uPer', p.per); i1('uMode', p.mode); i1('uView', p.view || 0);
     i1('uBgPrev', p.prevKind == null ? 1 : p.prevKind); i1('uBurstPer', p.burstPer == null ? -1 : p.burstPer);

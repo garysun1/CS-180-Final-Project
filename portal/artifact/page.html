@@ -229,6 +229,9 @@
     #stage { --strip: 76px; padding: 8px 8px calc(var(--strip) + 16px); place-items: start center; }   /* (the picture at the top, under the thumb's reach of the buttons; room under it for the strip) */
     #strip { position: absolute; left: 0; right: 0; top: calc(16px + var(--ch, 0px)); height: var(--strip); display: flex; flex-direction: column; gap: 4px; }
     #strip-for { margin: 0; padding: 0 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #strip-for { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    #strip-for > span { overflow: hidden; text-overflow: ellipsis; }
+    #strip-for .strip-morph { flex: 0 0 auto; width: 134px; height: 22px; }
     #strip-for.idle { font-weight: 400; color: var(--ink-2); }
     #strip-tiles { position: relative; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 10px; }
     #strip .gal { display: flex; gap: 6px; padding: 0; width: max-content; }
@@ -323,6 +326,6 @@
 <video id="clip" playsinline muted loop hidden></video>
 <script>
   window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true, scenes: './scenes.json',
-                           editor: true };
+                           editor: true, adain: './media/adain/catalog.json' };
 </script>
 <script type="module" src="./app.js"></script>

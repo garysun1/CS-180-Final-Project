@@ -1,0 +1,114 @@
+{
+  "impasto": {
+    "label": "Impasto oil painting",
+    "reference": "styles/adain/impasto.jpg"
+  },
+  "watercolor": {
+    "label": "Watercolor",
+    "reference": "styles/adain/watercolor.jpg"
+  },
+  "ink-wash": {
+    "label": "Chinese ink wash",
+    "reference": "styles/adain/ink-wash.jpg"
+  },
+  "charcoal": {
+    "label": "Charcoal",
+    "reference": "portal/hosted/media/plaza_k_charcoal.jpg"
+  },
+  "gouache": {
+    "label": "Gouache",
+    "reference": "styles/adain/gouache.jpg"
+  },
+  "pastel": {
+    "label": "Pastel",
+    "reference": "styles/adain/pastel.jpg"
+  },
+  "woodblock": {
+    "label": "Woodblock printing",
+    "reference": "portal/hosted/media/plaza_k_woodcut.jpg"
+  },
+  "lithography": {
+    "label": "Lithography",
+    "reference": "styles/adain/lithography.jpg"
+  },
+  "engraving": {
+    "label": "Engraving",
+    "reference": "styles/adain/engraving.jpg"
+  },
+  "linocut": {
+    "label": "Linocut",
+    "reference": "styles/adain/linocut.jpg"
+  },
+  "risograph": {
+    "label": "Risograph",
+    "reference": "portal/hosted/media/plaza_k_riso.jpg"
+  },
+  "halftone": {
+    "label": "Halftone",
+    "reference": "styles/adain/halftone.jpg"
+  },
+  "etching": {
+    "label": "Etching",
+    "reference": "styles/adain/etching.jpg"
+  },
+  "stained-glass": {
+    "label": "Stained glass",
+    "reference": "portal/hosted/media/plaza_k_stainedglass.jpg"
+  },
+  "mosaic": {
+    "label": "Mosaic",
+    "reference": "portal/hosted/media/plaza_k_mosaic.jpg"
+  },
+  "cyanotype": {
+    "label": "Cyanotype",
+    "reference": "portal/hosted/media/plaza_k_cyanotype.jpg"
+  },
+  "embroidery": {
+    "label": "Embroidery",
+    "reference": "portal/hosted/media/plaza_k_embroidery.jpg"
+  },
+  "papercut": {
+    "label": "Papercut",
+    "reference": "portal/hosted/media/plaza_k_cutout.jpg"
+  },
+  "pointillism": {
+    "label": "Pointillism",
+    "reference": "portal/hosted/media/plaza_k_pointillism.jpg"
+  },
+  "impressionism": {
+    "label": "Impressionism",
+    "reference": "styles/adain/impressionism.jpg"
+  },
+  "cubism": {
+    "label": "Cubism",
+    "reference": "styles/adain/cubism.jpg"
+  },
+  "art-nouveau": {
+    "label": "Art Nouveau",
+    "reference": "styles/adain/art-nouveau.jpg"
+  },
+  "fauvism": {
+    "label": "Fauvism",
+    "reference": "styles/adain/fauvism.jpg"
+  },
+  "expressionism": {
+    "label": "Expressionism",
+    "reference": "styles/adain/expressionism.jpg"
+  },
+  "byzantine": {
+    "label": "Byzantine art",
+    "reference": "styles/adain/byzantine.jpg"
+  },
+  "low-poly": {
+    "label": "Low-poly art",
+    "reference": "portal/hosted/media/plaza_k_lowpoly.jpg"
+  },
+  "pixel-art": {
+    "label": "Pixel art",
+    "reference": "portal/hosted/media/plaza_k_pixel.jpg"
+  },
+  "ukiyo-e": {
+    "label": "Ukiyo-e",
+    "reference": "portal/hosted/media/plaza_k_ukiyoe.jpg"
+  }
+}

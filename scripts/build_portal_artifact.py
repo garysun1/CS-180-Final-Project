@@ -185,7 +185,7 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
         page = f.read()
     assert "window.PORTAL_CONFIG = { " in page
     with open(os.path.join(out, "page.html"), "w") as f:
-        f.write(page.replace("window.PORTAL_CONFIG = { ", "window.PORTAL_CONFIG = { detector: false, depth: false, ", 1))
+        f.write(page.replace("window.PORTAL_CONFIG = { ", "window.PORTAL_CONFIG = { detector: false, depth: false, adain: false, ", 1))
     scenes, rung_sizes = [], {}
     for sc in SCENES:
         plate = cv2.imread(os.path.join(ROOT, sc["plate"]))

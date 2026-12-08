@@ -1,0 +1,794 @@
+{
+  "plaza": {
+    "stained-glass": {
+      "label": "Stained glass",
+      "src": "media/adain/plaza-stained-glass.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "impasto": {
+      "label": "Impasto oil painting",
+      "src": "media/adain/plaza-impasto.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "watercolor": {
+      "label": "Watercolor",
+      "src": "media/adain/plaza-watercolor.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ink-wash": {
+      "label": "Chinese ink wash",
+      "src": "media/adain/plaza-ink-wash.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "charcoal": {
+      "label": "Charcoal",
+      "src": "media/adain/plaza-charcoal.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "gouache": {
+      "label": "Gouache",
+      "src": "media/adain/plaza-gouache.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pastel": {
+      "label": "Pastel",
+      "src": "media/adain/plaza-pastel.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "woodblock": {
+      "label": "Woodblock printing",
+      "src": "media/adain/plaza-woodblock.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "lithography": {
+      "label": "Lithography",
+      "src": "media/adain/plaza-lithography.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "engraving": {
+      "label": "Engraving",
+      "src": "media/adain/plaza-engraving.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "linocut": {
+      "label": "Linocut",
+      "src": "media/adain/plaza-linocut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "risograph": {
+      "label": "Risograph",
+      "src": "media/adain/plaza-risograph.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "halftone": {
+      "label": "Halftone",
+      "src": "media/adain/plaza-halftone.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "etching": {
+      "label": "Etching",
+      "src": "media/adain/plaza-etching.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "mosaic": {
+      "label": "Mosaic",
+      "src": "media/adain/plaza-mosaic.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cyanotype": {
+      "label": "Cyanotype",
+      "src": "media/adain/plaza-cyanotype.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "embroidery": {
+      "label": "Embroidery",
+      "src": "media/adain/plaza-embroidery.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "papercut": {
+      "label": "Papercut",
+      "src": "media/adain/plaza-papercut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pointillism": {
+      "label": "Pointillism",
+      "src": "media/adain/plaza-pointillism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "impressionism": {
+      "label": "Impressionism",
+      "src": "media/adain/plaza-impressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cubism": {
+      "label": "Cubism",
+      "src": "media/adain/plaza-cubism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "art-nouveau": {
+      "label": "Art Nouveau",
+      "src": "media/adain/plaza-art-nouveau.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "fauvism": {
+      "label": "Fauvism",
+      "src": "media/adain/plaza-fauvism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "expressionism": {
+      "label": "Expressionism",
+      "src": "media/adain/plaza-expressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "byzantine": {
+      "label": "Byzantine art",
+      "src": "media/adain/plaza-byzantine.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "low-poly": {
+      "label": "Low-poly art",
+      "src": "media/adain/plaza-low-poly.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pixel-art": {
+      "label": "Pixel art",
+      "src": "media/adain/plaza-pixel-art.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ukiyo-e": {
+      "label": "Ukiyo-e",
+      "src": "media/adain/plaza-ukiyo-e.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "crowd": {
+    "impasto": {
+      "label": "Impasto oil painting",
+      "src": "media/adain/crowd-impasto.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "watercolor": {
+      "label": "Watercolor",
+      "src": "media/adain/crowd-watercolor.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ink-wash": {
+      "label": "Chinese ink wash",
+      "src": "media/adain/crowd-ink-wash.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "charcoal": {
+      "label": "Charcoal",
+      "src": "media/adain/crowd-charcoal.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "gouache": {
+      "label": "Gouache",
+      "src": "media/adain/crowd-gouache.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pastel": {
+      "label": "Pastel",
+      "src": "media/adain/crowd-pastel.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "woodblock": {
+      "label": "Woodblock printing",
+      "src": "media/adain/crowd-woodblock.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "lithography": {
+      "label": "Lithography",
+      "src": "media/adain/crowd-lithography.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "engraving": {
+      "label": "Engraving",
+      "src": "media/adain/crowd-engraving.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "linocut": {
+      "label": "Linocut",
+      "src": "media/adain/crowd-linocut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "risograph": {
+      "label": "Risograph",
+      "src": "media/adain/crowd-risograph.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "halftone": {
+      "label": "Halftone",
+      "src": "media/adain/crowd-halftone.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "etching": {
+      "label": "Etching",
+      "src": "media/adain/crowd-etching.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "stained-glass": {
+      "label": "Stained glass",
+      "src": "media/adain/crowd-stained-glass.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "mosaic": {
+      "label": "Mosaic",
+      "src": "media/adain/crowd-mosaic.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cyanotype": {
+      "label": "Cyanotype",
+      "src": "media/adain/crowd-cyanotype.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "embroidery": {
+      "label": "Embroidery",
+      "src": "media/adain/crowd-embroidery.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "papercut": {
+      "label": "Papercut",
+      "src": "media/adain/crowd-papercut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pointillism": {
+      "label": "Pointillism",
+      "src": "media/adain/crowd-pointillism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "impressionism": {
+      "label": "Impressionism",
+      "src": "media/adain/crowd-impressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cubism": {
+      "label": "Cubism",
+      "src": "media/adain/crowd-cubism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "art-nouveau": {
+      "label": "Art Nouveau",
+      "src": "media/adain/crowd-art-nouveau.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "fauvism": {
+      "label": "Fauvism",
+      "src": "media/adain/crowd-fauvism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "expressionism": {
+      "label": "Expressionism",
+      "src": "media/adain/crowd-expressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "byzantine": {
+      "label": "Byzantine art",
+      "src": "media/adain/crowd-byzantine.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "low-poly": {
+      "label": "Low-poly art",
+      "src": "media/adain/crowd-low-poly.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pixel-art": {
+      "label": "Pixel art",
+      "src": "media/adain/crowd-pixel-art.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ukiyo-e": {
+      "label": "Ukiyo-e",
+      "src": "media/adain/crowd-ukiyo-e.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "street": {
+    "impasto": {
+      "label": "Impasto oil painting",
+      "src": "media/adain/street-impasto.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "watercolor": {
+      "label": "Watercolor",
+      "src": "media/adain/street-watercolor.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ink-wash": {
+      "label": "Chinese ink wash",
+      "src": "media/adain/street-ink-wash.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "charcoal": {
+      "label": "Charcoal",
+      "src": "media/adain/street-charcoal.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "gouache": {
+      "label": "Gouache",
+      "src": "media/adain/street-gouache.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pastel": {
+      "label": "Pastel",
+      "src": "media/adain/street-pastel.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "woodblock": {
+      "label": "Woodblock printing",
+      "src": "media/adain/street-woodblock.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "lithography": {
+      "label": "Lithography",
+      "src": "media/adain/street-lithography.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "engraving": {
+      "label": "Engraving",
+      "src": "media/adain/street-engraving.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "linocut": {
+      "label": "Linocut",
+      "src": "media/adain/street-linocut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "risograph": {
+      "label": "Risograph",
+      "src": "media/adain/street-risograph.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "halftone": {
+      "label": "Halftone",
+      "src": "media/adain/street-halftone.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "etching": {
+      "label": "Etching",
+      "src": "media/adain/street-etching.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "stained-glass": {
+      "label": "Stained glass",
+      "src": "media/adain/street-stained-glass.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "mosaic": {
+      "label": "Mosaic",
+      "src": "media/adain/street-mosaic.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cyanotype": {
+      "label": "Cyanotype",
+      "src": "media/adain/street-cyanotype.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "embroidery": {
+      "label": "Embroidery",
+      "src": "media/adain/street-embroidery.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "papercut": {
+      "label": "Papercut",
+      "src": "media/adain/street-papercut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pointillism": {
+      "label": "Pointillism",
+      "src": "media/adain/street-pointillism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "impressionism": {
+      "label": "Impressionism",
+      "src": "media/adain/street-impressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cubism": {
+      "label": "Cubism",
+      "src": "media/adain/street-cubism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "art-nouveau": {
+      "label": "Art Nouveau",
+      "src": "media/adain/street-art-nouveau.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "fauvism": {
+      "label": "Fauvism",
+      "src": "media/adain/street-fauvism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "expressionism": {
+      "label": "Expressionism",
+      "src": "media/adain/street-expressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "byzantine": {
+      "label": "Byzantine art",
+      "src": "media/adain/street-byzantine.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "low-poly": {
+      "label": "Low-poly art",
+      "src": "media/adain/street-low-poly.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pixel-art": {
+      "label": "Pixel art",
+      "src": "media/adain/street-pixel-art.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ukiyo-e": {
+      "label": "Ukiyo-e",
+      "src": "media/adain/street-ukiyo-e.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    }
+  },
+  "tennis": {
+    "impasto": {
+      "label": "Impasto oil painting",
+      "src": "media/adain/tennis-impasto.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "watercolor": {
+      "label": "Watercolor",
+      "src": "media/adain/tennis-watercolor.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ink-wash": {
+      "label": "Chinese ink wash",
+      "src": "media/adain/tennis-ink-wash.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "charcoal": {
+      "label": "Charcoal",
+      "src": "media/adain/tennis-charcoal.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "gouache": {
+      "label": "Gouache",
+      "src": "media/adain/tennis-gouache.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pastel": {
+      "label": "Pastel",
+      "src": "media/adain/tennis-pastel.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "woodblock": {
+      "label": "Woodblock printing",
+      "src": "media/adain/tennis-woodblock.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "lithography": {
+      "label": "Lithography",
+      "src": "media/adain/tennis-lithography.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "engraving": {
+      "label": "Engraving",
+      "src": "media/adain/tennis-engraving.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "linocut": {
+      "label": "Linocut",
+      "src": "media/adain/tennis-linocut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "risograph": {
+      "label": "Risograph",
+      "src": "media/adain/tennis-risograph.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "halftone": {
+      "label": "Halftone",
+      "src": "media/adain/tennis-halftone.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "etching": {
+      "label": "Etching",
+      "src": "media/adain/tennis-etching.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "stained-glass": {
+      "label": "Stained glass",
+      "src": "media/adain/tennis-stained-glass.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "mosaic": {
+      "label": "Mosaic",
+      "src": "media/adain/tennis-mosaic.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cyanotype": {
+      "label": "Cyanotype",
+      "src": "media/adain/tennis-cyanotype.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "embroidery": {
+      "label": "Embroidery",
+      "src": "media/adain/tennis-embroidery.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "papercut": {
+      "label": "Papercut",
+      "src": "media/adain/tennis-papercut.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pointillism": {
+      "label": "Pointillism",
+      "src": "media/adain/tennis-pointillism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "impressionism": {
+      "label": "Impressionism",
+      "src": "media/adain/tennis-impressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "cubism": {
+      "label": "Cubism",
+      "src": "media/adain/tennis-cubism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "art-nouveau": {
+      "label": "Art Nouveau",
+      "src": "media/adain/tennis-art-nouveau.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "fauvism": {
+      "label": "Fauvism",
+      "src": "media/adain/tennis-fauvism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "expressionism": {
+      "label": "Expressionism",
+      "src": "media/adain/tennis-expressionism.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "byzantine": {
+      "label": "Byzantine art",
+      "src": "media/adain/tennis-byzantine.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "low-poly": {
+      "label": "Low-poly art",
+      "src": "media/adain/tennis-low-poly.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "pixel-art": {
+      "label": "Pixel art",
+      "src": "media/adain/tennis-pixel-art.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    },
+    "ukiyo-e": {
+      "label": "Ukiyo-e",
+      "src": "media/adain/tennis-ukiyo-e.webp",
+      "samples": 16,
+      "columns": 4,
+      "rows": 4
+    }
+  }
+}

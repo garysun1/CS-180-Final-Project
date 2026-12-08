@@ -22,8 +22,9 @@ MP_VER=1.2.3
 
 if [ "${1:-}" = "--refresh-assets" ]; then
   src="${2:?usage: build_site.sh --refresh-assets BUILT_DIR}"
-  rm -rf "$HOSTED/media"
   mkdir -p "$HOSTED/media"
+  # AdaIN atlases are baked separately in media/adain.
+  find "$HOSTED/media" -maxdepth 1 -type f -delete
   cp "$src/scenes.json" "$HOSTED/"
   find "$src/media" -maxdepth 1 -type f ! -name '*_lacref.png' -exec cp {} "$HOSTED/media/" \;
   du -sh "$HOSTED"
