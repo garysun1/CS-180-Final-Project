@@ -41,7 +41,7 @@ LINES = [
     ('Pull a world toward the camera.', 23, None, 61.20, {'declip': True}),
     ('Change masks over time.', 24, None, 64.45, {}),
     ('Or animate the mask itself.', 25, None, 70.40, {}),
-    ('Now combine them.', 9, (68.85, 70.4), 73.31, {'far': True}),
+    ('Now combine them.', 26, None, 73.31, {}),
 ]
 PRE, POST = 0.08, 0.18          # kept before the first syllable / after the last
 TARGET = -20.0                  # speech level (dBFS RMS over voiced 10-ms frames)
