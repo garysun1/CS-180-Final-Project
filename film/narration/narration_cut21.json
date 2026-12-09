@@ -40,12 +40,12 @@
   "gap_to_next_s": 0.23
  },
  {
-  "line": "The empty scene, with the moving people removed.",
-  "take": 9,
+  "line": "The empty scene, with all the moving objects removed.",
+  "take": 27,
   "film_start": 25.68,
-  "film_end": 28.68,
-  "spoken_s": 3.0,
-  "gap_to_next_s": 0.22
+  "film_end": 28.48,
+  "spoken_s": 2.8,
+  "gap_to_next_s": 0.42
  },
  {
   "line": "A world: the empty scene redrawn once with Stable Diffusion, held in place by its depth and edges.",

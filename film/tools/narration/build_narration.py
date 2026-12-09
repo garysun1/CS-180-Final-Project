@@ -29,8 +29,7 @@ LINES = [
     ('It’s a video editor where you choose which parts of a scene get restyled, and which parts stay real.', 12, None, 15.11, {}),
     ('Here’s how it works.', 13, None, 21.40, {}),
     ('Every frame is built from four layers.', 14, None, 22.68, {}),
-    ('The empty scene, with the moving people removed.', 9, (19.65, 23.45), 25.68,
-     {'far': True, 'cut': (20.87, 21.18)}),                                         # take 1 wording; its 0.43-s pause shortened
+    ('The empty scene, with all the moving objects removed.', 27, (0.80, 4.01), 25.68, {}),  # re-recorded 9 Dec; window skips a click
     ('A world: the empty scene redrawn once with Stable Diffusion, held in place by its depth and edges.', 16, None, 28.90, {}),
     ('The objects: the people, tracked through the video.', 9, (32.25, 35.55), 35.92, {'far': True}),  # take 1 wording
     ('And the mask, which says where the world shows:', 18, None, 39.04, {}),

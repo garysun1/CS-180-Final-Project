@@ -8,17 +8,18 @@ work machine was reset on 9 Dec.
 
 | Path | What it is | md5 |
 |---|---|---|
-| `cuts/cut21/worlds_cut21_jonah_720.mp4` | **The film**: cut 21 with Jonah's narration. | `ec1dafc21f29e18b4de9c7e58f34c52a` |
+| `cuts/cut21/worlds_cut21_jonah_v2_720.mp4` | **The film**: cut 21 with Jonah's narration, v2. The empty-scene line now says "with all the moving objects removed" (take 27). | `ada0cb118989688179a22f17c53d7804` |
+| `cuts/cut21/worlds_cut21_jonah_720.mp4` | v1: the same, with the earlier wording "with the moving people removed" (take 9). | `ec1dafc21f29e18b4de9c7e58f34c52a` |
 | `cuts/cut21/worlds_cut21_novoice_720.mp4` | The same picture with music only, no voice. The narration is mixed onto this. | `0b43feb5bd8cd656767a99dd1b09e1f4` |
 | `narration/takes/New_Recording_9.m4a` | Jonah's first full read of the script. | |
-| `narration/takes/New_Recording_10.m4a` … `_26.m4a` | One take per line, recorded after notes on take 9. | |
+| `narration/takes/New_Recording_10.m4a` … `_27.m4a` | One take per line, recorded after notes on take 9. Take 27 is the re-recorded empty-scene line. | |
 | `narration/narration_cut21.json` | Where each line lands: take used, start and end in the film, gap to the next line. | |
 | `tools/narration/build_narration.py` | Cuts each line from its take, evens out the level and places it on the film's timeline. | |
 | `tools/narration/mix_narration.py` | Mixes the narration onto the music-only cut. It lowers the music under the words and copies the picture untouched. | |
 | `tools/restore.sh` | Rebuilds the narrated film from the files above and checks it against the saved one. | |
 | `tools/autosave.py` | Saves work-in-progress scripts to this branch every few minutes (see below). | |
 
-Both films have the same picture, frame for frame (picture md5 `4dfadd6d13c3e7fa24e17ae9cc6244bb` from
+All three films have the same picture, frame for frame (picture md5 `4dfadd6d13c3e7fa24e17ae9cc6244bb` from
 `ffmpeg -i FILE -map 0:v -f md5 -`). The narrated mix measures −19.1 LUFS with peaks at −4.9 dBFS. The voice sits at
 −21.5 LUFS and the music is 6 dB lower under the words.
 
@@ -62,7 +63,7 @@ path of the rebuilt film.
 
        python3 -I film/tools/narration/build_narration.py film/narration/takes OUT_DIR
        python3 -I film/tools/narration/mix_narration.py film/cuts/cut21/worlds_cut21_novoice_720.mp4 \
-           OUT_DIR/narration_cut21.wav OUT_DIR/worlds_cut21_jonah_720.mp4
+           OUT_DIR/narration_cut21.wav OUT_DIR/worlds_cut21_jonah_v2_720.mp4
 
 4. Check `OUT_DIR/narration_cut21.json`: each line should end before the next one starts, ideally with 0.2 s or more
    between them.

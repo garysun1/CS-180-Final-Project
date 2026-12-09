@@ -5,7 +5,7 @@ from the night of 7–8 Dec. The shot-by-shot script is in [SCRIPT.md](SCRIPT.md
 
 ## Saved: cut 21, the film for 12/10
 
-The finished film is [`cuts/cut21/worlds_cut21_jonah_720.mp4`](cuts/cut21/worlds_cut21_jonah_720.mp4): cut 21,
+The finished film is [`cuts/cut21/worlds_cut21_jonah_v2_720.mp4`](cuts/cut21/worlds_cut21_jonah_v2_720.mp4): cut 21,
 1:29.5, narrated by Jonah. Beside it are a music-only version, Jonah's takes (`narration/takes/`) and the scripts that
 turn the takes into the narration track. [RECOVERY.md](RECOVERY.md) lists the checksums, explains how to rebuild the
 film or swap a line (`bash film/tools/restore.sh`), and notes what was lost when the work machine was reset on 9 Dec.
