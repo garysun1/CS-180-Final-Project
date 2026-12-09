@@ -1,10 +1,10 @@
 """Lay Jonah's narration track over the no-voice cut 21 and write the voiced film.
 
-The film's own audio (music and room sound) is lowered under the words (about 8 dB, smooth in and out),
+The film's own audio (music and room sound) is lowered under the words (about 6 dB, smooth in and out; with the voice at -21.5 LUFS this matches cut 21's balance: voice ~15 dB over the music, film about -19 LUFS),
 the voice is set to a fixed loudness, and a ceiling keeps peaks below -1 dBFS. The picture is copied
 untouched; only the audio is re-encoded.
 
-usage: python3 -I mix_narration.py NOVOICE.mp4 narration_cut21.wav OUT.mp4 [--voice-lufs -19] [--duck-db 8]
+usage: python3 -I mix_narration.py NOVOICE.mp4 narration_cut21.wav OUT.mp4 [--voice-lufs -21.5] [--duck-db 6]
 """
 import json, os, subprocess, sys, tempfile
 import numpy as np
@@ -31,7 +31,7 @@ def lufs(x, tmp):
 
 def main():
     film, voice, out = sys.argv[1], sys.argv[2], sys.argv[3]
-    target, duck = arg('--voice-lufs', -19.0), arg('--duck-db', 8.0)
+    target, duck = arg('--voice-lufs', -21.5), arg('--duck-db', 6.0)
     tmp = os.path.join(tempfile.mkdtemp(), 'x.f32')
     F = decode(film, 2); V = decode(voice, 1)[:, 0]
     n = len(F); V = np.pad(V, (0, max(0, n - len(V))))[:n]
