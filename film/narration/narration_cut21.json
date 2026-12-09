@@ -1,0 +1,137 @@
+[
+ {
+  "line": "Restyling a whole video is nothing new.",
+  "take": 10,
+  "film_start": 10.42,
+  "film_end": 13.16,
+  "spoken_s": 2.74,
+  "gap_to_next_s": 0.23
+ },
+ {
+  "line": "That’s why we built Worlds.",
+  "take": 9,
+  "film_start": 13.39,
+  "film_end": 14.74,
+  "spoken_s": 1.35,
+  "gap_to_next_s": 0.37
+ },
+ {
+  "line": "It’s a video editor where you choose which parts of a scene get restyled, and which parts stay real.",
+  "take": 12,
+  "film_start": 15.11,
+  "film_end": 20.81,
+  "spoken_s": 5.7,
+  "gap_to_next_s": 0.59
+ },
+ {
+  "line": "Here’s how it works.",
+  "take": 13,
+  "film_start": 21.4,
+  "film_end": 22.43,
+  "spoken_s": 1.03,
+  "gap_to_next_s": 0.25
+ },
+ {
+  "line": "Every frame is built from four layers.",
+  "take": 14,
+  "film_start": 22.68,
+  "film_end": 25.45,
+  "spoken_s": 2.77,
+  "gap_to_next_s": 0.23
+ },
+ {
+  "line": "The empty scene, with the moving people removed.",
+  "take": 9,
+  "film_start": 25.68,
+  "film_end": 28.68,
+  "spoken_s": 3.0,
+  "gap_to_next_s": 0.22
+ },
+ {
+  "line": "A world: the empty scene redrawn once with Stable Diffusion, held in place by its depth and edges.",
+  "take": 16,
+  "film_start": 28.9,
+  "film_end": 35.74,
+  "spoken_s": 6.84,
+  "gap_to_next_s": 0.18
+ },
+ {
+  "line": "The objects: the people, tracked through the video.",
+  "take": 9,
+  "film_start": 35.92,
+  "film_end": 38.86,
+  "spoken_s": 2.94,
+  "gap_to_next_s": 0.18
+ },
+ {
+  "line": "And the mask, which says where the world shows:",
+  "take": 18,
+  "film_start": 39.04,
+  "film_end": 42.05,
+  "spoken_s": 3.01,
+  "gap_to_next_s": 0.15
+ },
+ {
+  "line": "a shape you draw, an object you click, or a distance from the camera.",
+  "take": 19,
+  "film_start": 42.2,
+  "film_end": 46.2,
+  "spoken_s": 4.0,
+  "gap_to_next_s": 0.2
+ },
+ {
+  "line": "Every pixel is just a blend of the real video and the world, so it plays back right in the browser, and all of it stays editable.",
+  "take": 20,
+  "film_start": 46.4,
+  "film_end": 54.27,
+  "spoken_s": 7.87,
+  "gap_to_next_s": 0.28
+ },
+ {
+  "line": "Paint a world in with a brush.",
+  "take": 21,
+  "film_start": 54.55,
+  "film_end": 56.66,
+  "spoken_s": 2.11,
+  "gap_to_next_s": 0.79
+ },
+ {
+  "line": "Click an object.",
+  "take": 22,
+  "film_start": 57.45,
+  "film_end": 58.39,
+  "spoken_s": 0.94,
+  "gap_to_next_s": 2.81
+ },
+ {
+  "line": "Pull a world toward the camera.",
+  "take": 23,
+  "film_start": 61.2,
+  "film_end": 63.12,
+  "spoken_s": 1.92,
+  "gap_to_next_s": 1.33
+ },
+ {
+  "line": "Change masks over time.",
+  "take": 24,
+  "film_start": 64.45,
+  "film_end": 66.39,
+  "spoken_s": 1.94,
+  "gap_to_next_s": 4.01
+ },
+ {
+  "line": "Or animate the mask itself.",
+  "take": 25,
+  "film_start": 70.4,
+  "film_end": 72.04,
+  "spoken_s": 1.64,
+  "gap_to_next_s": 1.27
+ },
+ {
+  "line": "Now combine them.",
+  "take": 26,
+  "film_start": 73.31,
+  "film_end": 74.45,
+  "spoken_s": 1.14
+ }
+]
