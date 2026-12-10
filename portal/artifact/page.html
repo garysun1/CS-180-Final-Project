@@ -39,6 +39,7 @@
   .ib { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 3px; background: none; }
   .ib:hover:not(:disabled) { background: var(--sel); }
   header .ib[aria-pressed=true] { background: var(--sel); color: var(--accent); }
+  .ib.txt { width: auto; padding: 0 8px; font-weight: 500; }
   .ib .lbl { display: none; }                      /* (a phone has no tooltips: there the label shows) */
   #layer-labels { inset: 0; }
   .layer-label { position: absolute; left: 0; top: 0; padding: 3px 7px; border-radius: 3px; background: rgba(8, 10, 14, .74);
@@ -254,6 +255,7 @@
     <span id="save-state" role="status"></span>
     <button type="button" class="ib" id="b-undo" aria-label="Undo (Ctrl+Z)" data-tip="Undo (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button type="button" class="ib" id="b-redo" aria-label="Redo (Ctrl+Shift+Z)" data-tip="Redo (Ctrl+Shift+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+    <button type="button" class="ib txt" id="b-clear" aria-label="Clear every mask" data-tip="Clear every mask (Ctrl+Z brings them back)">Clear</button>
     <span class="vsep" aria-hidden="true"></span>
     <button type="button" class="ib" id="b-compare" aria-pressed="false" aria-label="Compare (C)" data-tip="Compare (C)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
     <button type="button" class="ib" id="b-surprise" aria-label="Surprise me (S)" data-tip="Surprise me (S)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="lbl">Surprise me</span></button>
@@ -277,7 +279,7 @@
       <div class="pb" id="tool-props"></div>
     </div>
     <div id="worlds-view" hidden>
-      <div class="ph">Worlds <small id="worlds-for"></small></div>
+      <div class="ph"><span>Worlds <small id="worlds-for"></small></span><button type="button" id="b-new-mask" title="Start another mask to paint (N)">+ New mask</button></div>
       <div id="world-grid"></div>
     </div>
     <div id="masks-view">

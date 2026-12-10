@@ -10,12 +10,12 @@ Each style is painted once, onto a picture of the empty scene. After that, every
 
 ## What you can do
 
-- **Double-click anything** (a lawn, the stands, a building) to give it a world; double-click again for the next. Every object is also in the Objects list. Each scene has 43 or 44 AI styles.
-- **Paint** (B) a mask by hand or with a shape, and **Erase** (E).
+- **Click** an object (a lawn, the stands, a building) to select it, then pick a style in the panel. **Double-click** gives it the next style in the panel's order. Every object is also in the Objects list. Each scene has 43 or 44 AI styles.
+- **Paint** (B) a mask by hand or with a shape; a style you pick restyles the selected mask, and **New mask** (N) starts another. **Erase** (E). **Clear** sets every mask back to filmed (undo brings them back).
 - **Timed** (T): a world you pick starts at the playhead, so an object can change during the clip.
 - **Compare** (C) the filmed and edited picture, see **How it works** (H) layer by layer, **Surprise me** (S), **Present** (P).
 - **Share** a link that opens the same edit (`#scene=plaza&w=o1:van-gogh`), or **Export** an MP4.
-- **Your own video:** open a file from your computer (it is not uploaded). It gets objects, depth and filter styles in the browser (shaders, not AI), but not yet AI styles.
+- **Your own video:** open a file from your computer (it is not uploaded). It gets depth, its moving objects and the filter styles in the browser (shaders, not AI), but no object list or AI styles, so it opens in Paint.
 
 People and anything else that moves always keep the camera's pixels. Saved compositions: [docs/compositions.md](docs/compositions.md).
 

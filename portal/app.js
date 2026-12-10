@@ -969,7 +969,7 @@ function selectAt(x, y) {
 // carries wherever they walk. A second click on an object already in the mask takes it back out.
 function selectObject(x, y) {
   const hit = pickAt(x, y);
-  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'In this clip only the people can be selected', 3000); return null; }
+  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'Your own video has no object list: paint it with the Brush (B)', 3000); return null; }
   editor.ensureRegion();
   const r = regionOf(S.region), wn = displayName(S.worlds[r.world]);
   let back;
@@ -1020,19 +1020,19 @@ function worldsFor(hit) {
   const c = changeCache.change, k = hit.id;
   return [...ai.slice().sort((a, b) => ((c.get(b) || [])[k] || 0) - ((c.get(a) || [])[k] || 0)), ...filters];
 }
-// the world a click on this would give: the next one for a thing that has a mask, else the best unused one
+// the world a double-click (a phone's tap) on this gives, in the order the panel shows the styles: the next
+// one for a thing that has a mask; for a new mask, the first no other mask uses from the style picked last
 function nextWorldFor(hit) {
   const key = hit.kind === 'people' ? 'people' : `o${hit.id}`;
-  const r = S.regions.find((q) => q.obj === key);
-  const used = new Set(S.regions.filter((q) => q !== r).map((q) => q.world));
-  const order = worldsFor(hit), free = order.filter((w) => !used.has(w));
-  if (!r) return free[0] ?? order[0];
-  const after = order.slice(order.indexOf(r.world) + 1).concat(order.slice(0, order.indexOf(r.world)));
-  return after.find((w) => !used.has(w)) ?? after[0];
+  const r = S.regions.find((q) => q.obj === key), order = visualOrder();
+  if (r) return order[(order.indexOf(r.world) + 1) % order.length];
+  const used = new Set(S.regions.map((q) => q.world)), from = Math.max(0, order.indexOf(S.world));
+  for (let k = 0; k < order.length; k++) { const w = order[(from + k) % order.length]; if (!used.has(w)) return w; }
+  return order[from];
 }
 function magicAt(x, y, { quiet = false } = {}) {
   const hit = pickAt(x, y);
-  if (!hit) { if (!quiet) toast(S.objects ? 'Nothing to change here' : 'In this clip only the people can change world', 2500); return null; }
+  if (!hit) { if (!quiet) toast(S.objects ? 'Nothing to change here' : editor && editor.phone() ? 'Drag on the picture to paint it' : 'Your own video has no object list: paint it with the Brush (B)', 3000); return null; }
   const key = hit.kind === 'people' ? 'people' : `o${hit.id}`, w = nextWorldFor(hit);
   let r = S.regions.find((q) => q.obj === key);
   if (r) editor.setMaskWorld(r.id, w);
@@ -1110,7 +1110,7 @@ function sharedMask(key, w) {
   return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id } });
 }
 function surprise() {
-  if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
+  if (!S.objects) { toast('Your own video has no object list to compose from: paint it with the Brush (B)', 3000); return 0; }
   const n = editor.group(() => {                    // (one undo step)
     editor.clearMasks();
     return compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);   // (the people stay as filmed)

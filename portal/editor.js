@@ -22,7 +22,7 @@
 // reload; your own video's are kept only while the tab is open.
 
 const TOOLS = [
-  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'double-click anything to give it another world', settings: [],
+  { id: 'select', name: 'Select', key: 'V', select: true, hint: 'click anything to select it, then pick its style; a double-click gives it the next style', settings: [],
     icon: 'M5 3l6 17 2.5-7.5L21 10z' },
   { id: 'brush', name: 'Paint', key: 'B', erase: false, hint: 'a brush or a shape',
     settings: [{ id: 'shape', label: 'Shape' }, { id: 'size', label: 'Size', min: 4, max: 120, shape: 'brush' },
@@ -204,6 +204,7 @@ export function createEditor(app) {
     // (Cut: people change world crisply as they step across; Morph stays a choice in the mask's settings)
     const e = edit(() => {
       r = newRegion(world); delete r.fresh; r.name = name; r.grow = false; if (obj) r.obj = obj; if (people) r.people = true;
+      openObj = null;
       const t = timeNow();
       if (S.timed && !starting && isObjMask(r) && t > 0.2) { const [x, y] = pointNow(); r.keys = [{ t: 0, w: -1, x: null, y: null }, { t, w: world, x, y }]; }
       if (shape) { painting.setSoft(r.id, r.soft); painting.shape(r.id, shape); }
@@ -222,7 +223,7 @@ export function createEditor(app) {
     if (S.timed && isObjMask(r)) { timedKey(r, w); return; }
     dropFresh(id); S.region = id; edit(() => { r.world = w; r.keys = null; }); app.setWorld(w, true);
   }
-  function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
+  function clearMasks() { if (!S.regions.length) return; openObj = null; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
   function deselect() { dropFresh(); S.region = null; openObj = null; changed(false); }
   function deleteMask(id) {
     const r = app.regionOf(id); if (!r || busy()) return;
@@ -231,7 +232,6 @@ export function createEditor(app) {
     app.toast(`Deleted ${r.name}`);
   }
   function clearMask(id) { edit(() => app.clearPaint(id), 1); }
-  function setRegion(patch) { const r = region(); if (r) edit(() => Object.assign(r, patch)); }
   function selectMask(id) { dropFresh(id); openObj = null; S.region = id; const r = region(); if (r) app.setWorld(r.world, true); changed(false); }
 
   // ---------------------------------------------------------------- history
@@ -389,7 +389,8 @@ export function createEditor(app) {
     const shared = sharedHere();
     const restored = !shared && restore();
     syncPainting();
-    toolSet('select');
+    if (!S.objects && shape === 'object') shape = 'brush';
+    toolSet(S.objects ? 'select' : 'brush');           // (your own video has no objects to select: it opens in Paint)
     if (shared) {                                   // a shared link: its worlds (saved over yours only once you edit)
       starting = true;
       try { for (const [k, w, keys] of shared) { const r = app.sharedMask(k, w); if (r && r.id && keys) r.keys = keys; } } finally { starting = false; }
@@ -408,7 +409,7 @@ export function createEditor(app) {
     // Select's hint says how to start on a computer; a phone has no panel, so its notice says it once
     if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${app.displayName(r.world)}`).join(', ')}.`, 7000);
     else if (restored) app.toast('Masks restored', 3000);
-    else if (phone.matches) app.toast('Tap anything to give it another world', 5000);
+    else if (phone.matches) app.toast(S.objects ? 'Tap anything to give it another world' : 'Drag on the picture to paint it', 5000);
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
     changed(false);
@@ -443,34 +444,50 @@ export function createEditor(app) {
     if (made && top === made) { made.strokes = 1; made.after = snapshot(); } else hist.push({ kind: 'paint' });
     made = null; redos.length = 0; scheduleSave();
   }
-  // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
+  // a style picked (a tile in either panel, a number key, an image just added): the selected mask takes it (the
+  // style a tile shows while hovered is the one a click gives), or the selected object gets a mask in it; with
+  // nothing selected, a new mask starts in it
   function useWorld(i) {
     if (busy()) return;
-    if (!region()) { startMask(i); return; }
-    if (isObjMask(region())) { setMaskWorld(S.region, i); return; }
-    setRegion({ world: i }); app.setWorld(i, true); }
+    const r = region();
+    if (r) { if (r.world !== i || r.keys) setMaskWorld(r.id, i); return; }
+    if (openObj != null && giveObj(openObj, i)) return;
+    startMask(i);
+  }
+  // an object of the still scene given style i: its mask, selected
+  function giveObj(id, i) {
+    if (busy()) return null;
+    const r = app.giveObject(id, i); if (!r) return null;
+    selectMask(r.id); app.toast(`${r.name} → ${app.displayName(i)}`, 1500);
+    return r;
+  }
+  // an object with no mask yet, selected: its row opens with the styles to give it
+  function openObject(id) { dropFresh(); S.region = null; openObj = id; changed(false); }
   function changed(save = true) { rev++; if (save) scheduleSave(); app.changed(); }
 
   // ---------------------------------------------------------------- tools
   function toolSet(id) {
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
-    if (!t.select) hovered = null;
+    if (!t.select) { hovered = null; openObj = null; }
     app.canvas.style.cursor = t.select ? 'default' : 'crosshair';
     render(); outline();
   }
-  // Select: a click selects what is under it (a moving object the Prepare pass found, else the top mask),
-  // and its settings open in the panel; a click on nothing selects nothing. A phone has no panel: a tap
-  // gives what it touches another world (app.js magicAt).
+  // Select: a click selects what is under it (the top mask, else the object of the still scene there), and its
+  // settings open in the panel; a click on nothing selects nothing. A phone has no panel: a tap gives what it
+  // touches another world (app.js magicAt).
   function pick(x, y) {
     lastAt = { x, y, at: performance.now() };
     if (phone.matches) { if (!busy()) app.magicAt(x, y); return; }
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
     if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
-    if (S.region) deselect();
+    const hit = app.pickAt(x, y), m = hit && maskOfObj(`o${hit.id}`);
+    if (m) { if (m.id !== S.region) selectMask(m.id); return; }
+    if (hit) { if (openObj !== hit.id) openObject(hit.id); return; }
+    if (S.region || openObj != null) deselect();
   }
-  // Select: a double-click gives what is under it the next world. A mask painted by hand takes it; an object
-  // of the still scene (the sky, the road) gets or changes its mask. What moves stays as filmed.
+  // Select: a double-click gives what is under it the next style in the panel's order. A mask painted by hand
+  // takes it; an object of the still scene (the sky, the road) gets or changes its mask. What moves stays as filmed.
   function roll(x, y) {
     lastAt = { x, y, at: performance.now() };
     if (phone.matches || tool !== 'select' || S.layers || busy()) return;
@@ -499,9 +516,10 @@ export function createEditor(app) {
   let edge = null, edgeFor = '';
   function outline() {
     const cv = app.canvas, stage = cv.parentElement;
-    const hm = hovered && /^o\d+$/.test(hovered) && maskOfObj(hovered);
-    const k = hm ? hm.id : hovered && app.regionOf(hovered) ? hovered : null, m = k && painting.masks.get(k);
-    const o = !k && hovered && /^o\d+$/.test(hovered) ? S.objects : null, id = o ? +hovered.slice(1) : 0;   // (no mask yet)
+    const t = hovered || S.region || (openObj != null ? `o${openObj}` : null);   // (what the pointer is on, else what is selected)
+    const hm = t && /^o\d+$/.test(t) && maskOfObj(t);
+    const k = hm ? hm.id : t && app.regionOf(t) ? t : null, m = k && painting.masks.get(k);
+    const o = !k && t && /^o\d+$/.test(t) ? S.objects : null, id = o ? +t.slice(1) : 0;   // (no mask yet)
     const show = tool === 'select' && ((m && !m.empty && !painting.hidden.has(k)) || (o && o.names[id]));
     if (!edge) { edge = el('canvas', { className: 'overlay' }); edge.style.zIndex = 1; stage.append(edge); }
     edge.hidden = !show;
@@ -615,6 +633,7 @@ export function createEditor(app) {
         for (const sh of SHAPES) {
           const b = el('button', { type: 'button', className: 'tool', title: sh.hint }, [svg(sh.icon, 14), el('span', { textContent: sh.name })]);
           b.setAttribute('aria-label', sh.name); b.setAttribute('aria-pressed', String(sh.id === shape));
+          if (sh.id === 'object' && !S.objects) { b.disabled = true; b.title = 'Your own video has no object list'; }
           b.addEventListener('click', () => { shape = sh.id; draft = null; preview(); render(); });
           bar.append(b);
         }
@@ -639,6 +658,7 @@ export function createEditor(app) {
     }
     let hint = tool === 'brush' ? SHAPES.find((x) => x.id === shape).hint : t.hint && t.hint[0].toUpperCase() + t.hint.slice(1) + '.';
     if (tool === 'brush' && shape === 'depth' && S.farPrep) hint = `Finding depth… ${Math.round(100 * S.farPrep.f)}%`;
+    if (tool === 'select' && !S.objects) hint = 'Click a mask to select it, then pick its style.';   // (your own video: no objects)
     if (hint) kids.push(el('p', { className: 'hint', textContent: hint }));
     box.replaceChildren(...kids);
   }
@@ -695,21 +715,14 @@ export function createEditor(app) {
     const kids = [grid];
     return kids;
   }
-  // Paint's worlds: what the next stroke paints with. The selected mask's world is shown chosen; another
-  // world starts a new mask in it (a mask not yet painted just changes world). A mask's world is changed in
-  // its settings, under Select.
+  // Paint's worlds: the selected mask's style (the brush paints into that mask), shown chosen. Picking another
+  // changes the mask, strokes already painted included; New mask (N) starts another mask to paint.
   function renderWorlds() {
     const box = $('world-grid'); if (!box) return;
     const r = region();
     $('worlds-for').textContent = r ? r.name : '';
-    box.replaceChildren(...gallery(r ? r.world : -1, paintWorld));
-  }
-  function paintWorld(i) {
-    if (busy()) return;
-    const r = region();
-    if (r && r.world === i) return;
-    if (r && r.fresh) { setRegion({ world: i }); app.setWorld(i, true); return; }
-    startMask(i);
+    if ($('b-new-mask')) $('b-new-mask').disabled = frozen();
+    box.replaceChildren(...gallery(r ? styleNow(r) : -1, useWorld));
   }
   // a phone has no panel: a strip of small tiles under the picture gives the selected thing a world (with
   // nothing selected the tiles wait for a tap on the picture). Drawn only when what it shows changes.
@@ -721,7 +734,7 @@ export function createEditor(app) {
     if (key === stripFor) return;
     stripFor = key;
     const label = $('strip-for');
-    label.textContent = r ? `${r.name}: pick a world` : 'Tap anything to give it another world';
+    label.textContent = r ? `${r.name}: pick a world` : S.objects ? 'Tap anything to give it another world' : 'Drag on the picture to paint it';
     label.classList.toggle('idle', !r);
     const [grid] = gallery(r ? r.world : -1, (i) => {
       const q = region(); if (!q || busy()) return;
@@ -820,15 +833,11 @@ export function createEditor(app) {
     const name = o.names[id].charAt(0).toUpperCase() + o.names[id].slice(1);
     row.append(el('span', { className: 'eye' }), thumb(null, id), el('span', { className: 'n', textContent: name }),
       el('span', { className: 's', textContent: 'Real' }), svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
-    row.addEventListener('click', () => { if (open) deselect(); else { dropFresh(); S.region = null; openObj = id; changed(false); } });
+    row.addEventListener('click', () => { if (open) deselect(); else openObject(id); });
     row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(key); });
     row.addEventListener('mouseleave', () => setHover(null));
     if (!open) return [row];
-    const drop = el('div', { className: 'drop pb' }, [...gallery(-1, (i) => {
-      if (busy()) return;
-      const r = app.giveObject(id, i); if (!r) return;
-      selectMask(r.id); app.toast(`${r.name} → ${app.displayName(i)}`, 1500);
-    })]);
+    const drop = el('div', { className: 'drop pb' }, [...gallery(-1, (i) => giveObj(id, i))]);
     return [row, drop];
   }
   function renderMasks() {
@@ -837,11 +846,24 @@ export function createEditor(app) {
     const others = S.regions.filter((r) => !(r.obj && /^o\d+$/.test(r.obj) && ids.includes(+r.obj.slice(1)))).reverse();
     if ($('list-count')) $('list-count').textContent = ids.length ? String(ids.length) : '';
     if (!ids.length && !others.length) {
-      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: 'Paint anything to give it a world.' })])); return;
+      // (your own video: the objects, like the AI-drawn worlds, are made offline for the example scenes)
+      const text = S.objects || S.scene >= 0 ? 'Paint anything to give it a world.'
+        : 'Your own video has no object list or AI-drawn worlds: those are made offline for the example scenes. Paint (B) gives any part a filter; the Depth shape finds the far side for you.';
+      box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: text })])); return;
     }
     box.replaceChildren(...ids.flatMap((id) => (byObj.get(`o${id}`) ? maskRow(byObj.get(`o${id}`)) : objRow(id))),
       ...others.flatMap(maskRow));
+    // the row just selected (often from the picture) comes into view, with as much of its styles as fit
+    const key = S.region || (openObj != null ? `o${openObj}` : null);
+    if (!box.offsetParent || key === shownOpen) return;              // (hidden under Paint: when it shows again)
+    shownOpen = key;
+    const row = key && [...box.children].find((x) => x.dataset.id === key); if (!row) return;
+    const b = box.getBoundingClientRect(), a = row.getBoundingClientRect(), d = row.nextElementSibling;
+    const end = d && d.classList.contains('drop') ? d.getBoundingClientRect().bottom : a.bottom;
+    if (a.top < b.top) box.scrollTop -= b.top - a.top;
+    else if (end > b.bottom) box.scrollTop += Math.min(end - b.bottom, a.top - b.top);
   }
+  let shownOpen = null;
   function maskRow(r) {
     {
       const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') + (r.id === hovered ? ' hot' : '') });
@@ -1018,6 +1040,7 @@ export function createEditor(app) {
     const u = $('b-undo'), r = $('b-redo');
     if (u) u.disabled = !hist.length;
     if (r) r.disabled = !redos.length;
+    if ($('b-clear')) $('b-clear').disabled = !S.regions.length;
     if ($('b-compare')) $('b-compare').setAttribute('aria-pressed', String(S.split != null));
     if ($('b-how')) $('b-how').setAttribute('aria-pressed', String(!!S.layers));   // (an export turns it off, then back on)
     const x = $('b-share'), lbl = $('share-label');
@@ -1168,12 +1191,23 @@ export function createEditor(app) {
     for (const [id, on] of [['masks-view', tool === 'select'], ['worlds-view', tool === 'brush']]) {
       if ($(id)) $(id).hidden = !on;
     }
-    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderTop(); renderStrip(); renderKeys();
+    renderTool();
+    if (held) heldRender = true; else { if (tool === 'brush') renderWorlds(); renderMasks(); }
+    renderTop(); renderStrip(); renderKeys();
     if ($('b-timed')) $('b-timed').setAttribute('aria-pressed', String(!!S.timed));
   }
+  // a press in the panel: its tiles and rows are not rebuilt until the button comes up (a click is lost when
+  // what was pressed is replaced before the release)
+  let held = false, heldRender = false;
+  function letGo() { if (!held) return; held = false; if (heldRender) { heldRender = false; setTimeout(render); } }
   function bind() {
     const on = (id, ev, fn) => { if ($(id)) $(id).addEventListener(ev, fn); };
+    addEventListener('pointerdown', (e) => { held = e.button === 0 && !!(e.target.closest && e.target.closest('aside')); }, true);
+    for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, letGo, true);
+    addEventListener('blur', letGo);                 // (the window's own, not a button's: a release outside it)
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
+    on('b-clear', 'click', () => { if (!S.regions.length || busy()) return; clearMasks(); app.toast('Every mask cleared: Ctrl+Z brings them back', 2500); });
+    on('b-new-mask', 'click', addMask);
     on('b-surprise', 'click', surpriseMe);
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
@@ -1242,7 +1276,7 @@ export function createEditor(app) {
     if (mod) return;
     if (k === 'escape' && S.layers) { how(false); return; }
     if (k === 'escape' && S.split != null) { compare(); return; }
-    if (k === 'escape') { if (!closeMenus() && !present(false)) { toolSet('select'); if (S.region) deselect(); } return; }
+    if (k === 'escape') { if (!closeMenus() && !present(false)) { toolSet('select'); if (S.region || openObj != null) deselect(); } return; }
     // How it works, one layer at a time (-1 the grid); a clicker sends PageDown and PageUp
     const step = { arrowright: 1, pagedown: 1, arrowleft: -1, pageup: -1 }[k], n = S.layers && app.layerCount() + 1;
     if (step && n) { S.layer = (S.layer + 1 + step + n) % n - 1; e.preventDefault(); return; }
