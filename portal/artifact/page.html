@@ -77,15 +77,19 @@
   .overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
   /* the landing (editor.js landing): no scene yet, so no tools; the workspace asks for a video */
   #landing { display: none; }
-  body.empty #landing { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 15px; }
-  #landing button { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 3px; font-weight: 500; }
-  #landing-pick { border: 1px solid var(--edge); background: var(--panel); }
+  body.empty #landing { display: flex; flex-direction: column; align-items: stretch; gap: 16px; width: 260px; font-size: 14px; }
+  #landing button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 4px; font-weight: 500; }
+  #landing-pick { justify-content: space-between !important; border: 1px solid var(--edge); background: var(--panel); }
   #landing-pick:hover, #landing-pick[aria-expanded=true] { background: var(--sel); }
-  #landing .or { color: var(--ink-2); }
+  #landing .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
+  #landing .or::before, #landing .or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
+  #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
+  #wordmark { display: none; padding: 0 10px; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
+  body.empty #wordmark { display: block; }
   .menu.pick button.recent { gap: 12px; padding: 6px; max-width: none; }
   .menu.pick button.recent img { width: 96px; height: 54px; }
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  body.empty #stage > :not(#landing):not(#toast), body.empty #tools, body.empty header > :not(#scene-btn),
+  body.empty #stage > :not(#landing):not(#toast), body.empty #tools, body.empty header > :not(#wordmark),
   body.empty aside > *, body.empty #timeline > * { display: none !important; }
   #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px);
     padding: 6px 12px; background: rgba(20, 20, 20, .9); border: 1px solid var(--edge); border-radius: 3px;
@@ -257,6 +261,7 @@
 
 <div class="app">
   <header>
+    <span id="wordmark">Worlds</span>
     <button type="button" id="scene-btn" aria-haspopup="menu" title="Scene">
       <span id="scene-name">Loading…</span><span aria-hidden="true">▾</span>
     </button>
@@ -284,8 +289,8 @@
     <section id="strip" aria-label="Worlds"><p id="strip-for"></p><div id="strip-tiles"></div></section>
     <div id="landing">
       <button type="button" id="landing-pick" aria-haspopup="menu">Select a video<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <span class="or">or</span>
-      <button type="button" id="landing-up">Upload your own</button>
+      <span class="or" aria-hidden="true">or</span>
+      <button type="button" id="landing-up"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Upload your own</button>
     </div>
   </main>
 
