@@ -48,7 +48,7 @@ uniform vec3 uPortal;
 uniform vec4 uGlitchBox;
 uniform float uSplit;                                    // compare: the filmed clip left of this x (0: off)
 uniform vec4 uRipple;                                    // a crossing's ring on the floor: centre px, radius px, strength
-uniform float uSquash, uLensR, uGlitch, uSeed, uFlash, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
+uniform float uSquash, uLensR, uGlitch, uSeed, uMirror, uDebug, uHasPlate, uDiff, uGain, uS;
 uniform float uClean;                                    // a clean matte (scenes.json: matte): people as filmed, cut out
 uniform float uHasFar, uTau, uWave, uWaveOn, uBurst, uBurstEdge;
 uniform float uBand, uLadN, uLadBase, uPrevN, uPrevBase, uForceRung, uBurstC;
@@ -604,7 +604,7 @@ void main() {
     float line = exp(-dx * dx / 2.0);
     c = mix(c, vec3(1.0), line); gW = max(gW, line);
   }
-  o = vec4(mix(c, vec3(1.0), uFlash), uLayer > 0.5 && uView == 0 ? gW : 1.0);
+  o = vec4(c, uLayer > 0.5 && uView == 0 ? gW : 1.0);
 }`;
 
 export class Compositor {
@@ -852,7 +852,7 @@ export class Compositor {
     const rp = p.ripple || [0, 0, 0, 0];
     gl.uniform4f(this._u('uRipple'), rp[0], rp[1], rp[2], rp[3]);
     f('uSquash', p.squash); f('uLensR', p.lensR); f('uGlitch', p.glitch); f('uSeed', p.seed);
-    f('uFlash', p.flash); f('uMirror', p.mirror ? 1 : 0); f('uDebug', p.debug ? 1 : 0);
+    f('uMirror', p.mirror ? 1 : 0); f('uDebug', p.debug ? 1 : 0);
     f('uHasPlate', p.hasPlate ? 1 : 0); f('uDiff', p.diff ? 1 : 0); f('uClean', p.clean ? 1 : 0); f('uGain', p.gain);
     f('uS', W / 768);
     f('uHasFar', p.farTex ? 1 : 0); f('uTau', p.tau == null ? 0.5 : p.tau);

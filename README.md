@@ -58,9 +58,9 @@ python -m crossover.portal_server          # the kiosk, at http://localhost:8000
 
 The scenes in `portal/hosted/` are committed; the header of `scripts/build_site.sh` says how to replace them.
 
-**Tests:** `python -m pytest tests`, `node portal/objects_test.mjs`, `node portal/depth_test.mjs`. The browser checks in `portal/artifact/` run against a built site (see each file's header).
+**Tests:** `python -m pytest tests`, `node portal/objects_test.mjs`, `node portal/depth_test.mjs`. Two browser checks: `portal/artifact/uploads_e2e.cjs` (your own video, against a built site) and `portal/smoke_test.cjs` (the kiosk); each file's header says how to run it.
 
-**Layout:** `portal/` the editor (`app.js` engine, `editor.js` interface, `timed.js`, `compositor.js`) and `artifact/` the hosted page; `crossover/` Python pipeline and kiosk server; `scripts/` fetching and building; `tests/`; `docs/`. The proposal, pitch, roadmap, survey and `how-it-works.md` in `docs/` were written before the 5 December redesign and are kept as a record.
+**Layout:** `portal/` the editor (`app.js` engine, `editor.js` interface, `timed.js`, `compositor.js`) and `artifact/` the hosted page; `crossover/` Python pipeline and kiosk server; `scripts/` fetching and building; `tests/`; `docs/` the saved compositions and the course guidelines, and in `docs/history/` the proposal, pitch, roadmap, survey and how-it-works pages from before the 5 December redesign.
 
 ## Experiments not merged
 

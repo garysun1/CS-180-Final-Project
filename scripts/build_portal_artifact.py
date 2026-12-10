@@ -8,13 +8,12 @@ the exact image img2img started from (the world's colour filter of the plate), a
 SD images of the world are on disk (the plaza), media/{sid}_{style}_r2.jpg, the one nearest the middle
 of the filter-to-world distance. scenes.json lists them as worlds[i].ladder = [{src, n}].
 
-    python scripts/build_portal_artifact.py OUT_DIR [--harness]
+    python scripts/build_portal_artifact.py OUT_DIR
 
 Needs the clips (scripts/fetch_sample.sh, scripts/fetch_clips.sh), their clean plates, depth maps and
-generated worlds in out/clips/<clip>/ (crossover.prepare, crossover.generate), and ffmpeg. --harness also writes harness.html (the
-page wrapped like a published artifact, with a similar content security policy) and, for the colour
-parity test, media/*_lacref.png. Neither is published: publish.json lists the files to publish. Publish
-the page with the capability {"downloads": true}: Export saves its video through it.
+generated worlds in out/clips/<clip>/ (crossover.prepare, crossover.generate), and ffmpeg. publish.json
+lists the files to publish. Publish the page with the capability {"downloads": true}: Export saves its
+video through it.
 """
 from __future__ import annotations
 
@@ -59,15 +58,7 @@ SCENES = [
 ]
 JS = ["app.js", "compositor.js", "plate.js", "audio.js", "paint.js", "export.js", "editor.js", "objects.js", "uploads.js"]   # segment.js: no segmenter here; objects: unnamed (no detector)
 VENDOR = ["mediabunny.min.mjs"]   # the video encoder Export loads on first use (portal/fetch_vendor.sh)
-CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/ "
-       "https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-       "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src blob:")
-SKELETON = ('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,'
-            'initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="{csp}"><style>'
-            ':root{{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}}'
-            'body{{margin:0;font:14px system-ui}}img{{max-width:100%}}[hidden]{{display:none!important}}'
-            '</style></head><body>{page}</body></html>')
-NOT_PUBLISHED = ("harness.html", "page.html", "publish.json")
+NOT_PUBLISHED = ("page.html", "publish.json")
 
 
 def picks(gen_dir: str) -> list[tuple[str, str]]:
@@ -168,7 +159,7 @@ def thumb(src: str, dst: str, width: int = 320) -> bool:
     return True
 
 
-def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
+def build(out: str) -> tuple[dict, list, dict]:
     """Returns the size of every file written, the files to publish, and the ladder rungs' sizes."""
     media = os.path.join(out, "media")
     os.makedirs(media, exist_ok=True)
@@ -201,7 +192,7 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
             img = world_image(sc, style, stem, (w, h))
             rel = f"media/{sid}_{style}.jpg"
             cv2.imwrite(os.path.join(out, rel), img, [cv2.IMWRITE_JPEG_QUALITY, 88])
-            colour, lac = colour_field(plate, img)
+            colour = colour_field(plate, img)[0]
             world = {"name": LABELS.get(style, style), "src": rel, "colour": colour, "gen": gen_meta(sc, stem)}
             ladder = []
             for tag, n, rung in ladder_rungs(sc, style, stem, plate, img):
@@ -213,8 +204,6 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
             if morph.PATTERN.get(style) == "dots":     # its detail grows in halftone dots
                 world["pattern"] = "dots"
             worlds.append(world)
-            if harness:      # the person colour of the plate, for the page's colour parity test
-                cv2.imwrite(os.path.join(media, f"{sid}_{style}_lacref.png"), lac.apply(plate))
         entry = {"id": sid, "name": sc["name"], "clip": clip, "plate": f"media/{sid}_plate.jpg", "worlds": worlds,
                  "startWorld": sc["start_world"], "startTime": sc["start_time"], "portal": sc["portal"],
                  "line": dict(x=0.5, y=0.5, angle=0), "tau": sc["tau"]}
@@ -236,18 +225,13 @@ def build(out: str, harness: bool = False) -> tuple[dict, list, dict]:
         scenes.append(entry)
     with open(os.path.join(out, "scenes.json"), "w") as f:
         json.dump(scenes, f, separators=(",", ":"))
-    if harness:
-        with open(os.path.join(out, "page.html")) as f:
-            page = f.read()
-        with open(os.path.join(out, "harness.html"), "w") as f:
-            f.write(SKELETON.format(csp=CSP, page=page))
     sizes, publish = {}, []
     for dp, _, fs in os.walk(out):
         for fn in fs:
             p = os.path.join(dp, fn)
             rel = os.path.relpath(p, out)
             sizes[rel] = os.path.getsize(p)
-            if rel not in NOT_PUBLISHED and not rel.endswith("_lacref.png"):
+            if rel not in NOT_PUBLISHED:
                 publish.append(rel)
     with open(os.path.join(out, "publish.json"), "w") as f:
         json.dump(sorted(publish), f, indent=1)
@@ -260,9 +244,8 @@ PUBLISH_BUDGET = 20e6       # bytes; an artifact takes 16 MB per file and 64 MB 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("out")
-    ap.add_argument("--harness", action="store_true")
     a = ap.parse_args(argv)
-    sizes, publish, rungs = build(a.out, a.harness)
+    sizes, publish, rungs = build(a.out)
     total = sum(sizes.values())
     for k in sorted(sizes):
         print(f"{sizes[k] / 1e6:7.2f} MB  {k}")

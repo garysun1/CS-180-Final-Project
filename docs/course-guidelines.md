@@ -58,5 +58,5 @@ The final project is "a post-LLM final project". Coding agents do much of the im
   - Say "drawn once, so the world cannot flicker" about the worlds only (the people's cut-outs are recomputed every frame).
   - Filter worlds (Comic, Thermal and so on) are shaders, not AI.
   - Never claim to be "the first".
-  - Credit what we build on (see [state-of-the-art.md](state-of-the-art.md)).
+  - Credit what we build on (see [history/state-of-the-art.md](history/state-of-the-art.md)).
 - **The final report (12/15):** the problem, the method and data (the clips, where they came from, their licences), results, insights, the journey and pivots, and prior work.

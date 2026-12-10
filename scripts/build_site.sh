@@ -25,7 +25,7 @@ if [ "${1:-}" = "--refresh-assets" ]; then
   rm -rf "$HOSTED/media"
   mkdir -p "$HOSTED/media"
   cp "$src/scenes.json" "$HOSTED/"
-  find "$src/media" -maxdepth 1 -type f ! -name '*_lacref.png' -exec cp {} "$HOSTED/media/" \;
+  find "$src/media" -maxdepth 1 -type f -exec cp {} "$HOSTED/media/" \;
   du -sh "$HOSTED"
   exit 0
 fi

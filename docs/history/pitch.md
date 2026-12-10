@@ -1,6 +1,6 @@
 # The pitch and the demo video
 
-*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../README.md).*
+*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../../README.md).*
 
 What to say, in what order, and what to show. The positioning itself (what exists, what's new) is in the
 README; the evidence is in [state of the art](state-of-the-art.md).

@@ -57,7 +57,6 @@ const EDGE = { min: 0.1, max: 0.9 };                 // a mask's softness (paint
 const PHONE = '(max-width: 900px), (max-height: 520px)';   // the page's phone layout (artifact/page.html)
 
 import { shapePath, depthCanvas, depthTau } from './paint.js';
-import { GW } from './objects.js';
 import { masksKey, recent } from './uploads.js';
 import { styleAt, withKey } from './timed.js';
 
@@ -107,7 +106,7 @@ export function createEditor(app) {
     if (busy()) return;
     const t = timeNow(), [x, y] = pointNow(), keys = withKey(r.keys, r.world, t, w, x, y);
     if (keys.length === 1 && keys[0].w < 0) { deleteMask(r.id); return; }   // (as filmed all along)
-    dropFresh(r.id); S.region = r.id; S.object = null;
+    dropFresh(r.id); S.region = r.id;
     edit(() => { r.keys = keys.length > 1 ? keys : null; if (keys.length === 1) r.world = keys[0].w; else if (w >= 0) r.world = w; });
     animate(r.keys, t);
     if (w >= 0) app.setWorld(w, true);
@@ -176,7 +175,7 @@ export function createEditor(app) {
   function newRegion(world = defaultWorld()) {
     const n = nextId++;
     const r = { id: `m${n}`, name: 'Brush', world, grow: S.seam !== 'cut', soft: 0.5, hidden: false, fresh: true };
-    S.regions.push(r); S.region = r.id; S.object = null;
+    S.regions.push(r); S.region = r.id;
     return r;
   }
   // the style for a new mask: the next one no other mask uses, starting from the scene's own
@@ -221,10 +220,10 @@ export function createEditor(app) {
   function setMaskWorld(id, w) {
     if (busy()) return; const r = app.regionOf(id); if (!r) return;
     if (S.timed && isObjMask(r)) { timedKey(r, w); return; }
-    dropFresh(id); S.region = id; S.object = null; edit(() => { r.world = w; r.keys = null; }); app.setWorld(w, true);
+    dropFresh(id); S.region = id; edit(() => { r.world = w; r.keys = null; }); app.setWorld(w, true);
   }
   function clearMasks() { if (!S.regions.length) return; edit(() => { app.clearPaint(); S.regions = []; S.region = null; }, 1); }
-  function deselect() { dropFresh(); S.region = null; S.object = null; openObj = null; changed(false); }
+  function deselect() { dropFresh(); S.region = null; openObj = null; changed(false); }
   function deleteMask(id) {
     const r = app.regionOf(id); if (!r || busy()) return;
     // (as if never painted: what it covered in the other masks comes back)
@@ -233,18 +232,16 @@ export function createEditor(app) {
   }
   function clearMask(id) { edit(() => app.clearPaint(id), 1); }
   function setRegion(patch) { const r = region(); if (r) edit(() => Object.assign(r, patch)); }
-  function selectMask(id) { dropFresh(id); S.object = null; openObj = null; S.region = id; const r = region(); if (r) app.setWorld(r.world, true); changed(false); }
+  function selectMask(id) { dropFresh(id); openObj = null; S.region = id; const r = region(); if (r) app.setWorld(r.world, true); changed(false); }
 
   // ---------------------------------------------------------------- history
   function undoEntry(e) {
     if (e.kind === 'group') for (const x of [...e.items].reverse()) undoEntry(x);
-    else if (e.kind === 'objs') S.objSet = new Map(e.before);   // (an object's behaviour, objects.js)
     else if (e.kind === 'paint') app.undoPaint();
     else { for (let k = 0; k < e.strokes; k++) app.undoPaint(); applyRegions(e.before); }
   }
   function redoEntry(e) {
     if (e.kind === 'group') for (const x of e.items) redoEntry(x);
-    else if (e.kind === 'objs') S.objSet = new Map(e.after);
     else if (e.kind === 'paint') app.redoPaint();
     else { for (let k = 0; k < e.strokes; k++) app.redoPaint(); applyRegions(e.after); }
   }
@@ -292,11 +289,6 @@ export function createEditor(app) {
           v: 1, next: nextId, sel: S.region, strokes: painting.save(), map: objectMap(),
           regions: S.regions.filter((r) => !r.fresh).map((r) => ({ ...r, worldName: worldId(r.world),
             keys: r.keys ? r.keys.map((k) => ({ ...k, w: k.w < 0 ? null : worldId(k.w) })) : undefined })),
-          // object settings, by id; they come back only on the same objects (objSig)
-          objSig: S.objs ? objSig(S.objs) : pendingObjs && pendingObjs.sig,
-          // (until the objects are found again, the settings waiting for them)
-          objects: (S.objs || !pendingObjs ? [...S.objSet].map(([id, o]) => ({ ...o, id })) : pendingObjs.list)
-            .map((o) => ({ ...o, worldName: o.world != null && o.world >= 0 ? worldId(o.world) : null })),
       });
     } catch (e) { app.log(`save: ${e.message || e}`); }
     const write = () => {
@@ -322,10 +314,6 @@ export function createEditor(app) {
     if (!d || d.v !== 1 || !Array.isArray(d.regions)) return false;
     if (objectMap() && d.map !== objectMap()) return false;   // (made on an older object map: its ids mean other things now)
     const byName = (n) => S.worlds.findIndex((w, i) => worldId(i) === n);
-    if (Array.isArray(d.objects) && d.objects.length) {
-      pendingObjs = { sig: d.objSig, list: d.objects.map(({ worldName, ...o }) => ({ ...o, world: worldName ? byName(worldName) : undefined }))
-        .filter((o) => o.mode !== 'world' || o.world >= 0) };
-    }
     const keysOf = (ks) => {                         // (a key whose world is gone is dropped)
       if (!Array.isArray(ks)) return null;
       const out = ks.map((k) => ({ ...k, w: k.w == null ? -1 : byName(k.w), gone: k.w != null && byName(k.w) < 0 })).filter((k) => !k.gone)
@@ -398,7 +386,6 @@ export function createEditor(app) {
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
     S.regions = []; S.region = null;
-    S.objSet = new Map(); S.object = null; hoverObj = null; pendingObjs = null; objRenaming = null; renameText = null;
     const shared = sharedHere();
     const restored = !shared && restore();
     syncPainting();
@@ -418,7 +405,6 @@ export function createEditor(app) {
     // a phone's strip gives the selected thing a world, so on arrival the newest mask (the opening ground) is
     // selected: its tiles work from the first tap
     if (phone.matches) { const r = S.regions[S.regions.length - 1]; if (r) selectMask(r.id); }
-    const sc = S.scenes[S.scene];
     // Select's hint says how to start on a computer; a phone has no panel, so its notice says it once
     if (shared) app.toast(`Shared with you: ${S.regions.map((r) => `${r.name} in ${app.displayName(r.world)}`).join(', ')}.`, 7000);
     else if (restored) app.toast('Masks restored', 3000);
@@ -460,7 +446,6 @@ export function createEditor(app) {
   // a style picked (the gallery, a number key, an image just added): the selected mask takes it, or a new mask starts
   function useWorld(i) {
     if (busy()) return;
-    if (!region() && S.object != null && objOf(S.object)) { setObj(S.object, { mode: 'world', world: i }); return; }   // (an object: its own world)
     if (!region()) { startMask(i); return; }
     if (isObjMask(region())) { setMaskWorld(S.region, i); return; }
     setRegion({ world: i }); app.setWorld(i, true); }
@@ -470,7 +455,7 @@ export function createEditor(app) {
   function toolSet(id) {
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
-    if (!t.select) { hovered = null; hoverObj = null; }
+    if (!t.select) hovered = null;
     app.canvas.style.cursor = t.select ? 'default' : 'crosshair';
     render(); outline();
   }
@@ -482,7 +467,7 @@ export function createEditor(app) {
     if (phone.matches) { if (!busy()) app.magicAt(x, y); return; }
     const top = painting.top(x, y), r = top.v > 0.5 && app.regionOf(top.world);
     if (r && !r.hidden) { if (r.id !== S.region) selectMask(r.id); return; }
-    if (S.region || S.object != null) deselect();
+    if (S.region) deselect();
   }
   // Select: a double-click gives what is under it the next world. A mask painted by hand takes it; an object
   // of the still scene (the sky, the road) gets or changes its mask. What moves stays as filmed.
@@ -835,7 +820,7 @@ export function createEditor(app) {
     const name = o.names[id].charAt(0).toUpperCase() + o.names[id].slice(1);
     row.append(el('span', { className: 'eye' }), thumb(null, id), el('span', { className: 'n', textContent: name }),
       el('span', { className: 's', textContent: 'Real' }), svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
-    row.addEventListener('click', () => { if (open) deselect(); else { dropFresh(); S.region = null; S.object = null; openObj = id; changed(false); } });
+    row.addEventListener('click', () => { if (open) deselect(); else { dropFresh(); S.region = null; openObj = id; changed(false); } });
     row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(key); });
     row.addEventListener('mouseleave', () => setHover(null));
     if (!open) return [row];
@@ -903,214 +888,15 @@ export function createEditor(app) {
     }
   }
 
-  // ---------------------------------------------------------------- objects
-  const BEHAVIOURS = [['cross', 'Default', 'Crosses into each world it enters.'], ['real', 'Real', 'Never changes.'],
-                      ['world', 'Own world', 'Carries one world everywhere.']];
-  const CROSS_AT = [['bottom', 'Bottom', 'Changes when its base enters a mask.'],
-                    ['center', 'Center', 'Changes when its middle enters a mask.']];
-  let hoverObj = null, pendingObjs = null, objRenaming = null, renameText = null;   // (the text typed so far)
-  const objSig = (P) => `${P.objects.length}:${P.objects.slice(0, 8).map((o) => `${o.id}@${o.first.toFixed(2)}`).join(',')}`;
-  const objOf = (id) => (S.objs && S.objs.byId.get(id)) || null;
-  const objName = (o) => (S.objSet.get(o.id) || {}).name || o.name;
-  // the objects as shown: once the pass has named them all (the preview uses them as soon as they are tracked)
-  const shownObjs = () => (S.objs && !S.objPrep ? S.objs : null);
-  const objectAt = (x, y) => (shownObjs() ? app.objectAt(x, y) : null);
-  function objectsChanged() { renderObjects(); }
+  // ---------------------------------------------------------------- objects and depth, found in the background
+  // the moving objects are tracked (app.js prepareObjects): the panels redraw
+  function objectsReady() { changed(false); }
   // depth progress: only the Depth hint's text (rebuilding the panel would break a slider drag)
   function depthChanged() {
     const h = $('tool-props') && $('tool-props').querySelector('.hint');
     if (h && tool === 'brush' && shape === 'depth') {
       h.textContent = S.farPrep ? `Finding depth… ${Math.round(100 * S.farPrep.f)}%` : SHAPES.find((x) => x.id === 'depth').hint;
     }
-  }
-  // the pass is done: settings saved for these same objects come back
-  function objectsReady() {
-    if (pendingObjs && pendingObjs.sig === objSig(S.objs)) {
-      S.objSet = new Map(pendingObjs.list.filter((o) => objOf(o.id)).map(({ id, ...o }) => [id, o]));
-    }
-    pendingObjs = null;
-    changed(false);
-  }
-  function objEdit(fn) {
-    if (busy()) return;
-    const before = [...S.objSet].map(([k, v]) => [k, { ...v }]);
-    fn();
-    hist.push({ kind: 'objs', before, after: [...S.objSet].map(([k, v]) => [k, { ...v }]) }); redos.length = 0;
-    changed();
-  }
-  function setObj(id, patch) {
-    objEdit(() => {
-      const o = { ...S.objDefault, ...(S.objSet.get(id) || {}), ...patch };
-      if (o.mode === 'world' && !(o.world >= 0)) o.world = defaultWorld();
-      S.objSet.set(id, o);
-    });
-  }
-  function selectObject(id) {
-    dropFresh(); S.region = null; S.object = id;
-    const o = objOf(id), v = S.video;
-    // an object not on screen now: go to the middle of its time on screen
-    if (o && v && (v.currentTime < o.first - 0.05 || v.currentTime > o.last + 0.05)) seek((o.first + o.last) / 2);
-    changed(false);
-  }
-  function setHoverObj(id) {
-    if (id === hoverObj) return;
-    hoverObj = id;
-    for (const row of document.querySelectorAll('#obj-list .row')) row.classList.toggle('hot', +row.dataset.id === id);
-  }
-  function objLabel(id) {
-    const o = S.objSet.get(id) || S.objDefault;
-    if (o.mode === 'real') return el('span', { className: 's', textContent: 'Real' });
-    if (o.mode === 'world' && S.worlds[o.world]) {
-      const sw = el('i', { className: 'dot' }); sw.style.background = colourOf(o.world);
-      return el('span', { className: 's' }, [sw, el('span', { textContent: app.displayName(o.world) })]);
-    }
-    return el('span', { className: 's', textContent: 'Default' });
-  }
-  function objProps(o) {
-    const cur = { ...S.objDefault, ...(S.objSet.get(o.id) || {}) }, kids = [];
-    // a dropdown, and under it what the chosen option does
-    const pick = (label, opts, on, set) => {
-      const s = el('select', { className: 'dd' });
-      s.setAttribute('aria-label', label);
-      for (const [v, text] of opts) s.append(el('option', { value: v, textContent: text, selected: on === v }));
-      s.addEventListener('change', () => { if (s.value !== on) set(s.value); });
-      const desc = el('p', { className: 'desc', textContent: (opts.find(([v]) => v === on) || opts[0])[2] });
-      return el('div', { className: 'f wide pick' }, [el('label', { textContent: label }), s, desc]);
-    };
-    kids.push(pick('Behaviour', BEHAVIOURS, cur.mode, (v) => setObj(o.id, { mode: v })));
-    if (cur.mode === 'cross') kids.push(pick('Crosses at', CROSS_AT, cur.at, (v) => setObj(o.id, { at: v })));
-    if (cur.mode === 'world') kids.push(...gallery(cur.world, (i) => setObj(o.id, { world: i })));
-    return kids;
-  }
-  function renderObjects() {
-    const box = $('obj-list'); if (!box) return;
-    const count = $('obj-count'), P = shownObjs(), prep = S.objPrep;
-    if (count) count.textContent = P ? String(P.objects.length) : '';
-    const note = (text) => el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: text })]);
-    if (!P) {
-      box.replaceChildren(note(prep && prep.error ? 'Couldn’t find objects.'
-        : prep && prep.step === 'scene' ? `Finding the empty scene… ${Math.round(100 * prep.f)}%`
-        : prep && prep.step === 'names' ? `Naming objects… ${Math.round(100 * prep.f)}%`
-        : prep ? `Finding objects… ${Math.round(100 * prep.f)}%` : ''));
-      return;
-    }
-    if (!P.objects.length) { box.replaceChildren(note('Nothing moving found.')); return; }
-    box.replaceChildren(...P.listed.map((o) => {
-      const open = o.id === S.object;
-      const row = el('div', { className: 'row obj' + (open ? ' on' : '') + (o.id === hoverObj ? ' hot' : '') });
-      row.dataset.id = o.id;
-      row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(open));
-      const th = o.thumb ? el('img', { className: 't', alt: '', src: o.thumb }) : el('span', { className: 't' });
-      let name;
-      if (objRenaming === o.id) {
-        const fresh = renameText == null;
-        name = el('input', { className: 'rename', value: fresh ? objName(o) : renameText });
-        name.addEventListener('input', () => { renameText = name.value; });
-        name.setAttribute('aria-label', 'Object name');
-        const done = (keep) => {
-          if (objRenaming !== o.id) return;
-          objRenaming = null; renameText = null;
-          const v = name.value.trim();
-          if (keep && v && v !== objName(o)) setObj(o.id, { name: v }); else render();
-        };
-        name.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); e.stopPropagation(); });
-        name.addEventListener('blur', () => { if (name.isConnected) done(true); });   // (not when the list is redrawn)
-        setTimeout(() => { name.focus(); if (fresh) name.select(); else name.setSelectionRange(name.value.length, name.value.length); });
-      } else name = el('span', { className: 'n', textContent: objName(o), title: 'Double-click to rename' });
-      row.append(th, name, objLabel(o.id), svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
-      row.addEventListener('click', () => { if (objRenaming !== o.id) { if (open) deselect(); else selectObject(o.id); } });
-      row.addEventListener('mouseenter', () => setHoverObj(o.id));
-      row.addEventListener('mouseleave', () => setHoverObj(null));
-      row.addEventListener('dblclick', () => { objRenaming = o.id; renameText = null; render(); });
-      if (!open) return [row];
-      return [row, freeze(el('div', { className: 'drop pb' }, objProps(o)))];
-    }).flat());
-  }
-  // the hovered and selected objects, outlined on the picture while Select is on (their own pixels, this
-  // frame), each with its name
-  let objEdge = null, objEdgeFor = '', objEdgeAt = 0;
-  const chips = new Map();
-  function chip(kind) {
-    if (!chips.has(kind)) { const c = el('div', { className: `obj-chip ${kind}` }); c.hidden = true; app.canvas.parentElement.append(c); chips.set(kind, c); }
-    return chips.get(kind);
-  }
-  function objOutline() {
-    const cv = app.canvas, stage = cv.parentElement, P = shownObjs(), m = S.mask;
-    if (!objEdge) { objEdge = el('canvas', { className: 'overlay' }); objEdge.style.zIndex = 1; stage.append(objEdge); }
-    const i = P && S.video ? P.frameAt(app.frameTime()) : -1;
-    const want = tool === 'select' && P && m && i >= 0 && !S.exporting ? [[S.object, 'on'], [hoverObj !== S.object ? hoverObj : null, 'hot']] : [];
-    const shown = want.filter(([id]) => id != null && P.blobs(i).some((b) => b.obj && b.obj.id === id));
-    objEdge.hidden = !shown.length;
-    for (const kind of ['on', 'hot']) chip(kind).hidden = !shown.some(([, k]) => k === kind);
-    if (!shown.length) return;
-    const st = stage.getBoundingClientRect(), r = cv.getBoundingClientRect();
-    const place = { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px` };
-    Object.assign(objEdge.style, place);
-    for (const [id, kind] of shown) {
-      const b = P.blobs(i).find((x) => x.obj && x.obj.id === id), c = chip(kind);
-      c.textContent = objName(b.obj);
-      c.style.left = `${r.left - st.left + b.box[0] * r.width}px`;
-      c.style.top = `${r.top - st.top + b.box[1] * r.height - 20}px`;
-    }
-    const key = `${i}:${S.maskN || 0}:${shown.map(([id, k]) => `${id}${k}`).join()}`;
-    if (key === objEdgeFor) return;
-    // playing, the silhouette is redrawn ten times a second at most (the name chips follow every frame)
-    const now = performance.now();
-    if (!S.video.paused && key.split(':')[2] === objEdgeFor.split(':')[2] && now - objEdgeAt < 100) return;
-    objEdgeFor = key; objEdgeAt = now;
-    // the object's pixels: the live mask, within a cell of the object's cells (its own cells if the mask has
-    // nothing there, e.g. just after a seek)
-    const GH = P.GH, lab = P.labels(i), K = 3, W = m.w * K, H = m.h * K;
-    if (objEdge.width !== W || objEdge.height !== H) { objEdge.width = W; objEdge.height = H; }
-    const g = objEdge.getContext('2d');
-    g.clearRect(0, 0, W, H);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#4a9eff';
-    for (const [id, kind] of shown) {
-      const o = objOf(id), near = new Uint8Array(GW * GH), own = new Uint8Array(GW * GH);
-      for (let j = 0; j < lab.length; j++) if (lab[j] === o.idx) {
-        own[j] = 1;
-        const x = j % GW, y = (j / GW) | 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < GW && yy < GH) near[yy * GW + xx] = 1;
-        }
-      }
-      const sm = new OffscreenCanvas(m.w, m.h), sx = sm.getContext('2d'), img = sx.createImageData(m.w, m.h);
-      let any = 0;
-      for (let pass = 0; pass < 2 && !any; pass++) {
-        for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
-          const gj = Math.floor(y * GH / m.h) * GW + Math.floor(x * GW / m.w);
-          const on = pass ? own[gj] : near[gj] && m.data[y * m.w + x] > 0.5;
-          img.data[4 * (y * m.w + x) + 3] = on ? 255 : 0; any += on ? 1 : 0;
-        }
-      }
-      sx.putImageData(img, 0, 0);
-      // smooth the blocky mask: scale up softly, then threshold
-      const big = new OffscreenCanvas(W, H), bx = big.getContext('2d', { willReadFrequently: true });
-      bx.filter = 'blur(2px)'; bx.drawImage(sm, 0, 0, W, H); bx.filter = 'none';
-      const d = bx.getImageData(0, 0, W, H);
-      for (let k = 3; k < d.data.length; k += 4) d.data[k] = d.data[k] > 110 ? 255 : 0;
-      bx.putImageData(d, 0, 0);
-      const colour = kind === 'on' ? accent : '#ffffff';
-      const ring = new OffscreenCanvas(W, H), rx = ring.getContext('2d');
-      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1.5, 1.5], [-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5]]) rx.drawImage(big, dx, dy);
-      rx.globalCompositeOperation = 'destination-out'; rx.drawImage(big, 0, 0);
-      rx.globalCompositeOperation = 'source-in'; rx.fillStyle = colour; rx.fillRect(0, 0, W, H);
-      bx.globalCompositeOperation = 'source-in'; bx.fillStyle = colour; bx.fillRect(0, 0, W, H);
-      g.globalAlpha = kind === 'on' ? 0.18 : 0.12; g.drawImage(big, 0, 0); g.globalAlpha = 1; g.drawImage(ring, 0, 0);
-    }
-  }
-  // the selected object's time on screen, as a bar on the timeline
-  function objSpan() {
-    const lane = $('playhead-box'), v = S.video; if (!lane) return;
-    let bar = $('obj-span');
-    const o = S.object != null ? objOf(S.object) : null, d = v && isFinite(v.duration) ? v.duration : 0;
-    if (!o || !d) { if (bar) bar.hidden = true; return; }
-    if (!bar) { bar = el('div', { id: 'obj-span' }); lane.prepend(bar); }
-    bar.hidden = false;
-    bar.style.left = `${100 * Math.max(0, o.first) / d}%`;
-    bar.style.width = `${100 * Math.max(0, Math.min(d, o.last) - Math.max(0, o.first)) / d}%`;
-    bar.title = `${objName(o)} · ${fmt(o.first)}–${fmt(o.last)}`;
   }
 
   // ---------------------------------------------------------------- the right-click menu on a mask
@@ -1353,7 +1139,7 @@ export function createEditor(app) {
   }
   function tick() {
     requestAnimationFrame(tick);
-    outline(); placeSplit(); objOutline(); objSpan();
+    outline(); placeSplit();
     const v = S.video; if (!v) return;
     const d = isFinite(v.duration) ? v.duration : 0;
     if (d && rulerFor !== d) { buildRuler(); renderTop(); renderCrossings(); }
@@ -1382,7 +1168,7 @@ export function createEditor(app) {
     for (const [id, on] of [['masks-view', tool === 'select'], ['worlds-view', tool === 'brush']]) {
       if ($(id)) $(id).hidden = !on;
     }
-    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); renderTop(); renderStrip(); renderKeys();
+    renderTool(); if (tool === 'brush') renderWorlds(); renderMasks(); renderTop(); renderStrip(); renderKeys();
     if ($('b-timed')) $('b-timed').setAttribute('aria-pressed', String(!!S.timed));
   }
   function bind() {
@@ -1424,7 +1210,7 @@ export function createEditor(app) {
     on('track', 'pointerup', () => { scrubbing = false; });
     buildTools();
     app.canvas.style.cursor = 'default';
-    app.canvas.addEventListener('pointerleave', () => { setHover(null); setHoverObj(null); });
+    app.canvas.addEventListener('pointerleave', () => setHover(null));
     app.canvas.addEventListener('dblclick', (e) => { if (!document.querySelector('.menu')) roll(...app.toFrame(e)); });
     // scroll over the thing just clicked (the selected mask): its worlds one by one (down the next, up the one
     // before). A trackpad's stream of small steps adds up, at most ~6 a second.
@@ -1479,7 +1265,7 @@ export function createEditor(app) {
   bind();
   render();
   return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
-    objectsReady, objectsChanged, depthChanged, selectObject, setObj,
+    objectsReady, depthChanged,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, present, phone: () => phone.matches, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }
