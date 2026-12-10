@@ -1359,11 +1359,18 @@ export function createEditor(app) {
       }
     });
   }
-  // a dot on the timeline wherever someone crossed into a world (in its colour); a click jumps just before it
+  // The timeline is the ruler alone until something is selected. Then: a dot wherever the selected moving
+  // object, or anyone crossing into the selected mask, crossed into a world (in its colour); a click jumps just before it
+  let crossFor = '';
   function renderCrossings() {
     const lane = $('playhead-box'), v = S.video; if (!lane || !v || !isFinite(v.duration)) return;
+    const sel = S.object != null ? `o${S.object}` : S.region || '', log = S.crossLog || [];
+    const shown = !sel ? [] : log.filter((c) => (S.object != null ? c.obj === S.object : c.key === S.region));
+    const key = `${sel}:${shown.length}`;
+    if (key === crossFor) return;
+    crossFor = key;
     for (const d of lane.querySelectorAll('.cross')) d.remove();
-    for (const c of S.crossLog || []) {
+    for (const c of shown) {
       const b = el('button', { type: 'button', className: 'cross', title: `Someone crosses into ${app.displayName(c.world)} (${fmt(c.t, false)})` });
       b.style.left = `${100 * c.t / v.duration}%`; b.style.background = colourOf(c.world);
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1454,7 +1461,7 @@ export function createEditor(app) {
     }
     renderTool();
     if (held) heldRender = true; else { if (tool === 'brush') renderWorlds(); renderMasks(); renderObjects(); }
-    renderTop(); renderStrip(); renderKeys();
+    renderTop(); renderStrip(); renderKeys(); renderCrossings();
     if ($('b-timed')) $('b-timed').setAttribute('aria-pressed', String(!!S.timed));
   }
   // a press in the panel: its tiles and rows are not rebuilt until the button comes up (a click is lost when
