@@ -1,11 +1,13 @@
 // End-to-end check of picking styles in the hosted editor (a built site, scripts/build_site.sh), with real
 // mouse clicks on the Plaza scene:
 //   node portal/artifact/editor_e2e.cjs http://127.0.0.1:8123/
-// Select: a click on an object with no mask selects it (its row opens, in view) and a style tile gives it that
-// style; double-clicks step through the styles in the panel's order; a redraw of the panel between press and
-// release does not lose the click. Paint: a style picked after a stroke restyles that stroke's mask (New mask
-// starts another). Clear sets every mask back to filmed and undo brings them back. A scene change closes the
-// object row that was open.
+// Nothing changes under the pointer until it clicks: no outline, no style tried on. Select: a click on an
+// object with no mask selects it (its row opens, in view) and a style tile gives it that style; double-clicks
+// step through the styles in the panel's order; a redraw of the panel between press and release does not lose
+// the click. Paint: a style picked changes nothing painted; the next stroke is in it, strokes in one style build
+// one mask and another style starts another; objects clicked with the Object shape each get a mask of their
+// own. Clear sets every mask back to filmed and undo brings them back. A scene change closes the object row
+// that was open.
 const { chromium } = require('playwright');
 const SLOW = +(process.env.E2E_SLOW || 1);   // (waits scale on a slow machine: software WebGL, a busy CPU)
 const [url] = process.argv.slice(2);
@@ -45,14 +47,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const click = async (x, y, mid = null) => { await page.mouse.move(x, y, { steps: 4 }); await sleep(300); await page.mouse.down(); if (mid) await mid(); await sleep(90); await page.mouse.up(); await sleep(1200); };
   const order = await P(() => window.__portal.visualOrder().map((i) => window.__portal.state.worlds[i].name));
 
+  // the picture, paused, as pixels: a hover must not change it
+  const shot = () => page.screenshot({ clip: { x: box.x, y: box.y, width: box.w, height: box.h } });
+  const same = (a, b) => a.length === b.length && a.equals(b);
+  const regionsNow = () => P(() => window.__portal.state.regions.map((q) => `${q.id}=${q.name}:${window.__portal.state.worlds[q.world].name}`).join(' | '));
+
   // ---- Select
+  let s;
+  await page.mouse.move(...ROAD, { steps: 4 }); await sleep(900);
+  s = await state();
+  check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('.overlay')].every((e) => e.hidden)),
+    `the pointer over the road marks nothing (${JSON.stringify(s)})`);
   await click(...ROAD);
-  let s = await state();
+  s = await state();
   check(s.open === 'Road' && s.inView && !s.sel, `a click on the road selects it: its row opens, in view (${JSON.stringify(s)})`);
   let t = await tile('#mask-list .drop .sw', 5);
   await click(t.x, t.y);
   s = await state();
   check(s.sel === `Road:${t.name}`, `a style tile gives the selected object that style (${s.sel}, clicked ${t.name})`);
+  await page.mouse.move(box.x + 5, box.y + box.h - 5); await sleep(2500);   // (the style's splash is over)
+  const pic0 = await shot(); t = await tile('#mask-list .drop .sw', 20);
+  await page.mouse.move(t.x, t.y, { steps: 4 }); await sleep(900);
+  check(same(pic0, await shot()) && (await state()).sel === s.sel, `the pointer on a style tile changes nothing on the picture (${t.name})`);
   const steps = [];
   for (let k = 0; k < 3; k++) { await page.mouse.dblclick(...BUILDING); await sleep(1500); steps.push((await state()).sel); }
   const idx = steps.map((x) => order.indexOf(String(x).split(':')[1]));
@@ -63,17 +79,50 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   s = await state();
   check(s.sel === `Windows:${t.name}`, `a panel redraw between press and release does not lose the click (${s.sel}, clicked ${t.name})`);
 
-  // ---- Paint
+  // ---- Paint: the style first, then what to paint
+  const drag = async (u, v) => {
+    const [x, y] = at(u, v); await page.mouse.move(x, y); await page.mouse.down();
+    for (let k = 1; k <= 8; k++) { await page.mouse.move(x + k * 16, y); await sleep(40); }
+    await page.mouse.up(); await sleep(1200);
+  };
   await page.click('[data-tool=brush]'); await sleep(800);
-  await page.click('#b-new-mask'); await sleep(800);
-  const n0 = (await state()).n;
-  await page.mouse.move(...LAWN); await page.mouse.down();
-  for (let k = 1; k <= 8; k++) { await page.mouse.move(LAWN[0] + k * 20, LAWN[1]); await sleep(40); }
-  await page.mouse.up(); await sleep(1200);
-  t = await tile('#world-grid .sw', 12);
-  await click(t.x, t.y);
+  const chosen = () => P(() => { const t = document.querySelector('#world-grid [aria-pressed=true]'); return t ? t.innerText.split('\n')[0] : null; });
+  const P0 = await chosen();
+  check(!!P0, `Paint opens with a style to paint with, shown chosen (${P0})`);
+  let r0 = await regionsNow();
+  const A = await tile('#world-grid .sw', 12);
+  await page.mouse.move(A.x, A.y, { steps: 4 }); await sleep(600);
+  await click(A.x, A.y);
+  check(await regionsNow() === r0 && await chosen() === A.name,
+    `a style picked in Paint is shown chosen and changes no mask (${A.name})`);
+  let n0 = (await state()).n;
+  await drag(0.3, 0.72);
   s = await state();
-  check(s.n === n0 && s.sel === `Brush:${t.name}`, `a style picked after a stroke restyles that stroke's mask, no new mask (${s.all})`);
+  check(s.n === n0 + 1 && s.sel === `Brush:${A.name}`, `the next stroke is in it, in a new mask (${s.sel})`);
+  await drag(0.3, 0.8);
+  check((await state()).n === n0 + 1, 'a second stroke in the same style joins that mask');
+  r0 = await regionsNow();
+  const B = await tile('#world-grid .sw', 15);
+  await click(B.x, B.y);
+  check(await regionsNow() === r0, `picking another style (${B.name}) leaves the strokes as they are`);
+  await drag(0.6, 0.85);
+  s = await state();
+  check(s.n === n0 + 2 && s.sel === `Brush:${B.name}` && s.all.includes(`Brush:${A.name}`), `the next stroke starts a mask in the new style (${s.all})`);
+  await page.keyboard.press('n'); await sleep(400); await drag(0.6, 0.92);
+  check((await state()).n === n0 + 3, 'N: the next stroke starts a mask of its own in the same style');
+  // the Object shape: each thing clicked gets the style in a mask of its own
+  await page.click('.shapes button[aria-label=Object]'); await sleep(500);
+  const C = await tile('#world-grid .sw', 18);
+  await click(C.x, C.y);
+  for (const p of [ROAD, BUILDING, LAWN]) await click(...p);
+  const objs = () => P(() => window.__portal.state.regions.filter((q) => q.obj).map((q) => `${q.name}:${window.__portal.state.worlds[q.world].name}`));
+  let o = await objs(), inC = o.filter((x) => x.endsWith(`:${C.name}`));
+  check(inC.length === 3 && new Set(inC).size === 3, `three things clicked with the Object shape: three masks in ${C.name} (${inC.join(', ')})`);
+  r0 = await regionsNow();
+  const D = await tile('#world-grid .sw', 21);
+  await click(D.x, D.y);
+  check(await regionsNow() === r0, `picking another style (${D.name}) after them changes none of the three`);
+  await page.click('.shapes button[aria-label=Brush]'); await sleep(300);
 
   // ---- Clear, undo
   const before = (await state()).all;

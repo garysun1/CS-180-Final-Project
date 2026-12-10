@@ -5,17 +5,18 @@
 // there: the masks, then the objects (a click on a row, or on the thing in the picture, opens its settings
 // under its row: its world, edge and who steps in); a double-click on the picture gives what is under it
 // the next world. Paint is about what to paint: its shapes, the active shape's settings, then the worlds to
-// paint with. Eraser shows only its own settings. The timeline plays and scrubs the clip. A mask is a region
-// with its own world and edge (Sharp is a cut; softer, the world grows in); app.js paints each mask under
-// its own key (paint.js). The top bar's right side: undo and redo, Compare and Surprise me, How it works
-// (?) and Share (Copy link, Export video).
+// paint with (a style picked there is the paint for what comes next; it changes nothing already painted).
+// Eraser shows only its own settings. Nothing changes under the pointer until it clicks. The timeline plays
+// and scrubs the clip. A mask is a region with its own world and edge (Sharp is a cut; softer, the world
+// grows in); app.js paints each mask under its own key (paint.js). The top bar's right side: undo and redo,
+// Clear, Compare and Surprise me, How it works (?) and Share (Copy link, Export video).
 //
 // Tools are modular: each declares its settings (TOOLS below) and the panel draws them. A new tool adds an
 // entry and its pointer behaviour; nothing else in the layout changes.
 //
 // Select also lists the objects found in the clip (objects.js, app.js prepareObjects): each one crosses into
-// the world it stands in (the default), stays real, or carries its own world. Hover or click one on the
-// picture or in the list; the selected one's time on screen shows on the timeline.
+// the world it stands in (the default), stays real, or carries its own world. Click one on the picture or in
+// the list; the selected one's time on screen shows on the timeline.
 //
 // Undo covers every edit: strokes, changes to the masks (new, delete, clear, world, transition,
 // edge, hide, rename) and to the objects (behaviour, world, rename). Each scene's masks are kept in this browser (localStorage) and come back on
@@ -81,6 +82,7 @@ export function createEditor(app) {
 
   let tool = 'select', nextId = 1, renaming = null, plateThumb = null, openObj = null;   // (openObj: an object row without a world, open)
   let shape = 'brush', lineSide = 'far', draft = null;   // Paint's shape, the side a line fills, a shape being drawn
+  let brushStyle = null, painted = null;            // Paint's style (picked last) and the mask it last painted
   const hist = [], redos = [];
   let rev = 0;                                       // (bumps on every change: the outline's cache key)                       // {kind: 'paint'} | {kind: 'masks', before, after, strokes}
 
@@ -185,9 +187,19 @@ export function createEditor(app) {
     for (let k = 0; k < order.length; k++) { const i = order[(from + k) % order.length]; if (!used.has(i)) return i; }
     return S.world;
   }
-  function addMask() { startMask(defaultWorld()); }
-  // a new mask in style i, selected, with the Brush on: what picking a style in the default view does
-  function startMask(i) { dropFresh(); edit(() => newRegion(i)); app.setWorld(i, true); toolSet('brush'); }
+  // Paint's style: the one picked last (until then, the next one no mask uses)
+  function brushWorld() { if (!(Number.isInteger(brushStyle) && brushStyle >= 0 && brushStyle < S.worlds.length)) brushStyle = defaultWorld(); return brushStyle; }
+  // a style picked in Paint: what the next stroke, shape or object is painted in; nothing painted changes
+  function pickStyle(i) { brushStyle = i; app.setWorld(i, true); changed(false); }
+  // New mask (N): the next stroke starts a mask of its own, even in the same style
+  function addMask() {
+    if (busy()) return;
+    dropFresh(); painted = null; S.region = null; openObj = null;
+    if (tool !== 'brush') toolSet('brush'); else changed(false);
+    app.toast('The next stroke starts a new mask', 1500);
+  }
+  // a style picked with nothing selected: Paint, with that style
+  function startMask(i) { dropFresh(); S.region = null; openObj = null; painted = null; brushStyle = i; app.setWorld(i, true); toolSet('brush'); }
   // a mask made but never painted goes away once it is no longer selected
   function dropFresh(keep = null) {
     const r = region();
@@ -385,7 +397,8 @@ export function createEditor(app) {
     clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
-    S.regions = []; S.region = null; openObj = null; hovered = null;   // (object ids are the last scene's)
+    S.regions = []; S.region = null; openObj = null;   // (object ids are the last scene's)
+    brushStyle = null; painted = null;                  // (and its styles)
     const shared = sharedHere();
     const restored = !shared && restore();
     syncPainting();
@@ -414,10 +427,18 @@ export function createEditor(app) {
     buildRuler();
     changed(false);
   }
-  // a stroke is about to start: it needs a mask to paint into
+  // a stroke is about to start: the mask it paints into. In Paint, the mask it last painted while that is still
+  // in the style picked, else a new one in that style; elsewhere (a phone's drag) the selected one, else a new one
   function ensureRegion(name = 'Brush') {
-    if (region()) return;
-    const before = snapshot(); newRegion().name = name; syncPainting();
+    let w = null;
+    if (tool === 'brush') {
+      w = brushWorld();
+      const p = app.regionOf(painted);
+      if (p && p.world === w && !p.keys && !p.hidden && !p.obj) { if (S.region !== p.id) { dropFresh(p.id); openObj = null; S.region = p.id; } return; }
+      dropFresh(); openObj = null;
+    } else if (region()) return;
+    const before = snapshot(), r = newRegion(w ?? defaultWorld()); r.name = name; syncPainting();
+    if (w != null) painted = r.id;
     made = { kind: 'masks', before, after: snapshot(), strokes: 0 };
     hist.push(made);
   }
@@ -428,15 +449,6 @@ export function createEditor(app) {
     dropFresh(); edit(() => newRegion(i)); app.setWorld(i, true);
     return S.region;
   }
-  // the people (everyone walking) go with one mask: its world and transition, wherever they walk
-  function setPeople(id, on) {
-    edit(() => {
-      for (const x of S.regions) delete x.people;
-      const r = app.regionOf(id); if (!r || !on) return;
-      r.people = true;
-      if (r.fresh) { delete r.fresh; r.name = 'People'; }   // a mask made for them alone
-    });
-  }
   function stroked() {
     rev++;
     const r = region(); if (r) delete r.fresh;
@@ -444,11 +456,12 @@ export function createEditor(app) {
     if (made && top === made) { made.strokes = 1; made.after = snapshot(); } else hist.push({ kind: 'paint' });
     made = null; redos.length = 0; scheduleSave();
   }
-  // a style picked (a tile in either panel, a number key, an image just added): the selected mask takes it (the
-  // style a tile shows while hovered is the one a click gives), or the selected object gets a mask in it; with
-  // nothing selected, a new mask starts in it
+  // a style picked (a tile, a number key, an image just added): in Paint, the style to paint with next; in
+  // Select, the selected mask takes it, or the selected object gets a mask in it; with nothing selected, Paint
+  // opens with it
   function useWorld(i) {
     if (busy()) return;
+    if (tool === 'brush') { pickStyle(i); return; }
     const r = region();
     if (r) { if (r.world !== i || r.keys) setMaskWorld(r.id, i); return; }
     if (openObj != null && giveObj(openObj, i)) return;
@@ -469,7 +482,7 @@ export function createEditor(app) {
   function toolSet(id) {
     const t = TOOLS.find((x) => x.id === id);
     tool = id; S.brush.erase = !!t.erase;
-    if (!t.select) { hovered = null; openObj = null; }
+    if (!t.select) openObj = null;
     app.canvas.style.cursor = t.select ? 'default' : 'crosshair';
     render(); outline();
   }
@@ -496,27 +509,13 @@ export function createEditor(app) {
     if (r && !r.hidden && !r.obj && !r.people) { const w = next(r.world); setMaskWorld(r.id, w); app.toast(`${r.name} → ${app.displayName(w)}`, 1500); return; }
     app.magicAt(x, y);
   }
-  // Select: the mask under the pointer (or under a hovered row in the list) is outlined on the picture; where
-  // there is none, the still object a double-click would give a world (its row is `o<id>`)
-  let hovered = null;
-  function hover(x, y) {
-    const { world: k } = painting.top(x, y);
-    if (k !== -1 && app.regionOf(k)) { setHover(k); return; }
-    const hit = app.pickAt(x, y);
-    setHover(hit ? `o${hit.id}` : null);
-  }
-  function setHover(k) {
-    if (k === hovered) return;
-    hovered = k; outline();
-    for (const row of document.querySelectorAll('#mask-list .row')) row.classList.toggle('hot', row.dataset.id === k);
-  }
   // the still object behind a row key `o<id>`: its mask if it has one
   const maskOfObj = (k) => S.regions.find((r) => r.obj === k);
-  // the selected (or hovered) mask's edge, dashed, over the picture while Select is on
+  // the selected mask's (or open object's) edge, dashed, over the picture while Select is on
   let edge = null, edgeFor = '';
   function outline() {
     const cv = app.canvas, stage = cv.parentElement;
-    const t = hovered || S.region || (openObj != null ? `o${openObj}` : null);   // (what the pointer is on, else what is selected)
+    const t = S.region || (openObj != null ? `o${openObj}` : null);
     const hm = t && /^o\d+$/.test(t) && maskOfObj(t);
     const k = hm ? hm.id : t && app.regionOf(t) ? t : null, m = k && painting.masks.get(k);
     const o = !k && t && /^o\d+$/.test(t) ? S.objects : null, id = o ? +t.slice(1) : 0;   // (no mask yet)
@@ -547,8 +546,6 @@ export function createEditor(app) {
   }
   // ---------------------------------------------------------------- Paint's shapes
   const shaping = () => tool === 'brush' && shape !== 'brush';
-  // Paint's Object: a click puts what is under it into the mask (app.js selectObject); the pointer outlines it
-  const objecting = () => tool === 'select' || (tool === 'brush' && shape === 'object');
   // the shape the press so far makes (frame fractions), or null while it is too small to be one
   function shapeOf(d) {
     const W = app.canvas.width, H = app.canvas.height, [x0, y0] = d.a, [x1, y1] = d.b, dx = (x1 - x0) * W, dy = (y1 - y0) * H;
@@ -564,12 +561,20 @@ export function createEditor(app) {
   function shapeEnd(cancelled) {
     const d = draft; draft = null; preview();
     if (!d || cancelled) return;
-    if (shape === 'object') { app.selectObject(...d.b); return; }
+    if (shape === 'object') { paintObject(...d.b); return; }
     const sh = shapeOf(d);
     if (!sh) { app.toast('Drag farther', 1500); return; }
-    const r = region(), nm = SHAPES.find((x) => x.id === shape).name;   // a mask this shape starts is named after it
-    if (!r) ensureRegion(nm); else if (r.fresh && r.name === 'Brush') r.name = nm;
+    ensureRegion(SHAPES.find((x) => x.id === shape).name);   // (a mask this shape starts is named after it)
     app.paintShape(sh);
+  }
+  // Paint's Object: the thing clicked takes Paint's style, in a mask of its own (as a click in Select gives it)
+  function paintObject(x, y) {
+    const hit = app.pickAt(x, y);
+    if (!hit) { app.toast(S.objects ? 'Nothing to select here' : 'Your own video has no object list: paint it with the Brush (B)', 3000); return; }
+    lastAt = { x, y, at: performance.now() };
+    const w = brushWorld(), m = maskOfObj(`o${hit.id}`);
+    if (m && m.world === w && !m.keys) { selectMask(m.id); app.toast(`${m.name} is already ${app.displayName(w)}`, 1500); return; }
+    giveObj(hit.id, w);
   }
   // the shape being drawn, over the picture: the world's side tinted, its edge dashed
   let ghost = null;
@@ -702,9 +707,7 @@ export function createEditor(app) {
         b.setAttribute('aria-pressed', String(i === selected));
         b.title = `${app.displayName(i)} · ${GROUPS[g]}`;
         if (!pic) b.style.background = `linear-gradient(135deg, ${colourOf(i)}55, var(--field))`;
-        b.addEventListener('click', () => { app.preview(null); pick(i); });
-        b.addEventListener('mouseenter', () => app.preview(i));         // try it on the selected thing
-        b.addEventListener('mouseleave', () => app.preview(null));
+        b.addEventListener('click', () => pick(i));
         grid.append(b);
       }
     }
@@ -716,14 +719,11 @@ export function createEditor(app) {
     const kids = [grid];
     return kids;
   }
-  // Paint's worlds: the selected mask's style (the brush paints into that mask), shown chosen. Picking another
-  // changes the mask, strokes already painted included; New mask (N) starts another mask to paint.
+  // Paint's worlds: the style to paint with, shown chosen. Picking one changes nothing painted: the next
+  // stroke, shape or object is in it (strokes in one style build one mask; another style starts another).
   function renderWorlds() {
     const box = $('world-grid'); if (!box) return;
-    const r = region();
-    $('worlds-for').textContent = r ? r.name : '';
-    if ($('b-new-mask')) $('b-new-mask').disabled = frozen();
-    box.replaceChildren(...gallery(r ? styleNow(r) : -1, useWorld));
+    box.replaceChildren(...gallery(brushWorld(), useWorld));
   }
   // a phone has no panel: a strip of small tiles under the picture gives the selected thing a world (with
   // nothing selected the tiles wait for a tap on the picture). Drawn only when what it shows changes.
@@ -739,6 +739,7 @@ export function createEditor(app) {
     label.classList.toggle('idle', !r);
     const [grid] = gallery(r ? r.world : -1, (i) => {
       const q = region(); if (!q || busy()) return;
+      if (q.id === painted) brushStyle = i;           // (a drag after it keeps painting that mask)
       setMaskWorld(q.id, i); app.toast(`${q.name} → ${app.displayName(i)}`, 1500);
     });
     for (const b of grid.children) b.disabled = !r || frozen();   // (nothing changes while exporting)
@@ -828,15 +829,13 @@ export function createEditor(app) {
   }
   function objRow(id) {
     const o = S.objects, key = `o${id}`, open = openObj === id;
-    const row = el('div', { className: 'row' + (open ? ' on' : '') + (key === hovered ? ' hot' : '') });
+    const row = el('div', { className: 'row' + (open ? ' on' : '') });
     row.dataset.id = key;
     row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(open));
     const name = o.names[id].charAt(0).toUpperCase() + o.names[id].slice(1);
     row.append(el('span', { className: 'eye' }), thumb(null, id), el('span', { className: 'n', textContent: name }),
       el('span', { className: 's', textContent: 'Real' }), svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
     row.addEventListener('click', () => { if (open) deselect(); else openObject(id); });
-    row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(key); });
-    row.addEventListener('mouseleave', () => setHover(null));
     if (!open) return [row];
     const drop = el('div', { className: 'drop pb' }, [...gallery(-1, (i) => giveObj(id, i))]);
     return [row, drop];
@@ -867,7 +866,7 @@ export function createEditor(app) {
   let shownOpen = null;
   function maskRow(r) {
     {
-      const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') + (r.id === hovered ? ' hot' : '') });
+      const row = el('div', { className: 'row' + (r.id === S.region ? ' on' : '') + (r.hidden ? ' off' : '') });
       row.dataset.id = r.id;
       row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(r.id === S.region));
       const eye = el('button', { type: 'button', className: 'eye', title: r.hidden ? 'Show' : 'Hide' },
@@ -898,8 +897,6 @@ export function createEditor(app) {
       row.append(eye, thumb(r), name, style, svg(open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', 14));
       // a click opens the mask's settings under its row; a click on the open one closes them
       row.addEventListener('click', () => { if (renaming !== r.id) { if (open) deselect(); else selectMask(r.id); } });
-      row.addEventListener('mouseenter', () => { if (tool === 'select') setHover(r.id); });
-      row.addEventListener('mouseleave', () => setHover(null));
       row.addEventListener('dblclick', () => { renaming = r.id; render(); });
       row.addEventListener('contextmenu', (e) => { e.preventDefault(); selectMask(r.id); openMenu(e.clientX, e.clientY, r); });
       if (!open) return [row];
@@ -1208,7 +1205,6 @@ export function createEditor(app) {
     addEventListener('blur', letGo);                 // (the window's own, not a button's: a release outside it)
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-clear', 'click', () => { if (!S.regions.length || busy()) return; clearMasks(); app.toast('Every mask cleared: Ctrl+Z brings them back', 2500); });
-    on('b-new-mask', 'click', addMask);
     on('b-surprise', 'click', surpriseMe);
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
@@ -1245,7 +1241,6 @@ export function createEditor(app) {
     on('track', 'pointerup', () => { scrubbing = false; });
     buildTools();
     app.canvas.style.cursor = 'default';
-    app.canvas.addEventListener('pointerleave', () => setHover(null));
     app.canvas.addEventListener('dblclick', (e) => { if (!document.querySelector('.menu')) roll(...app.toFrame(e)); });
     // scroll over the thing just clicked (the selected mask): its worlds one by one (down the next, up the one
     // before). A trackpad's stream of small steps adds up, at most ~6 a second.
@@ -1299,8 +1294,8 @@ export function createEditor(app) {
 
   bind();
   render();
-  return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask, hover,
+  return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask,
     objectsReady, depthChanged,
-    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, objecting, setPeople, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
+    renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, present, phone: () => phone.matches, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
 }

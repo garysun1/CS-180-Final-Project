@@ -78,7 +78,7 @@ const S = {
   // the brush: radius in px at 768 wide, erasing or not, and where the pointer is (for its outline)
   brush: { r: 36, erase: false, at: null },
   // the kiosk's Paint has two tools: 'brush' (paint by hand) or 'select' (click an object to give it the world).
-  // objects: the empty scene's objects (crossover.objects) {w, h, ids, names}; hover: what Select points at;
+  // objects: the empty scene's objects (crossover.objects) {w, h, ids, names}; hover: what the kiosk's Select points at;
   // people: the kiosk's world for everyone walking, given with Select (the editor marks a mask instead)
   tool: 'brush', objects: null, people: null, hover: null,
   // the editor's masks (regions): {id, name, world, grow, soft, hidden, people}; the selected one
@@ -93,9 +93,8 @@ painting.objects = (id) => objectRegion(id);
 // A paint key is a world index (the kiosk: one mask per world) or, in the editor, a region's id: a mask
 // with its own world and seam (Cut or Morph).
 function regionOf(k) { return S.regions.find((r) => r.id === k) || null; }
-function keyWorld(k) {                           // (a mask since deleted: -1; a world tried on with the pointer: that one)
+function keyWorld(k) {                           // (a mask since deleted: -1)
   if (isOwnKey(k)) return +k.slice(OWN.length);   // (a world an object carries, objects.js)
-  if (S.preview && S.preview.k === k && S.region === k) return S.preview.w;
   const r = regionOf(k); return r ? (r.keys ? styleAt(r, frameTime()) : r.world) : typeof k === 'number' ? k : -1;
 }
 function keyGrow(k) { if (isOwnKey(k)) return false; const r = regionOf(k); return r ? r.grow : S.seam === 'grow'; }
@@ -964,28 +963,6 @@ function selectAt(x, y) {
   S.pwStale = true; renderControls();
   return { ...hit, back };
 }
-// The editor's Object shape: what is under (x, y) goes into the selected mask (a new one if none): an object of
-// the empty scene, as a shape stroke (undo and saving work as for any shape), or the people, whom the mask then
-// carries wherever they walk. A second click on an object already in the mask takes it back out.
-function selectObject(x, y) {
-  const hit = pickAt(x, y);
-  if (!hit) { toast(S.objects ? 'Nothing to select here' : 'Your own video has no object list: paint it with the Brush (B)', 3000); return null; }
-  editor.ensureRegion();
-  const r = regionOf(S.region), wn = displayName(S.worlds[r.world]);
-  let back;
-  if (hit.kind === 'people') {
-    back = !!r.people;
-    editor.setPeople(r.id, !back);
-  } else {
-    const top = painting.top(x, y);
-    back = top.world === r.id && top.v > 0.5;
-    painting.shape(r.id, { kind: 'object', id: hit.id, erase: back });
-    editor.stroked();
-  }
-  toast(back ? `${cap(hit.name)}: back to the filmed scene` : `${cap(hit.name)} → ${wn}`, 1800);
-  S.pwStale = true; renderControls();
-  return { ...hit, back };
-}
 // ---------------------------------------------------------------- the magic click (the editor's Select)
 // Click anything: it becomes another world; click it again for the next one. Each object clicked (all the
 // grass, the road, the sky) gets its own mask, so the people walking between them cross from world to
@@ -1155,7 +1132,6 @@ function revealFrom() {
 async function exportClip({ start = 0, end = null, save = true, stack = false, reveal = !!editor && !stack } = {}) {
   if (exportJob) { exportJob.abort(); return null; }
   if (save && S.unsaved) return saveExport(true);
-  S.preview = null; S.pwStale = true;              // (a world tried on from the tile under the pointer is not in the video)
   const v = S.video;
   if (!comp || !v || S.source !== 'clip' || !S.plate || switching || !isFinite(v.duration)) {
     toast('Export needs the empty scene first', 3000);
@@ -1845,7 +1821,7 @@ function placeBrush() {
   brushEl.style.borderStyle = S.brush.erase || (press && press.erase) ? 'dashed' : 'solid';
 }
 
-// Select's highlight: the object under the pointer, tinted and outlined, with its name.
+// The kiosk's Select: the object under the pointer, tinted and outlined, with its name and the world a click gives it.
 let hoverEl = null, hoverTag = null, hoverKey = '';
 const outlines = new Map();                  // object id -> its tinted, outlined canvas
 function outlineOf(id, inner = 60) {                // inner: the inside's tint (0: the edge alone)
@@ -1863,7 +1839,7 @@ function outlineOf(id, inner = 60) {                // inner: the inside's tint 
   return c;
 }
 function placeHover() {
-  const h = !S.layers && S.mode === 5 && (editor ? editor.objecting() : S.tool === 'select') ? S.hover : null;
+  const h = !S.layers && S.mode === 5 && !editor && S.tool === 'select' ? S.hover : null;
   if (!hoverEl) {
     if (!h) return;
     hoverEl = document.createElement('canvas'); hoverEl.className = 'overlay';
@@ -1876,7 +1852,6 @@ function placeHover() {
   const st = $('stage').getBoundingClientRect(), r = canvas.getBoundingClientRect();
   Object.assign(hoverEl.style, { left: `${r.left - st.left}px`, top: `${r.top - st.top}px`, width: `${r.width}px`, height: `${r.height}px`,
                                  transform: S.mirror ? 'scaleX(-1)' : '' });
-  const sel = editor && editor.tool === 'select';
   const key = h.kind === 'object' ? `o${h.id}` : `p${lastBlobs.map((b) => b.box.map((v) => v.toFixed(2))).join()}`;
   if (key !== hoverKey) {
     hoverKey = key;
@@ -1891,13 +1866,7 @@ function placeHover() {
     }
   }
   const at = S.brush.at || [0.5, 0.5];
-  if (sel) {                                       // what it is, and its world if it has one
-    const r = S.regions.find((q) => q.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));
-    hoverTag.textContent = `${cap(h.name)}${r ? ` · ${displayName(S.worlds[r.world])}` : ''}`;
-  } else {
-    const hw = editor && regionOf(S.region) ? regionOf(S.region).world : S.world;      // the editor: the selected mask's world
-    hoverTag.textContent = `${cap(h.name)}${S.worlds[hw] ? ` · ${displayName(S.worlds[hw])}` : ''}`;
-  }
+  hoverTag.textContent = `${cap(h.name)}${S.worlds[S.world] ? ` · ${displayName(S.worlds[S.world])}` : ''}`;
   hoverTag.style.transform = `translate(${r.left - st.left + (S.mirror ? 1 - at[0] : at[0]) * r.width + 14}px, ${r.top - st.top + at[1] * r.height + 14}px)`;
 }
 
@@ -1990,11 +1959,8 @@ canvas.addEventListener('pointermove', (e) => {
     beginStroke(p.x, p.y, p.erase);
     S.brush.at = [p.x, p.y];
   }
-  if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.objecting() : S.tool === 'select')) {
-    const [x, y] = toFrame(e);                     // (over a prepared object, the editor outlines it instead)
-    S.hover = editor && editor.tool === 'select' && S.objs && !S.objPrep && S.video && !editor.phone()
-      && S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) ? null : pickAt(x, y);
-    if (editor && editor.tool === 'select' && !p) editor.hover(x, y);
+  if (S.mode === 5 && !editor && S.tool === 'select' && !(p && p.kind === 'paint')) {   // (the editor marks nothing until a click)
+    S.hover = pickAt(...toFrame(e));
     return;
   }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
@@ -2265,8 +2231,7 @@ const editor = CFG.editor ? createEditor({
     return c;
   },
   // try a world on the selected mask while the pointer is on its tile (null: back)
-  preview: (i) => { if (S.exporting || S.exportWait) return; S.preview = i != null && regionOf(S.region) ? { k: S.region, w: i } : null; S.pwStale = true; },
-  setWorld, setBrush, paintShape, selectObject, magicAt, giveObject, stillObject, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
+  setWorld, setBrush, paintShape, magicAt, giveObject, stillObject, toFrame, toggleLayers, layerCount: () => layersHere().length, sharedMask, pickAt, starter, surprise, farAt, undoPaint: () => painting.undo(), redoPaint: () => painting.redo(),
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip,
   changed: () => { S.pwStale = true; renderControls(); },
   frameTime,
