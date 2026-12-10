@@ -57,8 +57,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   check((await state()).n === 0, 'a scene opens as filmed: no masks');
   await page.mouse.move(...ROAD, { steps: 4 }); await sleep(900);
   s = await state();
-  check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('.overlay')].every((e) => e.hidden)),
-    `the pointer over the road marks nothing (${JSON.stringify(s)})`);
+  check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('div.overlay')].some((e) => !e.hidden && e.textContent === 'Road')),
+    `the pointer over the road outlines it with its name and selects nothing (${JSON.stringify(s)})`);
   await click(...ROAD);
   s = await state();
   check(s.open === 'Road' && s.inView && !s.sel, `a click on the road selects it: its row opens, in view (${JSON.stringify(s)})`);
@@ -66,7 +66,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   await click(t.x, t.y);
   s = await state();
   check(s.sel === `Road:${t.name}`, `a style tile gives the selected object that style (${s.sel}, clicked ${t.name})`);
-  await page.mouse.move(box.x + 5, box.y + box.h - 5); await sleep(2500);   // (the style's splash is over)
+  await page.mouse.move(box.x + box.w / 2, box.y - 10); await sleep(2500);   // (off the picture; the style's splash is over)
   const pic0 = await shot(); t = await tile('#mask-list .drop .sw', 11);
   await page.mouse.move(t.x, t.y, { steps: 4 }); await sleep(900);
   check(same(pic0, await shot()) && (await state()).sel === s.sel, `the pointer on a style tile changes nothing on the picture (${t.name})`);

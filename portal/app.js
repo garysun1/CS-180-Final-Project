@@ -1866,7 +1866,7 @@ function outlineOf(id, inner = 60) {                // inner: the inside's tint 
   return c;
 }
 function placeHover() {
-  const h = !S.layers && S.mode === 5 && !editor && S.tool === 'select' ? S.hover : null;
+  const h = !S.layers && S.mode === 5 && (editor ? editor.tool === 'select' : S.tool === 'select') ? S.hover : null;
   if (!hoverEl) {
     if (!h) return;
     hoverEl = document.createElement('canvas'); hoverEl.className = 'overlay';
@@ -1893,7 +1893,10 @@ function placeHover() {
     }
   }
   const at = S.brush.at || [0.5, 0.5];
-  hoverTag.textContent = `${cap(h.name)}${S.worlds[S.world] ? ` · ${displayName(S.worlds[S.world])}` : ''}`;
+  if (editor) {                                    // the editor: what it is, and its world if it has one
+    const q = S.regions.find((m) => m.obj === (h.kind === 'people' ? 'people' : `o${h.id}`));
+    hoverTag.textContent = `${cap(h.name)}${q ? ` · ${displayName(S.worlds[q.world])}` : ''}`;
+  } else hoverTag.textContent = `${cap(h.name)}${S.worlds[S.world] ? ` · ${displayName(S.worlds[S.world])}` : ''}`;
   hoverTag.style.transform = `translate(${r.left - st.left + (S.mirror ? 1 - at[0] : at[0]) * r.width + 14}px, ${r.top - st.top + at[1] * r.height + 14}px)`;
 }
 
@@ -1986,8 +1989,11 @@ canvas.addEventListener('pointermove', (e) => {
     beginStroke(p.x, p.y, p.erase);
     S.brush.at = [p.x, p.y];
   }
-  if (S.mode === 5 && !editor && S.tool === 'select' && !(p && p.kind === 'paint')) {   // (the editor marks nothing until a click)
-    S.hover = pickAt(...toFrame(e));
+  if (S.mode === 5 && !(p && p.kind === 'paint') && (editor ? editor.tool === 'select' : S.tool === 'select')) {
+    const [x, y] = toFrame(e);                     // (the editor outlines what Select would click; it changes nothing)
+    S.hover = editor && S.objs && !S.objPrep && S.video && !editor.phone()
+      && S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) ? null : pickAt(x, y);
+    if (editor && !p) editor.hover(x, y);
     return;
   }
   if (p && p.kind === 'paint' && e.pointerId === p.id) {
