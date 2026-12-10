@@ -2080,6 +2080,7 @@ addEventListener('keydown', (e) => {
   const t = e.target;
   if (t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type !== 'range')) return;
   if (t instanceof HTMLInputElement && (e.key === 'Backspace' || e.key === 'Delete')) return;   // (not the selected mask)
+  if (document.body.classList.contains('empty')) return;   // (the landing: nothing to edit yet)
   if (editor) { editor.key(e); return; }                // the editor has its own keys
   const k = e.key.toLowerCase();
   if (e.target instanceof HTMLButtonElement && (k === ' ' || k === 'enter')) return;   // the button's own click
@@ -2235,7 +2236,9 @@ async function start() {
   // a shared link names its scene (editor.js share)
   const want = new URLSearchParams(location.hash.slice(1)).get('scene');
   const asked = want ? S.scenes.findIndex((sc) => (sc.id || sc.name) === want) : -1;
-  if (S.scenes.length) await loadScene(asked >= 0 ? asked : Math.min(CFG.startScene, S.scenes.length - 1));
+  // the editor opens on an empty workspace (editor.js landing) unless a link names a scene
+  if (editor && asked < 0) editor.landing();
+  else if (S.scenes.length) await loadScene(asked >= 0 ? asked : Math.min(CFG.startScene, S.scenes.length - 1));
   else await useSource(S.source);
   renderControls();
 }

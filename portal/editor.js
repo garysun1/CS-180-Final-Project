@@ -393,7 +393,20 @@ export function createEditor(app) {
   }
 
   // ---------------------------------------------------------------- the hooks app.js calls
+  // The landing (no scene yet): an empty workspace that asks for a video; the tools appear with the first one
+  function landing() {
+    document.body.classList.add('empty');
+    renderTop();
+    const list = $('landing-scenes'); if (!list) return;
+    list.replaceChildren(...S.scenes.map((sc, i) => {
+      const b = el('button', { type: 'button', className: 'pick' }, [
+        el('img', { src: sc.plate, alt: '' }), el('span', { textContent: sc.name })]);
+      b.addEventListener('click', () => app.loadScene(i));
+      return b;
+    }));
+  }
   function sceneLoaded() {
+    document.body.classList.remove('empty');
     clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
@@ -1033,7 +1046,7 @@ export function createEditor(app) {
   function renderTop() {
     const sc = S.scenes[S.scene];
     const name = $('scene-name'), meta = $('scene-meta');
-    if (name) name.textContent = sc ? sc.name : S.upload ? S.upload.name : S.video ? 'Your video' : 'Loading…';
+    if (name) name.textContent = sc ? sc.name : S.upload ? S.upload.name : S.video ? 'Your video' : document.body.classList.contains('empty') ? 'Select a video' : 'Loading…';
     if (meta) meta.textContent = S.video && isFinite(S.video.duration) ? fmt(S.video.duration, false) : '';
     const u = $('b-undo'), r = $('b-redo');
     if (u) u.disabled = !hist.length;
@@ -1206,6 +1219,7 @@ export function createEditor(app) {
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-clear', 'click', () => { if (!S.regions.length || busy()) return; clearMasks(); app.toast('Every mask cleared: Ctrl+Z brings them back', 2500); });
     on('b-surprise', 'click', surpriseMe);
+    on('landing-up', 'click', () => { S.expectUpload = null; $('video-file').click(); });
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
     on('b-timed', 'click', () => setTimed());
@@ -1294,7 +1308,7 @@ export function createEditor(app) {
 
   bind();
   render();
-  return { render, renderTool, renderTop, key, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask,
+  return { render, renderTool, renderTop, key, landing, sceneLoaded, ensureRegion, stroked, useWorld, undo, redo, addMask, deleteMask,
     objectsReady, depthChanged,
     renderCrossings, shaping, shapeStart, shapeMove, shapeEnd, maskFor, makeMask, setMaskWorld, clearMasks, flushSave, group,
            selectMask, deselect, pick, present, phone: () => phone.matches, yourImages: YOUR_IMAGES, setTool: toolSet, get tool() { return tool; } };
