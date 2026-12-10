@@ -6,8 +6,8 @@
 // step through the styles in the panel's order; a redraw of the panel between press and release does not lose
 // the click. Paint: a style picked changes nothing painted; the next stroke is in it, strokes in one style build
 // one mask and another style starts another; objects clicked with the Object shape each get a mask of their
-// own. Clear sets every mask back to filmed and undo brings them back. A scene change closes the object row
-// that was open.
+// own. Clear sets every mask back to filmed and undo brings them back. Surprise me shows a different look each
+// press, each one undo step. A scene change closes the object row that was open.
 const { chromium } = require('playwright');
 const SLOW = +(process.env.E2E_SLOW || 1);   // (waits scale on a slow machine: software WebGL, a busy CPU)
 const [url] = process.argv.slice(2);
@@ -130,6 +130,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   check((await state()).n === 0 && await P(() => document.getElementById('b-clear').disabled), 'Clear sets every mask back to filmed (then it is off)');
   await page.keyboard.press('Control+z'); await sleep(800);
   check((await state()).all === before, 'undo brings the masks back');
+
+  // ---- Surprise me: each press the next look (things of the scene in styles), one undo step each
+  const look = () => P(() => { const s = window.__portal.state; return { all: s.regions.map((q) => `${q.name}:${s.worlds[q.world].name}`).join(' | '), objs: s.regions.every((q) => /^o\d+$/.test(q.obj || '')) }; });
+  await page.click('#b-surprise'); await sleep(2500);
+  const s1 = await look();
+  await page.click('#b-surprise'); await sleep(2500);
+  const s2 = await look();
+  check(!!s1.all && !!s2.all && s1.objs && s2.objs && s1.all !== s2.all, `Surprise me: two presses, two looks made of the scene's things (${s1.all} / ${s2.all})`);
+  await page.keyboard.press('Control+z'); await sleep(800);
+  check((await look()).all === s1.all, 'undo takes back one Surprise as one step');
+  await page.keyboard.press('Control+z'); await sleep(800);
+  check((await state()).all === before, 'and the next undo brings back what was there before');
 
   // ---- a scene change closes the open object
   await page.click('[data-tool=select]'); await sleep(600);

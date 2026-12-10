@@ -1023,43 +1023,80 @@ function magicAt(x, y, { quiet = false } = {}) {
   S.pwStale = true; renderControls();
   return { ...hit, world: w };
 }
-// A composition (Surprise me): one of the two biggest things people walk on in a world, the other left
-// filmed (so people cross from the real into the painted), and the biggest thing above them in another
-// world. pick(order) chooses a world from each object's ranking (one of the strongest few, at random).
-const GROUND = /grass|lawn|road|car park|sidewalk|floor|sand|gravel|path|earth|ground|field|dirt|pavement|runway/i;
-function compose(pick) {
-  const o = S.objects; if (!o) return 0;
-  const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
-  for (let i = 0; i < o.ids.length; i += 3) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
-  const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
-  const grounds = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
-  const ground = grounds.length > 1 ? [grounds[Math.floor(Math.random() * 2)]] : grounds;   // the other one stays filmed
-  const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper|shop front/i.test(o.names[k])).slice(0, 1);
-  let n = 0;
-  for (const k of [...ground, ...above]) {
-    const hit = { kind: 'object', id: k, name: o.names[k] };
-    const used = new Set(S.regions.map((q) => q.world)), order = worldsFor(hit).filter((w) => !used.has(w));
-    if (!order.length) continue;
-    const r = editor.makeMask({ world: pick(order), name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
-    if (!r) break;
-    if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 500 + 450 * n });   // one after another
-    n++;
+// Where each object of the empty scene is: its area and middle (a splash starts there)
+function objectCentres() {
+  const o = S.objects, area = new Float64Array(256), x = new Float64Array(256), y = new Float64Array(256);
+  for (let i = 0; i < o.ids.length; i++) { const k = o.ids[i]; area[k]++; x[k] += (i % o.w) / o.w; y[k] += Math.floor(i / o.w) / o.h; }
+  for (let k = 0; k < 256; k++) if (area[k]) { x[k] /= area[k]; y[k] /= area[k]; }
+  return { area, x, y, ids: Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]) };
+}
+// Surprise me's looks, picked by eye from renders of each scene: object -> style; anything left out stays as
+// filmed, so people cross between the real and the painted. Each press shows the next look.
+const LOOKS = {
+  plaza: [
+    { 'Road': 'Stained glass', 'Front lawn': 'Van Gogh' },
+    { 'Road': 'Cyberpunk', 'Building': 'Cyberpunk' },
+    { 'Front lawn': 'Op art', 'Building': 'Pop art' },
+    { 'Road': 'Cave painting', 'Front lawn': 'Woodcut', 'Back lawn': 'Woodcut' },
+    { 'Road': 'Op art', 'Front lawn': 'DeepDream' },
+    { 'Front lawn': 'Stained glass', 'Back lawn': 'Stained glass', 'Road': 'Comic book' },
+  ],
+  crowd: [
+    { 'Pavement': 'Stained glass', 'Sky': 'Van Gogh' },
+    { 'Pavement': 'Op art', 'Building 2': 'Pop art' },
+    { 'Pavement': 'Woodcut', 'Building 2': 'Woodcut', 'Building 3': 'Woodcut' },
+    { 'Pavement': 'Pop art', 'Shop front 3': 'Graffiti' },
+    { 'Pavement': 'Paper cut-outs', 'Sky': 'DeepDream' },
+  ],
+  street: [
+    { 'Road': 'Stained glass', 'Bushes 2': 'Pop art' },
+    { 'Road': 'Cyberpunk', 'Grass': 'Synthwave' },
+    { 'Road': 'Op art', 'Sky': 'Van Gogh' },
+    { 'Road': 'Woodcut', 'Sky': 'Woodcut', 'Bushes 2': 'Woodcut' },
+    { 'Road': 'Mondrian', 'Grass': 'Toy bricks' },
+    { 'Road': 'DeepDream', 'Bushes 2': 'Pop art' },
+  ],
+  tennis: [
+    { 'Floor': 'Op art', 'Back wall': 'Pop art' },
+    { 'Floor': 'Synthwave', 'Back wall': 'Synthwave' },
+    { 'Floor': 'Stained glass' },
+    { 'Floor': 'Woodcut', 'Stands': 'Woodcut' },
+    { 'Floor': 'DeepDream' },
+  ],
+};
+// a look as [object id, world] pairs, in its order (what this scene lacks is left out)
+function lookPairs(look) {
+  const o = S.objects, pairs = [];
+  for (const [name, style] of Object.entries(look)) {
+    const k = Object.keys(o.names).find((i) => o.names[i].toLowerCase() === name.toLowerCase());
+    const w = S.worlds.findIndex((x) => x.kind === 0 && x.name === style);
+    if (k != null && w >= 0) pairs.push([+k, w]);
   }
-  S.pwStale = true; renderControls();
-  return n;
+  return pairs;
+}
+// A scene without looks (press n): one of its two biggest things people walk on, the other left filmed, and
+// the biggest thing above them, each in one of the styles that change it most
+const GROUND = /grass|lawn|road|car park|sidewalk|floor|sand|gravel|path|earth|ground|field|dirt|pavement|runway/i;
+function composedPairs(n, ids) {
+  const o = S.objects, grounds = ids.filter((k) => GROUND.test(o.names[k])).slice(0, 2);
+  const above = ids.filter((k) => !GROUND.test(o.names[k]) && /sky|building|tree|wall|house|skyscraper|shop front/i.test(o.names[k])).slice(0, 1);
+  const pairs = [], used = new Set();
+  for (const k of [...grounds.slice(n % 2, n % 2 + 1), ...above]) {
+    const order = worldsFor({ kind: 'object', id: k, name: o.names[k] }).filter((w) => S.worlds[w].kind === 0 && !used.has(w));
+    if (!order.length) continue;
+    const w = order[n % Math.min(3, order.length)]; used.add(w); pairs.push([k, w]);
+  }
+  return pairs;
 }
 // The opening: the biggest thing people walk on (the floor, the grass, the road) in the scene's world, so the
 // first thing you see is the filmed people moving over a painted ground
 function starter(world = S.world) {
   const o = S.objects; if (!o) return 0;
-  const area = new Float64Array(256), sx = new Float64Array(256), sy = new Float64Array(256);
-  for (let i = 0; i < o.ids.length; i++) { const k = o.ids[i]; area[k]++; sx[k] += (i % o.w) / o.w; sy[k] += Math.floor(i / o.w) / o.h; }
-  const ids = Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]);
-  const k = ids.find((i) => GROUND.test(o.names[i].toLowerCase())) ?? ids[0];
+  const c = objectCentres(), k = c.ids.find((i) => GROUND.test(o.names[i])) ?? c.ids[0];
   if (k == null || S.regions.some((q) => q.obj === `o${k}`)) return 0;
   const r = editor.makeMask({ world, name: cap(o.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
   if (!r) return 0;                                // (no new mask while an export runs or waits)
-  if (!S.exporting) splashes.set(r.id, { x: sx[k] / area[k], y: sy[k] / area[k], t0: performance.now() + 600 });
+  if (!S.exporting) splashes.set(r.id, { x: c.x[k], y: c.y[k], t0: performance.now() + 600 });
   S.pwStale = true; renderControls();
   return 1;
 }
@@ -1086,12 +1123,27 @@ function sharedMask(key, w) {
   if (!o || !o.names[id] || !/^o\d+$/.test(key)) return null;
   return editor.makeMask({ world: w, name: cap(o.names[id]), obj: key, shape: { kind: 'object', id } });
 }
+const surprises = new Map();                       // scene -> presses so far
 function surprise() {
   if (!S.objects) { toast('Your own video has no object list to compose from: paint it with the Brush (B)', 3000); return 0; }
-  const n = editor.group(() => {                    // (one undo step)
+  const sc = S.scenes[S.scene], key = sc ? sc.id || sc.name : '', looks = LOOKS[key] || [];
+  const c = objectCentres(), press = surprises.get(key) || 0;
+  let pairs = [];
+  for (let t = 0; t < looks.length && !pairs.length; t++) pairs = lookPairs(looks[(press + t) % looks.length]);
+  if (!pairs.length) pairs = composedPairs(press, c.ids);
+  surprises.set(key, press + 1);
+  const n = editor.group(() => {                    // (one undo step; the people stay as filmed)
     editor.clearMasks();
-    return compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);   // (the people stay as filmed)
+    let made = 0;
+    for (const [k, w] of pairs) {
+      const r = editor.makeMask({ world: w, name: cap(S.objects.names[k]), obj: `o${k}`, shape: { kind: 'object', id: k } });
+      if (!r) break;                                 // (no new mask while an export runs or waits)
+      if (!S.exporting) splashes.set(r.id, { x: c.x[k], y: c.y[k], t0: performance.now() + 500 + 450 * made });   // one after another
+      made++;
+    }
+    return made;
   });
+  if (n) toast(`Surprise: ${[...new Set(pairs.slice(0, n).map(([, w]) => displayName(S.worlds[w])))].join(' + ')}`, 2200);
   S.pwStale = true; renderControls();
   return n;
 }

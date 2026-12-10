@@ -985,8 +985,8 @@ export function createEditor(app) {
     document.body.append(m);
     place();
   }
-  // Surprise me (S, also in Present): a whole scene, in one undo step
-  function surpriseMe() { if (busy()) return; const n = app.surprise(); if (n) app.toast('Surprise!', 1200); }
+  // Surprise me (S, also in Present): the next of the scene's looks, in one undo step, shown with nothing selected
+  function surpriseMe() { if (!busy() && app.surprise()) deselect(); }
   function sceneMenu() {
     const btn = $('scene-btn');
     const wasOpen = !!document.querySelector('.menu.scene');   // (its own menu toggles; another one just closes)
