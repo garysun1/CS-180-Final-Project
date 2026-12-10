@@ -1622,7 +1622,7 @@ function render(now, over = {}) {
         continue;
       }
     }
-    // a mask made from an object: tendrils around it, and its timed changes spreading (timed.js)
+    // a mask made from an object: its own pixels, and its timed changes spreading (timed.js)
     const r = regionOf(k);
     if (r && r.obj && /^o\d+$/.test(r.obj)) {
       const F = infection.fields(k, m, m.dirty); m.dirty = false; m.box = null;
