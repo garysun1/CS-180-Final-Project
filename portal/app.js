@@ -86,7 +86,7 @@ const S = {
   // objects (objects.js): what the Prepare pass found (null until it is done), its progress ({f, step} while
   // it runs, {error} if it failed), each object's settings by id, the selected one, and the time of the frame
   // Export is drawing
-  objs: null, objPrep: null, frameT: null,
+  objs: null, objPrep: null, objSet: new Map(), objDefault: null, object: null, frameT: null,
 };
 const painting = new Painting();
 painting.objects = (id) => objectRegion(id);
@@ -510,11 +510,15 @@ function personRule(b, fl) {
   return { w, u, world: S.world };
 }
 // ------------------------------------------------------------------ objects (objects.js; the editor's Select lists them)
-// In the editor (Paint, mode 5) everything that moves (people, cars) stays as filmed: worlds restyle the still
-// scene's objects, never what crosses them (a restyle of a moving thing distorts it). The kiosk's rules (the
-// line, the flood) keep 'cross': whoever steps over takes the world they step into.
+// Each moving object (a person, a car) has a behaviour: 'cross' (the default: it takes the world of the mask
+// it stands on, by its bottom or, at: 'center', its middle), 'real' (it never changes) or 'world' (it carries
+// world `world` wherever it goes). Settings are kept by object id (S.objSet; the editor's Moving list). A
+// scene can make 'real' the default (scene field people: 'real'), so its people stay as filmed unless set.
 const OBJ_REAL = Object.freeze({ mode: 'real', at: 'bottom' }), OBJ_CROSS = Object.freeze({ mode: 'cross', at: 'bottom' });
-function objSetting() { return S.mode === 5 ? OBJ_REAL : OBJ_CROSS; }
+S.objDefault = OBJ_CROSS;
+function objSetting(id) { return S.mode === 5 ? (id != null && S.objSet.get(id)) || S.objDefault : OBJ_CROSS; }
+// The offline matte draws movers exactly as filmed, so it is used only while every mover is set to Real.
+function allReal() { return S.mode === 5 && S.objDefault.mode === 'real' && [...S.objSet.values()].every(o => o.mode === 'real'); }
 // A world an object carries is drawn as its own pass, under this key (no paint, only the object)
 const OWN = '@w';
 const ownKey = (i) => `${OWN}${i}`;
@@ -1343,6 +1347,7 @@ async function loadScene(i) {
     resetPaint();
     S.objects = objects;
     S.matte = matte;
+    S.objDefault = sc.people === 'real' ? OBJ_REAL : OBJ_CROSS;
     S.layers = false; S.layer = -1;
     await useSource('clip', { src: URL.createObjectURL(clip), file: clip, plate, startTime: sc.startTime || 0 });
     if (g !== sceneGen) return;                    // another clip was asked for meanwhile: it takes over
@@ -1376,7 +1381,7 @@ async function useVideoFile(file) {
   S.regions = []; S.region = null;                 // (the editor: the last scene's masks go with its worlds)
   S.scene = -1; S.plate = null; S.layers = false;
   movedSince = 0; movedWarned = false;
-  S.unsaved = null; S.upload = null; S.matte = null;
+  S.unsaved = null; S.upload = null; S.matte = null; S.objDefault = OBJ_CROSS;
   resetPaint();
   S.objects = null;
   try {
@@ -1416,7 +1421,7 @@ function prepareObjects(file, { plate = false, key = null, tracks = null } = {})
   if (prepJob) prepJob.abort();
   const job = prepJob = new AbortController(), { signal } = job, upload = S.upload;
   S.objs = null; S.tracks = [];
-  const set = (f, step) => { if (prepJob === job) S.objPrep = { f, step }; };
+  const set = (f, step) => { if (prepJob === job) { S.objPrep = { f, step }; editor.objectsChanged(); } };
   set(0, plate ? 'scene' : 'objects');
   const w = canvas.width, h = canvas.height;
   let resolveTracked;
@@ -1453,7 +1458,7 @@ function prepareObjects(file, { plate = false, key = null, tracks = null } = {})
       if (tracks) {
         const P = await loadTracks(tracks);
         if (signal.aborted) return;
-        onTracked(P); S.objPrep = null;
+        onTracked(P); S.objPrep = null; editor.objectsChanged();
         return;
       }
       const res = await prepare(file, S.plateData, w, h, { signal, log, key, names: CFG.detector,
@@ -1462,10 +1467,11 @@ function prepareObjects(file, { plate = false, key = null, tracks = null } = {})
         onTracked });
       if (!res || signal.aborted) return;
       S.objPrep = null;
+      editor.objectsChanged();
     } catch (e) {
       if (signal.aborted) return;
       log(`objects: ${e.message || e}`);
-      S.objPrep = { error: true };
+      S.objPrep = { error: true }; editor.objectsChanged();
     } finally { if (prepJob === job) prepJob = null; resolveTracked(); }
   })();
   return S.objPrepPromise;
@@ -1473,7 +1479,7 @@ function prepareObjects(file, { plate = false, key = null, tracks = null } = {})
 function stopPrepare() {
   if (prepJob) prepJob.abort();
   if (depthJob) depthJob.abort();
-  prepJob = depthJob = null; S.objs = null; S.objPrep = null; S.farPrep = null;
+  prepJob = depthJob = null; S.objs = null; S.objPrep = null; S.object = null; S.farPrep = null;
 }
 
 // Your own video's depth (depth.js), from its empty scene, alongside the objects: kept per clip like the
@@ -1647,7 +1653,7 @@ function render(now, over = {}) {
     flood: fl && [fl.cx, fl.cy, fl.r], floodSq: fl ? fl.sq : 1, floodBand: fl ? fl.band : 0.6, floodK: fl ? fl.k : 0,
     lens: [S.lens.x * W, S.lens.y * H], lensR: S.lens.r * H,
     glitch, seed: Math.random() * 100, mirror: S.mirror, debug: S.debug,
-    hasPlate: !!S.plate, diff: S.diff, gain: S.gain, clean: !!S.matte,
+    hasPlate: !!S.plate, diff: S.diff, gain: S.gain, clean: !!S.matte && allReal(),
     farTex: S.far && S.far.tex, tau: S.tau,
     waveOn: wave != null, wave, prevKind: S.wave && S.wave.prevKind, prevTex: S.wave && S.wave.prevTex,
     burst: !!bs, burstBox: bs && bs.box, burstPer: bs ? bs.per : -1, burstEdge: bs && bs.edge,
@@ -2259,6 +2265,8 @@ const editor = CFG.editor ? createEditor({
   clearPaint: (k) => painting.clear(k), dropPaint: (k) => painting.drop(k), ensurePainting, canSave, loadScene, takeFile, exportClip,
   changed: () => { S.pwStale = true; renderControls(); },
   frameTime,
+  // the moving object at a point of the frame shown now (objects.js), or null
+  objectAt: (x, y) => (S.objs && S.video ? S.objs.objectAt(S.objs.frameAt(frameTime()), x, y) : null),
 }) : null;
 bindControls();
 saveReady.then(renderExportButton);
