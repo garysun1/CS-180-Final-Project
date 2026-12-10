@@ -139,7 +139,7 @@
   #obj-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
   #obj-list .empty { padding: 12px 10px; }
   #obj-list .empty .hint { padding: 0; }
-  .row.obj { grid-template-columns: 40px minmax(0, 1fr) auto 14px; padding-left: 10px; }
+  .row.obj > :first-child { grid-column: 2; }   /* (lined up with the Scene rows, under their thumbnails) */
   .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
   .drop .seg button { white-space: nowrap; }
   select.dd { height: 24px; min-width: 0; padding: 0 22px 0 6px; border: 1px solid var(--edge); border-radius: 2px;
@@ -324,11 +324,11 @@
       <div id="world-grid"></div>
     </div>
     <div id="masks-view">
-      <div class="ph">Objects <small id="list-count"></small></div>
+      <div class="ph">Scene <small id="list-count"></small></div>
       <div id="mask-list" role="listbox" aria-label="Objects"></div>
     </div>
     <div id="objects-view">
-      <div class="ph">Moving <small id="obj-count"></small></div>
+      <div class="ph">Moving objects <small id="obj-count"></small></div>
       <div id="obj-list" role="listbox" aria-label="Moving objects"></div>
     </div>
   </aside>

@@ -908,8 +908,9 @@ export function createEditor(app) {
         : 'Your own video has no object list or AI-drawn worlds: those are made offline for the example scenes. Paint (B) gives any part a filter; the Depth shape finds the far side for you.';
       box.replaceChildren(el('div', { className: 'empty' }, [el('p', { className: 'hint', textContent: text })])); return;
     }
-    box.replaceChildren(...ids.flatMap((id) => (byObj.get(`o${id}`) ? maskRow(byObj.get(`o${id}`)) : objRow(id))),
-      ...others.flatMap(maskRow));
+    // what has a style comes first (your own strokes, then styled things), then the rest of the scene as filmed
+    box.replaceChildren(...others.flatMap(maskRow), ...ids.filter((id) => byObj.get(`o${id}`)).flatMap((id) => maskRow(byObj.get(`o${id}`))),
+      ...ids.filter((id) => !byObj.get(`o${id}`)).flatMap(objRow));
     // the row just selected (often from the picture) comes into view, with as much of its styles as fit
     const key = S.region || (openObj != null ? `o${openObj}` : null);
     if (!box.offsetParent || key === shownOpen) return;              // (hidden under Paint: when it shows again)
