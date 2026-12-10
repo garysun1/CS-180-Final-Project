@@ -15,7 +15,7 @@ const path = require('path');
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
-           `--use-file-for-fake-video-capture=${y4m}`, '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+           `--use-file-for-fake-video-capture=${path.resolve(y4m)}`, '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
            ...(autostart ? [] : ['--autoplay-policy=no-user-gesture-required'])],
   });
   const ctx = await browser.newContext({ viewport: { width: 1000, height: 760 }, deviceScaleFactor: 1,
