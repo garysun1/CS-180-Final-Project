@@ -397,13 +397,23 @@ export function createEditor(app) {
   function landing() {
     document.body.classList.add('empty');
     renderTop();
-    const list = $('landing-scenes'); if (!list) return;
-    list.replaceChildren(...S.scenes.map((sc, i) => {
-      const b = el('button', { type: 'button', className: 'pick' }, [
-        el('img', { src: sc.plate, alt: '' }), el('span', { textContent: sc.name })]);
-      b.addEventListener('click', () => app.loadScene(i));
-      return b;
-    }));
+  }
+  // its dropdown: each scene, by name, with a preview of it
+  function landingMenu() {
+    const btn = $('landing-pick'), wasOpen = !!document.querySelector('.menu.pick');
+    closeMenus(); if (wasOpen) return;
+    const m = el('div', { className: 'menu pick', role: 'menu' });
+    S.scenes.forEach((sc, i) => {
+      const b = el('button', { type: 'button', role: 'menuitem', className: 'recent' }, [
+        el('img', { src: sc.plate, alt: '' }), el('span', { className: 'name', textContent: sc.name })]);
+      b.addEventListener('click', () => { closeMenus(); app.loadScene(i); });
+      m.append(b);
+    });
+    document.body.append(m);
+    const r = btn.getBoundingClientRect();
+    m.style.minWidth = `${r.width}px`; m.style.left = `${r.left}px`; m.style.top = `${r.bottom + 4}px`;
+    btn.setAttribute('aria-expanded', 'true');
+    m.querySelector('button').focus();
   }
   function sceneLoaded() {
     document.body.classList.remove('empty');
@@ -949,8 +959,12 @@ export function createEditor(app) {
     m.style.left = `${Math.min(x, innerWidth - b.width - 8)}px`; m.style.top = `${Math.min(y, innerHeight - b.height - 8)}px`;
     m.querySelector('button').focus();
   }
-  function closeMenus() { const ms = document.querySelectorAll('.menu'); for (const m of ms) m.remove(); return ms.length > 0; }
-  addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu') && !e.target.closest('#scene-btn, #b-share')) closeMenus(); });
+  function closeMenus() {
+    const ms = document.querySelectorAll('.menu'); for (const m of ms) m.remove();
+    if ($('landing-pick')) $('landing-pick').removeAttribute('aria-expanded');
+    return ms.length > 0;
+  }
+  addEventListener('pointerdown', (e) => { if (!e.target.closest('.menu') && !e.target.closest('#scene-btn, #b-share, #landing-pick')) closeMenus(); });
 
   // ---------------------------------------------------------------- top bar
   // Share: Copy link (the worlds clicks made), or Export video (the video, or before & after stacked for
@@ -1219,6 +1233,7 @@ export function createEditor(app) {
     on('b-undo', 'click', undo); on('b-redo', 'click', redo);
     on('b-clear', 'click', () => { if (!S.regions.length || busy()) return; clearMasks(); app.toast('Every mask cleared: Ctrl+Z brings them back', 2500); });
     on('b-surprise', 'click', surpriseMe);
+    on('landing-pick', 'click', landingMenu);
     on('landing-up', 'click', () => { S.expectUpload = null; $('video-file').click(); });
     on('b-share', 'click', shareMenu);
     on('b-loop', 'click', () => { if (S.video) S.video.loop = !S.video.loop; });
