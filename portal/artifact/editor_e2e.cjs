@@ -21,10 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   const P = (fn, arg) => page.evaluate(fn, arg);
-  const ready = () => page.waitForFunction(() => {
+  const ready = (i = 0) => page.waitForFunction((i) => {
     const s = window.__portal && window.__portal.state;
-    return !!(s && s.plate && s.video && s.video.readyState >= 2 && s.objects && s.regions.length);
-  }, null, { timeout: 180000 * SLOW });
+    return !!(s && s.scene === i && s.plate && s.video && s.video.readyState >= 2 && s.objects && !document.body.classList.contains('empty'));
+  }, i, { timeout: 180000 * SLOW });
   await page.goto(url + '#scene=plaza'); await P(() => { try { localStorage.clear(); } catch { /* none */ } }); await page.reload();
   await ready(); await sleep(1500);
   await P(() => window.__portal.state.video.pause());
@@ -54,10 +54,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 
   // ---- Select
   let s;
+  check((await state()).n === 0, 'a scene opens as filmed: no masks');
   await page.mouse.move(...ROAD, { steps: 4 }); await sleep(900);
   s = await state();
-  check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('.overlay')].every((e) => e.hidden)),
-    `the pointer over the road marks nothing (${JSON.stringify(s)})`);
+  check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('div.overlay')].some((e) => !e.hidden && e.textContent === 'Road')),
+    `the pointer over the road outlines it with its name and selects nothing (${JSON.stringify(s)})`);
   await click(...ROAD);
   s = await state();
   check(s.open === 'Road' && s.inView && !s.sel, `a click on the road selects it: its row opens, in view (${JSON.stringify(s)})`);
@@ -65,8 +66,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   await click(t.x, t.y);
   s = await state();
   check(s.sel === `Road:${t.name}`, `a style tile gives the selected object that style (${s.sel}, clicked ${t.name})`);
-  await page.mouse.move(box.x + 5, box.y + box.h - 5); await sleep(2500);   // (the style's splash is over)
-  const pic0 = await shot(); t = await tile('#mask-list .drop .sw', 20);
+  await page.mouse.move(box.x + box.w / 2, box.y - 10); await sleep(2500);   // (off the picture; the style's splash is over)
+  const pic0 = await shot(); t = await tile('#mask-list .drop .sw', 11);
   await page.mouse.move(t.x, t.y, { steps: 4 }); await sleep(900);
   check(same(pic0, await shot()) && (await state()).sel === s.sel, `the pointer on a style tile changes nothing on the picture (${t.name})`);
   const steps = [];
@@ -74,7 +75,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const idx = steps.map((x) => order.indexOf(String(x).split(':')[1]));
   check(steps.every((x) => /^Windows:/.test(x)) && idx[1] === (idx[0] + 1) % order.length && idx[2] === (idx[1] + 1) % order.length,
     `double-clicks step through the panel's order (${steps.join(' → ')})`);
-  t = await tile('#mask-list .drop .sw', 9);
+  t = await tile('#mask-list .drop .sw', 7);
   await click(t.x, t.y, () => P(() => window.__portal.editor.render()));
   s = await state();
   check(s.sel === `Windows:${t.name}`, `a panel redraw between press and release does not lose the click (${s.sel}, clicked ${t.name})`);
@@ -90,7 +91,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const P0 = await chosen();
   check(!!P0, `Paint opens with a style to paint with, shown chosen (${P0})`);
   let r0 = await regionsNow();
-  const A = await tile('#world-grid .sw', 12);
+  const A = await tile('#world-grid .sw', 8);
   await page.mouse.move(A.x, A.y, { steps: 4 }); await sleep(600);
   await click(A.x, A.y);
   check(await regionsNow() === r0 && await chosen() === A.name,
@@ -102,7 +103,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   await drag(0.3, 0.8);
   check((await state()).n === n0 + 1, 'a second stroke in the same style joins that mask');
   r0 = await regionsNow();
-  const B = await tile('#world-grid .sw', 15);
+  const B = await tile('#world-grid .sw', 10);
   await click(B.x, B.y);
   check(await regionsNow() === r0, `picking another style (${B.name}) leaves the strokes as they are`);
   await drag(0.6, 0.85);
@@ -112,14 +113,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   check((await state()).n === n0 + 3, 'N: the next stroke starts a mask of its own in the same style');
   // the Object shape: each thing clicked gets the style in a mask of its own
   await page.click('.shapes button[aria-label=Object]'); await sleep(500);
-  const C = await tile('#world-grid .sw', 18);
+  const C = await tile('#world-grid .sw', 12);
   await click(C.x, C.y);
   for (const p of [ROAD, BUILDING, LAWN]) await click(...p);
   const objs = () => P(() => window.__portal.state.regions.filter((q) => q.obj).map((q) => `${q.name}:${window.__portal.state.worlds[q.world].name}`));
   let o = await objs(), inC = o.filter((x) => x.endsWith(`:${C.name}`));
   check(inC.length === 3 && new Set(inC).size === 3, `three things clicked with the Object shape: three masks in ${C.name} (${inC.join(', ')})`);
   r0 = await regionsNow();
-  const D = await tile('#world-grid .sw', 21);
+  const D = await tile('#world-grid .sw', 13);
   await click(D.x, D.y);
   check(await regionsNow() === r0, `picking another style (${D.name}) after them changes none of the three`);
   await page.click('.shapes button[aria-label=Brush]'); await sleep(300);
@@ -147,7 +148,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   await page.click('[data-tool=select]'); await sleep(600);
   await P(() => window.__portal.editor.deselect());
   await click(...ROAD); await sleep(300);
-  await P(() => window.__portal.loadScene(1)); await ready(); await sleep(1500);
+  await P(() => window.__portal.loadScene(1)); await ready(1); await sleep(1500);
   s = await state();
   check(!s.open && !s.sel, `another scene opens with nothing selected (${JSON.stringify(s)})`);
 

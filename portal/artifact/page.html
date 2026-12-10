@@ -75,6 +75,22 @@
   #stage canvas { display: block; cursor: crosshair; touch-action: none; box-shadow: 0 0 0 1px var(--line), 0 6px 24px rgba(0, 0, 0, .35);
     -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
   .overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
+  /* the landing (editor.js landing): no scene yet, so no tools; the workspace asks for a video */
+  #landing { display: none; }
+  body.empty #landing { display: flex; flex-direction: column; align-items: stretch; gap: 16px; width: 260px; font-size: 14px; }
+  #landing button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 4px; font-weight: 500; }
+  #landing-pick { justify-content: space-between !important; border: 1px solid var(--edge); background: var(--panel); }
+  #landing-pick:hover, #landing-pick[aria-expanded=true] { background: var(--sel); }
+  #landing .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
+  #landing .or::before, #landing .or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
+  #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
+  #wordmark { display: none; padding: 0 10px; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
+  body.empty #wordmark { display: block; }
+  .menu.pick button.recent { gap: 12px; padding: 6px; max-width: none; }
+  .menu.pick button.recent img { width: 96px; height: 54px; }
+  #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  body.empty #stage > :not(#landing):not(#toast), body.empty #tools, body.empty header > :not(#wordmark),
+  body.empty aside > *, body.empty #timeline > * { display: none !important; }
   #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px);
     padding: 6px 12px; background: rgba(20, 20, 20, .9); border: 1px solid var(--edge); border-radius: 3px;
     font-size: 12px; opacity: 0; transition: opacity .2s; pointer-events: none; text-align: center; }
@@ -115,8 +131,28 @@
   .row > svg { color: var(--ink-2); }
   .drop .del { align-self: flex-start; padding: 4px 10px; border: 1px solid var(--edge); border-radius: 3px; background: none; color: #ff8787; }
   .drop .del:hover { background: #3a2a2a; border-color: #ff8787; }
-  #masks-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #masks-view { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
   #masks-view[hidden] { display: none; }
+  /* (moving objects: people and cars, each with a behaviour) */
+  #objects-view { flex: 0 0 42%;   /* (a fixed split: opening a row's dropdown scrolls its list and moves no header) */ border-top: 1px solid var(--line); min-height: 0; display: flex; flex-direction: column; }
+  #objects-view[hidden] { display: none; }
+  #obj-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; }
+  #obj-list .empty { padding: 12px 10px; }
+  #obj-list .empty .hint { padding: 0; }
+  .row.obj > :first-child { grid-column: 2; }   /* (lined up with the Scene rows, under their thumbnails) */
+  .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+  .drop .seg button { white-space: nowrap; }
+  select.dd { height: 24px; min-width: 0; padding: 0 22px 0 6px; border: 1px solid var(--edge); border-radius: 2px;
+    background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23a9a9a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 5px center / 12px;
+    appearance: none; -webkit-appearance: none; cursor: pointer; }
+  select.dd:hover { border-color: #5a5a5a; }
+  select.dd option { background: var(--field); color: var(--ink); }
+  .f.pick { row-gap: 3px; }
+  .f.pick .desc { grid-column: 2; margin: 0; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+  .obj-chip { position: absolute; z-index: 2; padding: 1px 6px; border-radius: 2px; font: 600 11px var(--ui); white-space: nowrap; pointer-events: none; }
+  .obj-chip.hot { background: rgba(20, 20, 20, .85); color: #fff; }
+  .obj-chip.on { background: var(--accent); color: var(--accent-ink); }
+  #obj-span { position: absolute; top: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: .85; pointer-events: none; }
   .row .dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
   .drop .seg button { white-space: nowrap; }
   .drop { background: #262626; border-bottom: 1px solid var(--line); box-shadow: inset 2px 0 0 var(--accent); }
@@ -245,6 +281,7 @@
 
 <div class="app">
   <header>
+    <span id="wordmark">Worlds</span>
     <button type="button" id="scene-btn" aria-haspopup="menu" title="Scene">
       <span id="scene-name">Loading…</span><span aria-hidden="true">▾</span>
     </button>
@@ -270,6 +307,11 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
     <section id="strip" aria-label="Worlds"><p id="strip-for"></p><div id="strip-tiles"></div></section>
+    <div id="landing">
+      <button type="button" id="landing-pick" aria-haspopup="menu">Select a video<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="or" aria-hidden="true">or</span>
+      <button type="button" id="landing-up"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Upload your own</button>
+    </div>
   </main>
 
   <aside aria-label="Properties">
@@ -282,8 +324,12 @@
       <div id="world-grid"></div>
     </div>
     <div id="masks-view">
-      <div class="ph">Objects <small id="list-count"></small></div>
+      <div class="ph">Scene <small id="list-count"></small></div>
       <div id="mask-list" role="listbox" aria-label="Objects"></div>
+    </div>
+    <div id="objects-view">
+      <div class="ph">Moving objects <small id="obj-count"></small></div>
+      <div id="obj-list" role="listbox" aria-label="Moving objects"></div>
     </div>
   </aside>
 
@@ -310,7 +356,9 @@
 <video id="cam" playsinline muted hidden></video>
 <video id="clip" playsinline muted loop hidden></video>
 <script>
-  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true, scenes: './scenes.json',
+  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true,
+                           // ?styles=43: the 43-style set (scenes_k.json), kept for later
+                           scenes: new URLSearchParams(location.search).get('styles') === '43' ? './scenes_k.json' : './scenes.json',
                            editor: true };
 </script>
 <script type="module" src="./app.js"></script>

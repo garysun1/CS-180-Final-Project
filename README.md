@@ -10,7 +10,7 @@ Each style is painted once, onto a picture of the empty scene. After that, every
 
 ## What you can do
 
-- **Click** an object (a lawn, the stands, a building) to select it, then pick a style in the panel. **Double-click** gives it the next style in the panel's order. Every object is also in the Objects list. Each scene has 43 or 44 AI styles.
+- **Click** an object (a lawn, the stands, a building) to select it, then pick a style in the panel. **Double-click** gives it the next style in the panel's order. Every object is also in the Objects list. Each scene has five or six AI styles and eight live filters (shaders, no AI). The 43-style set opens with `?styles=43`.
 - **Paint** (B): pick a style, then paint with the brush or a shape. Strokes in one style make one mask; picking a style changes nothing already painted (Select changes a mask's style), and N starts a new mask in the same style. The Object shape gives each thing you click the style, in a mask of its own. **Erase** (E). **Clear** sets every mask back to filmed (undo brings them back).
 - **Timed** (T): a world you pick starts at the playhead, so an object can change during the clip.
 - **Compare** (C) the filmed and edited picture, see **How it works** (H) layer by layer, **Surprise me** (S: each press shows the next of a few looks picked for the scene), **Present** (P).
