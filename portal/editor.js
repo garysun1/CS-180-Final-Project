@@ -385,7 +385,7 @@ export function createEditor(app) {
     clearTimeout(saveTimer); saveTimer = null;
     hist.length = 0; redos.length = 0; nextId = 1;
     app.ensurePainting();
-    S.regions = []; S.region = null;
+    S.regions = []; S.region = null; openObj = null; hovered = null;   // (object ids are the last scene's)
     const shared = sharedHere();
     const restored = !shared && restore();
     syncPainting();
