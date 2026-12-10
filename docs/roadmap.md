@@ -1,5 +1,7 @@
 # Roadmap
 
+*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../README.md).*
+
 **Built:** the interface (Paint, Line, Portal, Lens, Depth, Whole frame, Layers, Export), three recorded
 scenes, your own video, the live-camera kiosk, and a 60-second trailer of the interface.
 

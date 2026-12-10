@@ -1,5 +1,7 @@
 # State of the art, and what we added
 
+*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../README.md).*
+
 *Sweep of 27 November 2026: 142 findings across social posts, shipping tools, repos, papers and smart glasses; the 28 most important were re-checked. **read** = the source was opened; **snippet** = search-result text only (social and product sites were blocked). The full notes are in the repository's history, at commit `66e0fb0` (`docs/research/`).*
 
 ## What we added

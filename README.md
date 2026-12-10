@@ -1,105 +1,80 @@
 # Worlds
 
-**Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next. Each world is drawn once, so it cannot flicker.**
+**A video editor where you choose which parts of a scene an AI style repaints and which parts stay real.**
 
-UC Berkeley CS180/280A final project, Fall 2026
+UC Berkeley CS 180 final project, Fall 2026 · **[Try it in the browser](https://cs-180-worlds.vercel.app)** (no install)
 
-## Demo
+![The editor on the plaza clip: the lawns in Van Gogh, the road in toy bricks and the gravel in mosaic. The people walking through are as filmed. On the right, the list of the scene's objects and the world each one has.](docs/media/editor.jpg)
 
-[Try it in the browser](https://cs-180-final-project.vercel.app) (no install) · [a 6-second clip made with the page's own Export](docs/media/crossing.mp4): a ring opens on the ground and the painted worlds pour out of it, then two people cross the line into Van Gogh
+Each style is painted once, onto a picture of the empty scene. After that, every edit is a mask, so trying an idea costs nothing and the clip plays in the browser.
 
-![The editor on the filmed plaza: Van Gogh beyond the line and the buildings in Cyberpunk. A man has just stepped across the line and wears Van Gogh's colours, and two rings spread from his feet over the painted grass; the woman on this side of the line is as filmed. A dot on the timeline marks the crossing.](docs/media/interface.jpg)
+## What you can do
 
-The hosted page is an editor. It opens on a filmed plaza with one world beyond a line, so the first person who walks across changes world in front of you.
+- **Double-click anything** (a lawn, the stands, a building) to give it a world; double-click again for the next. Every object is also in the Objects list. Each scene has 43 or 44 AI styles.
+- **Paint** (B) a mask by hand or with a shape, and **Erase** (E).
+- **Timed** (T): a world you pick starts at the playhead, so an object can change during the clip.
+- **Compare** (C) the filmed and edited picture, see **How it works** (H) layer by layer, **Surprise me** (S), **Present** (P).
+- **Share** a link that opens the same edit (`#scene=plaza&w=o1:van-gogh`), or **Export** an MP4.
+- **Your own video:** open a file from your computer (it is not uploaded). It gets objects, depth and filter styles in the browser (shaders, not AI), but not yet AI styles.
 
-- **Double-click anything** (the grass, the sky, the buildings, the people) and it becomes another world; double-click again (or scroll over it) for the next one. A single click selects it and opens its settings. **Surprise me** makes a whole scene.
-- **Compare** splits the picture at a handle you drag: filmed on one side, painted on the other. **How it works** shows each step side by side, live: the filmed frame with its person mask, the empty scene, one world, the people cut out, and the result.
-- **Objects:** anything that moves (people, cars) is found and named once per clip. Select one to choose how it behaves: it crosses into the worlds it enters (the default), stays real, or carries its own world everywhere.
-- **Paint** a mask by hand, or draw a shape: a line, a portal on the ground, a circle, everything far away, the whole frame. Each mask has a **world** and an **edge** (sharp, or soft so the world grows out of the scene).
-- **The crossing.** Whoever steps into a world takes its colours as a whole, with an ink outline, and the floor ripples out from their feet. The first crossing plays in slow motion, and a dot on the timeline marks every one.
-- **The Sweep** (press **W**): the line glides across the whole plaza in about 3 seconds, and each person it passes steps into its world in turn, like a stadium wave. W again (or Undo) takes it back.
-- **Present** (P) is for the projector: the picture alone, full screen and edge to edge, with large notices; in How it works the arrow keys (or a clicker's Page Down and Page Up) show one layer at a time with a large caption. P or Esc leaves it.
-- **Share** copies a link (on a phone, opens the share sheet) that opens the same scene with the same worlds: it carries each clicked thing and its world, `#scene=plaza&w=o3:van-gogh,people:pixel`, not masks painted by hand.
-- **Export** saves the video (MP4, or WebM where the browser lacks H.264), which opens with a ring on the ground from a walker's feet that lets the worlds out; a phone-shaped before/after; or the six seconds around the first crossing.
-
-**Your own video** gets the same tools: its empty scene, objects and depth (Depth Anything V2, in the browser) are found once, and opening the same file again (it is never uploaded) brings its masks back; the scene menu lists recent ones.
-
-On a phone the page is just the picture and a strip of worlds under it: tap anything, then a world in the strip (or tap again for the next one), or Surprise me. The live-camera kiosk keeps its own line, ring, lens and flood.
+People and anything else that moves always keep the camera's pixels. Saved compositions: [docs/compositions.md](docs/compositions.md).
 
 ## How it works
 
-1. **The empty scene.** The camera is on a tripod, so each pixel's median over the clip (its middle value) is the scene with nobody in it: anyone who keeps moving drops out.
-2. **The worlds.** Stable Diffusion 1.5, held to the scene's geometry by ControlNet, redraws that empty scene once per world: Van Gogh, cyberpunk, an ukiyo-e print, toy bricks, pointillism, chalk on a blackboard. Each world changes every surface's texture, not only its colour, so even one selected object shows which world it is in.
-3. **The people.** A person is whatever differs from the empty scene. They keep the camera's own pixels, tinted to the world's light.
-4. **The crossing.** You paint where each world shows, or click an object: a model labels every pixel of the empty scene once (Mask2Former), so one click gives the sky, the grass or the buildings a world. Each person takes the world under their feet, so they change world as a whole when they step into it; or click any person and all the people take the world, wherever they walk.
-5. **The blend.** Each world is one image, so every frame is one blend per pixel, in WebGL, as the clip plays, at any clip length.
+Every frame is built from four layers. Three are made once per clip; the fourth, the mask, is what you edit.
 
-Each piece in detail, with credits and limits: [docs/how-it-works.md](docs/how-it-works.md).
+1. **Empty scene:** each pixel's median over the clip. The camera is on a tripod, so anyone who keeps moving drops out.
+2. **Worlds:** Stable Diffusion XL redraws the empty scene once per style (InstantStyle for the style, ControlNet with depth from Depth Anything V2 and edges for the layout). Each object keeps its own broad colour, so the style shows as texture.
+3. **Objects:** still parts of the scene are found once with Grounding DINO and SAM 2.1 (19 to 31 per scene). Moving people and cars are cut out in every frame (YOLO11 and SAM 2.1).
+4. **Mask:** how much of the world shows at each pixel.
 
-## What exists, and what's new
+A WebGL shader blends them per pixel: `out = F + w·(1 − a)·(R − B)`, with F the filmed frame, B the empty scene, R the world, a the cut-out and w the mask. Where w = 0, or on a person, the output is exactly the filmed pixel.
 
-| What exists | Examples | What it doesn't do |
-|---|---|---|
-| Restyle a whole clip with AI video | Runway Aleph, Luma Modify, Meta Restyle | Keep the people as filmed: the whole frame is redrawn on a GPU, people included |
-| Real people over one AI background | Microsoft Teams "Decorate your background", FXjutsu "Toon World", AnyPortal | Put different worlds in different places: one world fills the background |
-| A different style in each masked region | LociArt, EditCtrl, Wan VACE; Xia et al. (real time, 2020) | Switch a person, as filmed, into a region's world when they walk in: a region restyles whoever stands in it |
-| "World jumping" edits | Runway's World Jumping trend, Higgsfield's location swap | Change the world in space, within one shot: they change it at a moment in time |
+| | Video | Customization | People untouched | Moving camera |
+|---|---|---|---|---|
+| Photo editors (Photoshop, Krita; MAST) | ✗ | ✓ | – | – |
+| Video-call backgrounds (Zoom, Google Meet) | ✓ | ✗ | ✓ | ✓ |
+| AI video editors (Runway, Luma, Meta AI) | ✓ | ✗ | ✗ | ✓ |
+| Masked video models (Wan VACE; LociArt) | ✓ | ✓ | ✗ | ✓ |
+| **Worlds** | ✓ | ✓ | ✓ | ✗ |
 
-**What's new: the crossing.** Paint several worlds onto one tripod shot, and each real person, kept as filmed, changes world as a whole when their feet cross into a new region, as the clip plays. The world changes in space, not in time. We searched papers and repos, and products and social posts through search results, and did not find a tool that does this; by hand, effects artists cut out each person frame by frame.
-
-**The unexpected connection.** A decades-old trick lets an image model do a video model's job. With a tripod, the median removes the moving people and leaves one still image of the empty scene. Stable Diffusion redraws that one image once per world, and the browser draws it under the real people, the way TV draws the yellow first-down line on the field under the players. So the clip plays in a browser at any length, and the background cannot flicker. Teams and FXjutsu also draw the background once; the regions and the crossing are what we add.
-
-Evidence (the ten closest works, with links, and what we could not check): [docs/state-of-the-art.md](docs/state-of-the-art.md). The pitch and the demo shot list: [docs/pitch.md](docs/pitch.md).
-
-## Status
-
-- **Built:** the editor (click-to-world, Surprise me, the Sweep, masks painted by hand or with a shape, each with a world and an edge; undo, a timeline with the crossings, Compare, How it works, Share links, Present mode, three exports with the Reveal, a phone layout, objects that move found and followed), the kiosk's rules (Line, Portal, Lens, Depth, Whole frame, Layers), three recorded scenes (public clips), your own video (remembered in this browser, depth found in the browser, filter worlds: Sketch, Pixel, Glass, Comic, Thermal, Neon, Blueprint, ASCII; it has no object labels yet, so there a click can only pick the people), and a live-camera kiosk that makes worlds for the room in front of it.
-- **Next:** one `main` with the whole team's work, the presentation (12/8–12/10) and the report (12/15).
-- **Later (after the course):** AI worlds and object labels for your own video inside the page; better Depth (near stays real, far becomes the world) and Morph (the world grows in instead of cutting), both already in the interface in early form; a moving camera (Meta Ray-Ban glasses).
-- **Plan:** [docs/roadmap.md](docs/roadmap.md).
+The price is the tripod: a moving camera breaks the empty scene.
 
 ## Run it
 
-**In the browser:** [the hosted editor](https://cs-180-final-project.vercel.app) needs no install. It is `portal/artifact/page.html` with the scenes in `portal/hosted/`, assembled by `scripts/build_site.sh` and served by Vercel.
+The hosted site is `portal/artifact/page.html` and the recorded scenes in `portal/hosted/`, assembled into `dist/` by `scripts/build_site.sh` and served by Vercel; a push to `main` deploys it. To run it locally:
 
-**Locally, the kiosk with a live camera.** It generates worlds for whatever the camera sees:
+```bash
+bash scripts/build_site.sh dist && python3 -m http.server -d dist 8000
+```
+
+The SDXL worlds and the Grounding DINO + SAM 2.1 objects were made offline, with scripts that are not in this repository. `crossover/` holds the earlier pipeline (Stable Diffusion 1.5 + ControlNet, `python -m crossover.prepare`, `crossover.generate`) and the live-camera kiosk:
 
 ```bash
 pip install -r requirements.txt -r requirements-gen.txt
 bash portal/fetch_vendor.sh && bash scripts/fetch_depth_model.sh
-python -m crossover.portal_server          # open http://localhost:8000
+python -m crossover.portal_server          # the kiosk, at http://localhost:8000
 ```
 
-**Rebuild the hosted demo from the clips.** This takes 1–2 h on a CPU, almost all of it generating worlds.
+The scenes in `portal/hosted/` are committed; the header of `scripts/build_site.sh` says how to replace them.
 
-```bash
-bash scripts/fetch_sample.sh && bash scripts/fetch_clips.sh && bash scripts/fetch_depth_model.sh
-bash portal/fetch_vendor.sh               # the in-browser segmenter and the video encoder for Export
-python -m crossover.prepare data/sample/vtest.avi --name vtest          # empty scene + depth -> out/clips/vtest/
-python -m crossover.objects out/clips/vtest/clean_bg.png out/clips/vtest   # its objects, for the Object shape
-python -m crossover.generate --clean out/clips/vtest/clean_bg.png --depth out/clips/vtest/depth_disparity.npy \
-    --styles ukiyoe,lego --strengths 0.5,0.7 --init filter --out out/clips/vtest/gen    # then list your picks in gen/picks.txt
-# the same three steps for the other scenes: data/clips/raw/crowd04.mp4 (--name crowd04), cartraffic01 likewise
-python scripts/build_portal_artifact.py site --harness && python -m http.server -d site 8000   # open /harness.html
-bash scripts/build_site.sh --refresh-assets site   # copy the scenes into portal/hosted/ (committed; Vercel serves them)
-```
+**Tests:** `python -m pytest tests`, `node portal/objects_test.mjs`, `node portal/depth_test.mjs`. The browser checks in `portal/artifact/` run against a built site (see each file's header).
 
-**Tests.** The browser test runs against the rebuilt demo served as above:
+**Layout:** `portal/` the editor (`app.js` engine, `editor.js` interface, `timed.js`, `compositor.js`) and `artifact/` the hosted page; `crossover/` Python pipeline and kiosk server; `scripts/` fetching and building; `tests/`; `docs/`. The proposal, pitch, roadmap, survey and `how-it-works.md` in `docs/` were written before the 5 December redesign and are kept as a record.
 
-```bash
-python -m pytest tests
-node portal/artifact/test.cjs http://127.0.0.1:8000/harness.html portal/clips/fallback.mp4 out/test
-```
+## Experiments not merged
 
-## Layout
+- **`kevin` branch:** sports-video experiments, including Court Worlds (one side of the court real, the other an AI world), Wan2.2-Animate characters and SDXL keyframe restyles.
+- **`codex/flux-video-morphs` branch:** AdaIN and FLUX morphs for still objects in the scene.
 
-```
-portal/        the interface (browser, WebGL): app.js the engine, editor.js the hosted editor
-  artifact/    the hosted page and its browser test
-  hosted/      the recorded scenes the hosted page plays (from build_portal_artifact.py)
-  index.html   the live-camera kiosk
-crossover/     Python: empty scene, depth, worlds, colour fields, the kiosk's server
-scripts/       fetch clips and models; build the hosted page (build_site.sh: the Vercel site)
-tests/         unit tests
-docs/          how it works, the pitch, state of the art, roadmap, the course proposal
-```
+## Credits
+
+Jonah, Gary, Kevin and Lucas. As the course encourages, AI coding agents wrote much of the code, directed and reviewed by the team.
+
+Built on the median background ([Piccardi, 2004](https://zenodo.org/records/891536)), [Stable Diffusion](https://arxiv.org/abs/2112.10752), [ControlNet](https://arxiv.org/abs/2302.05543), [LCM-LoRA](https://arxiv.org/abs/2311.05556), [InstantStyle](https://arxiv.org/abs/2404.02733), [Depth Anything V2](https://arxiv.org/abs/2406.09414), [Grounding DINO](https://arxiv.org/abs/2303.05499), [SAM 2](https://arxiv.org/abs/2408.00714) and [YOLO11](https://docs.ultralytics.com/models/yolo11/).
+
+| Scene | Clip |
+|---|---|
+| Plaza | `vtest.avi`, [OpenCV samples](https://github.com/opencv/opencv/tree/4.x/samples/data) (Apache-2.0) |
+| Crowd, Street | `crowd04`, `cartraffic01`, [Small Crowd and Traffic Video Footages](https://huggingface.co/datasets/parsafaramarzi/Small-Crowd-and-Traffic-Video-Footages) (MIT) |
+| Tennis | a broadcast rally; we have not confirmed its source or licence |

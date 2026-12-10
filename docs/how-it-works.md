@@ -1,5 +1,7 @@
 # How it works
 
+*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../README.md).*
+
 The README has the short version. This page has each piece in detail, what it is built on, and the limits.
 
 ## What we added (in three sentences)

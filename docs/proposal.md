@@ -1,5 +1,7 @@
 # Project Proposal (updated 27 November, for check-in 2)
 
+*Written before the 5 December redesign and kept as a record. The current project is described in the [README](../README.md).*
+
 ## Abstract
 
 **Film from a tripod, paint AI worlds onto the scene, and watch real people walk from one into the next. Each world is drawn once, so it cannot flicker.**
