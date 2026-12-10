@@ -21,10 +21,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   const P = (fn, arg) => page.evaluate(fn, arg);
-  const ready = () => page.waitForFunction(() => {
+  const ready = (i = 0) => page.waitForFunction((i) => {
     const s = window.__portal && window.__portal.state;
-    return !!(s && s.plate && s.video && s.video.readyState >= 2 && s.objects && s.regions.length);
-  }, null, { timeout: 180000 * SLOW });
+    return !!(s && s.scene === i && s.plate && s.video && s.video.readyState >= 2 && s.objects && !document.body.classList.contains('empty'));
+  }, i, { timeout: 180000 * SLOW });
   await page.goto(url + '#scene=plaza'); await P(() => { try { localStorage.clear(); } catch { /* none */ } }); await page.reload();
   await ready(); await sleep(1500);
   await P(() => window.__portal.state.video.pause());
@@ -54,6 +54,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 
   // ---- Select
   let s;
+  check((await state()).n === 0, 'a scene opens as filmed: no masks');
   await page.mouse.move(...ROAD, { steps: 4 }); await sleep(900);
   s = await state();
   check(!s.open && !s.sel && await P(() => [...document.querySelectorAll('.overlay')].every((e) => e.hidden)),
@@ -147,7 +148,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   await page.click('[data-tool=select]'); await sleep(600);
   await P(() => window.__portal.editor.deselect());
   await click(...ROAD); await sleep(300);
-  await P(() => window.__portal.loadScene(1)); await ready(); await sleep(1500);
+  await P(() => window.__portal.loadScene(1)); await ready(1); await sleep(1500);
   s = await state();
   check(!s.open && !s.sel, `another scene opens with nothing selected (${JSON.stringify(s)})`);
 

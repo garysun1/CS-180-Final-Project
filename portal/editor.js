@@ -432,12 +432,7 @@ export function createEditor(app) {
       try { for (const [k, w, keys] of shared) { const r = app.sharedMask(k, w); if (r && r.id && keys) r.keys = keys; } } finally { starting = false; }
       hist.length = 0; redos.length = 0; S.region = null;
       try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ }
-    } else if (!restored && S.scene >= 0) {                 // a built-in scene not yet yours: open on a composition, people already crossing
-      // (your own video opens as filmed: what to paint is yours to say)
-      starting = true;
-      try { app.starter(); } finally { starting = false; }
-      hist.length = 0; redos.length = 0; S.region = null;
-    }
+    }                                               // (otherwise a scene opens as filmed: what to paint is yours to say)
     saveState = storeKey() ? 'saved' : 'tab';
     // a phone's strip gives the selected thing a world, so on arrival the newest mask (the opening ground) is
     // selected: its tiles work from the first tap
