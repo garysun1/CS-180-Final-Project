@@ -2,7 +2,8 @@
 # Assembles the hosted editor as a static site in dist/ (what Vercel serves, see vercel.json):
 #   index.html            portal/artifact/page.html in a minimal HTML skeleton
 #   *.js                  the portal's page scripts (portal/*.js)
-#   scenes.json, media/   the recorded scenes, committed in portal/hosted/
+#   scenes.json, media/   the recorded scenes, committed in portal/hosted/ (scenes_k.json: the 43-style
+#                         set, opened with ?styles=43)
 #   vendor/               the video encoder Export loads (Mediabunny, fetched from npm), and the object
 #                         detector that names objects (MediaPipe Tasks Vision, fetched from npm)
 #   models/               the detector's model (EfficientDet-Lite0, fetched from Google's model storage)
@@ -43,7 +44,7 @@ mkdir -p "$OUT/vendor"
 } > "$OUT/index.html"
 
 for f in "$ROOT"/portal/*.js; do cp "$f" "$OUT/"; done
-cp "$HOSTED/scenes.json" "$OUT/"
+cp "$HOSTED/scenes.json" "$HOSTED/scenes_k.json" "$OUT/"
 cp -r "$HOSTED/media" "$OUT/media"
 
 if [ -s "$ROOT/portal/vendor/mediabunny.min.mjs" ]; then

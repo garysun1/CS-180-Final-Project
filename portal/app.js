@@ -768,10 +768,10 @@ function worldLabel(w) {
   return g === 'generated' ? `${w.name} · one generated image` : g === 'yours' ? `${w.name} · your image` : `${displayName(w)} · filter`;
 }
 // generated worlds first, then your images, the filters: the chips, keys 1-9, N and auto-cycle agree. A
-// scene with AI-restyled worlds offers only those: the filters (live shader effects) are for clips without.
+// scene can leave the filters (live shader effects) out (scenes.json: filters: false).
 function visualOrder() {
-  const rank = { generated: 0, yours: 1, filter: 2 }, ai = S.worlds.some((w) => w.kind === 0);
-  return S.worlds.map((w, i) => i).filter((i) => !ai || S.worlds[i].kind === 0)
+  const rank = { generated: 0, yours: 1, filter: 2 }, sc = S.scenes[S.scene], only = sc && sc.filters === false;
+  return S.worlds.map((w, i) => i).filter((i) => !only || S.worlds[i].kind === 0)
     .sort((a, b) => rank[groupOf(S.worlds[a])] - rank[groupOf(S.worlds[b])] || a - b);
 }
 function stepWorld(d) { const o = visualOrder(); setWorld(o[(o.indexOf(S.world) + d + o.length) % o.length]); }
@@ -1030,46 +1030,15 @@ function objectCentres() {
   for (let k = 0; k < 256; k++) if (area[k]) { x[k] /= area[k]; y[k] /= area[k]; }
   return { area, x, y, ids: Object.keys(o.names).map(Number).filter((k) => area[k] > 0).sort((a, b) => area[b] - area[a]) };
 }
-// Surprise me's looks, picked by eye from renders of each scene: object -> style; anything left out stays as
-// filmed, so people cross between the real and the painted. Each press shows the next look.
-const LOOKS = {
-  plaza: [
-    { 'Road': 'Stained glass', 'Front lawn': 'Van Gogh' },
-    { 'Road': 'Cyberpunk', 'Building': 'Cyberpunk' },
-    { 'Front lawn': 'Op art', 'Building': 'Pop art' },
-    { 'Road': 'Cave painting', 'Front lawn': 'Woodcut', 'Back lawn': 'Woodcut' },
-    { 'Road': 'Op art', 'Front lawn': 'DeepDream' },
-    { 'Front lawn': 'Stained glass', 'Back lawn': 'Stained glass', 'Road': 'Comic book' },
-  ],
-  crowd: [
-    { 'Pavement': 'Stained glass', 'Sky': 'Van Gogh' },
-    { 'Pavement': 'Op art', 'Building 2': 'Pop art' },
-    { 'Pavement': 'Woodcut', 'Building 2': 'Woodcut', 'Building 3': 'Woodcut' },
-    { 'Pavement': 'Pop art', 'Shop front 3': 'Graffiti' },
-    { 'Pavement': 'Paper cut-outs', 'Sky': 'DeepDream' },
-  ],
-  street: [
-    { 'Road': 'Stained glass', 'Bushes 2': 'Pop art' },
-    { 'Road': 'Cyberpunk', 'Grass': 'Synthwave' },
-    { 'Road': 'Op art', 'Sky': 'Van Gogh' },
-    { 'Road': 'Woodcut', 'Sky': 'Woodcut', 'Bushes 2': 'Woodcut' },
-    { 'Road': 'Mondrian', 'Grass': 'Toy bricks' },
-    { 'Road': 'DeepDream', 'Bushes 2': 'Pop art' },
-  ],
-  tennis: [
-    { 'Floor': 'Op art', 'Back wall': 'Pop art' },
-    { 'Floor': 'Synthwave', 'Back wall': 'Synthwave' },
-    { 'Floor': 'Stained glass' },
-    { 'Floor': 'Woodcut', 'Stands': 'Woodcut' },
-    { 'Floor': 'DeepDream' },
-  ],
-};
+// Surprise me's looks come from the scene (scenes.json: looks, a list of {object: style}), picked by eye from
+// renders of it; anything a look leaves out stays as filmed, so people cross between the real and the painted.
+// Each press shows the next look.
 // a look as [object id, world] pairs, in its order (what this scene lacks is left out)
 function lookPairs(look) {
   const o = S.objects, pairs = [];
   for (const [name, style] of Object.entries(look)) {
     const k = Object.keys(o.names).find((i) => o.names[i].toLowerCase() === name.toLowerCase());
-    const w = S.worlds.findIndex((x) => x.kind === 0 && x.name === style);
+    const w = S.worlds.findIndex((x) => x.name === style);   // (an AI world, or a filter)
     if (k != null && w >= 0) pairs.push([+k, w]);
   }
   return pairs;
@@ -1126,7 +1095,7 @@ function sharedMask(key, w) {
 const surprises = new Map();                       // scene -> presses so far
 function surprise() {
   if (!S.objects) { toast('Your own video has no object list to compose from: paint it with the Brush (B)', 3000); return 0; }
-  const sc = S.scenes[S.scene], key = sc ? sc.id || sc.name : '', looks = LOOKS[key] || [];
+  const sc = S.scenes[S.scene], key = sc ? sc.id || sc.name : '', looks = (sc && sc.looks) || [];
   const c = objectCentres(), press = surprises.get(key) || 0;
   let pairs = [];
   for (let t = 0; t < looks.length && !pairs.length; t++) pairs = lookPairs(looks[(press + t) % looks.length]);

@@ -310,7 +310,9 @@
 <video id="cam" playsinline muted hidden></video>
 <video id="clip" playsinline muted loop hidden></video>
 <script>
-  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true, scenes: './scenes.json',
+  window.PORTAL_CONFIG = { camera: false, server: false, segmenter: false, muted: true, autostart: true,
+                           // ?styles=43: the 43-style set (scenes_k.json), kept for later
+                           scenes: new URLSearchParams(location.search).get('styles') === '43' ? './scenes_k.json' : './scenes.json',
                            editor: true };
 </script>
 <script type="module" src="./app.js"></script>
