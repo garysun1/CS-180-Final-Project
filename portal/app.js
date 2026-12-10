@@ -699,8 +699,7 @@ function onCrossing(t) {
   if (editor && S.source === 'clip') {            // where in the clip people cross (the editor's timeline marks them)
     const at = frameTime(), log = (S.crossLog ||= []), rk = t.world != null && t.world !== -1 ? regionOf(t.world) : null;
     const into = rk ? rk.world : t.world != null && t.world !== -1 ? keyWorld(t.world) : S.world;   // (not a world tried on)
-    const key = t.world != null && t.world !== -1 ? t.world : null;   // (who crossed, into which mask: the timeline shows a selection's own)
-    if (!log.some((c) => c.obj === t.obj && c.key === key && Math.abs(c.t - at) < 0.6)) { log.push({ t: at, world: into, obj: t.obj, key }); if (editor) editor.renderCrossings(); }
+    if (!log.some((c) => Math.abs(c.t - at) < 0.6)) { log.push({ t: at, world: into }); if (editor) editor.renderCrossings(); }
   }
   if (now - (S.lastCrossT || 0) >= 600) {
     S.lastCrossT = now; S.crossings++;

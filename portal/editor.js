@@ -980,7 +980,7 @@ export function createEditor(app) {
   // the objects as shown: once the pass has named them all (the preview uses them as soon as they are tracked)
   const shownObjs = () => (S.objs && !S.objPrep ? S.objs : null);
   const objectAt = (x, y) => (shownObjs() ? app.objectAt(x, y) : null);
-  function objectsChanged() { renderObjects(); }
+  function objectsChanged() { renderObjects(); renderCrossings(); }
   // depth progress: only the Depth hint's text (rebuilding the panel would break a slider drag)
   function depthChanged() {
     const h = $('tool-props') && $('tool-props').querySelector('.hint');
@@ -1359,19 +1359,47 @@ export function createEditor(app) {
       }
     });
   }
-  // The timeline is the ruler alone until something is selected. Then: a dot wherever the selected moving
-  // object, or anyone crossing into the selected mask, crossed into a world (in its colour); a click jumps just before it
-  let crossFor = '';
+  // The timeline is the ruler alone until something is selected. Then a dot (in the world's colour) marks each
+  // time the selected moving object, or anyone crossing into the selected mask, steps from one mask into
+  // another: worked out from the tracks over the whole clip (the feet, as the picture decides it), so every
+  // crossing is there from the start. A click jumps just before it.
+  let crossings = null, crossingsFor = '', crossFor = '';
+  function allCrossings() {
+    const P = shownObjs(), key = P ? `${rev}:${P.times.length}:${S.objDefault && S.objDefault.mode}:${[...S.objSet].map(([id, o]) => id + o.mode).join()}` : '';
+    if (key === crossingsFor) return crossings || [];
+    crossingsFor = key; crossings = [];
+    if (!P) return crossings;
+    const HOLD = Math.max(3, Math.round(0.4 * P.times.length / Math.max(1, P.times[P.times.length - 1])));   // ~0.4 s: an edge's flicker is no crossing
+    const state = new Map();                          // object id -> {key, cand, n, t}
+    const crosses = (o) => { const m = (S.objSet.get(o.id) || S.objDefault || {}).mode; return !m || m === 'cross'; };
+    for (let i = 0; i < P.times.length; i++) {
+      for (const b of P.blobs(i)) {
+        const o = b.obj; if (!o || !crosses(o)) continue;
+        const top = painting.top(b.fx, Math.min(b.fy, 0.999)), r = top.v > 0.5 && app.regionOf(top.world);
+        const k = r && !r.hidden ? r.id : null;
+        let st = state.get(o.id);
+        if (!st) { state.set(o.id, { key: k, cand: k, n: HOLD, t: P.times[i] }); continue; }
+        if (k === st.key) { st.cand = k; st.n = 0; continue; }
+        if (k !== st.cand) { st.cand = k; st.n = 0; st.t = P.times[i]; }
+        if (++st.n >= HOLD) {
+          if (k != null) crossings.push({ t: st.t, obj: o.id, key: k, world: app.regionOf(k).world });
+          st.key = k;
+        }
+      }
+    }
+    return crossings;
+  }
   function renderCrossings() {
     const lane = $('playhead-box'), v = S.video; if (!lane || !v || !isFinite(v.duration)) return;
-    const sel = S.object != null ? `o${S.object}` : S.region || '', log = S.crossLog || [];
-    const shown = !sel ? [] : log.filter((c) => (S.object != null ? c.obj === S.object : c.key === S.region));
-    const key = `${sel}:${shown.length}`;
+    const sel = S.object != null ? `o${S.object}` : S.region || '';
+    const shown = !sel ? [] : allCrossings().filter((c) => (S.object != null ? c.obj === S.object : c.key === S.region));
+    const key = `${sel}:${crossingsFor}:${v.duration}`;
     if (key === crossFor) return;
     crossFor = key;
     for (const d of lane.querySelectorAll('.cross')) d.remove();
     for (const c of shown) {
-      const b = el('button', { type: 'button', className: 'cross', title: `Someone crosses into ${app.displayName(c.world)} (${fmt(c.t, false)})` });
+      const name = objOf(c.obj) ? objName(objOf(c.obj)) : 'Someone';
+      const b = el('button', { type: 'button', className: 'cross', title: `${name} crosses into ${app.displayName(c.world)} (${fmt(c.t, false)})` });
       b.style.left = `${100 * c.t / v.duration}%`; b.style.background = colourOf(c.world);
       b.addEventListener('pointerdown', (e) => e.stopPropagation());
       b.addEventListener('click', (e) => { e.stopPropagation(); seek(c.t - 1.2); if (S.video.paused) S.video.play().catch(() => {}); });
