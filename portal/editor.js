@@ -344,7 +344,12 @@ export function createEditor(app) {
   function sharedHere() {
     const q = new URLSearchParams(location.hash.slice(1)), sc = S.scenes[S.scene];
     if (!sc || q.get('scene') !== (sc.id || sc.name) || !q.get('w')) return null;
-    const bySlug = (n) => (n === 'real' ? -1 : S.worlds.findIndex((w, i) => slug(i) === n));
+    // a name an AI world shares with a filter (Blueprint) means the AI world: the gallery offers only those
+    const bySlug = (n) => {
+      if (n === 'real') return -1;
+      const ai = S.worlds.findIndex((w, i) => w.kind === 0 && slug(i) === n);
+      return ai >= 0 ? ai : S.worlds.findIndex((w, i) => slug(i) === n);
+    };
     const items = q.get('w').split(',').map((it) => it.split(':')).map(([k, n = '']) => {
       if (!n.includes('~')) return [k, bySlug(n), null];
       const p = n.split('~'), keys = [];                // (timed: time~style~time~style...)

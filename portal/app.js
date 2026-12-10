@@ -1111,12 +1111,7 @@ function surprise() {
   if (!S.objects) { toast('This clip has no objects to compose', 2500); return 0; }
   const n = editor.group(() => {                    // (one undo step)
     editor.clearMasks();
-    const made = compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);
-    if (Math.random() < 0.5) {                      // sometimes the people too
-      const f = worldsFor({ kind: 'people' }).filter((w) => S.worlds[w].kind !== 0);
-      if (f.length) editor.makeMask({ world: f[Math.floor(Math.random() * f.length)], name: 'People', obj: 'people', people: true });
-    }
-    return made;
+    return compose((order) => order[Math.floor(Math.random() * Math.min(3, order.length))]);   // (the people stay as filmed)
   });
   S.pwStale = true; renderControls();
   return n;
@@ -1742,6 +1737,8 @@ function drawPainted(p, bs, grow) {
       pass(k, { paintTex: null });
     }
   }
+  // every mask as filmed just now (a timed object before its change): the camera frame, not the last frame drawn
+  if (!n) { uploadPW(lastBlobs, () => 0); comp.draw(p); }
 }
 // the flood's sound follows its growth (0 lets it go); the master gain mutes it like the rest
 let floodLevel = 0, floodShown = 0;
