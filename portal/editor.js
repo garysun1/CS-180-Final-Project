@@ -520,7 +520,8 @@ export function createEditor(app) {
     const hm = t && /^o\d+$/.test(t) && maskOfObj(t);
     const k = hm ? hm.id : t && app.regionOf(t) ? t : null, m = k && painting.masks.get(k);
     const o = !k && t && /^o\d+$/.test(t) ? S.objects : null, id = o ? +t.slice(1) : 0;   // (no mask yet)
-    const show = tool === 'select' && ((m && !m.empty && !painting.hidden.has(k)) || (o && o.names[id]));
+    const show = tool === 'select' && !S.layers && !document.body.classList.contains('present')   // (not over Present or the layers)
+      && ((m && !m.empty && !painting.hidden.has(k)) || (o && o.names[id]));
     if (!edge) { edge = el('canvas', { className: 'overlay' }); edge.style.zIndex = 1; stage.append(edge); }
     edge.hidden = !show;
     if (!show) return;
