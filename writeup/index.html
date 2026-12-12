@@ -6,108 +6,126 @@
 <title>Worlds · CS 180 Final Project</title>
 <meta name="description" content="Worlds is a video editor that lets you choose which parts of a scene are restyled by AI and which parts stay real. A UC Berkeley CS 180 final project, Fall 2026.">
 <meta property="og:title" content="Worlds">
-<meta property="og:description" content="Restyling the parts of a video you choose, while the people stay real.">
+<meta property="og:description" content="Restyling the parts of a video you choose, without redrawing the people.">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://cs-180-worlds.vercel.app/writeup/media/film-poster.jpg">
 <style>
+  /* The editor's Graphite look (portal/artifact/page.html): dark greys, one blue, Inter; a scrolling page for reading */
   :root {
-    --bg: #fbfaf7; --ink: #1d1e22; --ink-2: #55575f; --rule: #dedad0; --tint: #f2f0ea; --accent: #2457c5;
-    --serif: "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
-    --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --app: #2b2b2b; --panel: #353535; --line: #1e1e1e; --edge: #454545; --canvas: #232323;
+    --ink: #e4e4e4; --ink-2: #a9a9a9; --sel: #4a4a4a; --accent: #4a9eff; --accent-ink: #06121f;
+    --ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: dark;
   }
   *, *::before, *::after { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 var(--serif); }
+  html { -webkit-text-size-adjust: 100%; background: var(--canvas); scroll-padding-top: 60px; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 16.5px/1.7 var(--ui); }
   img, video { display: block; max-width: 100%; height: auto; }
-  a { color: var(--accent); text-underline-offset: .18em; text-decoration-thickness: 1px; }
-  a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
 
-  main { max-width: 44rem; margin: 0 auto; padding: 56px 20px 80px; }
+  /* the top bar, as in the editor */
+  .bar { position: sticky; top: 0; z-index: 10; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px;
+    background: var(--panel); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .bar .mark { color: var(--ink); font-weight: 600; font-size: 14px; letter-spacing: .01em; margin-right: auto; }
+  .bar .mark:hover { text-decoration: none; }
+  .bar a.txt { height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 3px; color: var(--ink); font-weight: 500; }
+  .bar a.txt:hover { background: var(--sel); text-decoration: none; }
+  .bar a.go { height: 30px; display: flex; align-items: center; padding: 0 14px; border-radius: 3px; background: var(--accent); color: var(--accent-ink);
+    font-weight: 600; white-space: nowrap; }
+  .bar a.go:hover { filter: brightness(1.08); text-decoration: none; }
+
+  main { max-width: 42rem; margin: 0 auto; padding: 56px 20px 80px; }
   .wide { width: min(64rem, calc(100vw - 40px)); margin-left: 50%; transform: translateX(-50%); }
 
-  header { text-align: center; }
-  h1 { margin: 0; font-size: 46px; line-height: 1.1; letter-spacing: -.01em; font-weight: 600; }
-  .sub { margin: 10px 0 0; font-size: 21px; color: var(--ink-2); font-style: italic; }
-  .by { margin: 18px 0 0; font: 15px/1.5 var(--sans); color: var(--ink-2); }
-  .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 22px 0 0; font-family: var(--sans); }
-  .btn { display: inline-flex; align-items: center; height: 38px; padding: 0 18px; border-radius: 4px; font-size: 15px; font-weight: 600;
-    text-decoration: none; border: 1px solid var(--rule); color: var(--ink); background: #fff; }
-  .btn:hover { background: var(--tint); }
-  .btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .btn.primary:hover { background: #000; }
+  header.top { text-align: center; }
+  h1, .sub { text-wrap: balance; }
+  h1 { margin: 0; font-size: 44px; line-height: 1.1; letter-spacing: -.02em; font-weight: 650; }
+  .sub { margin: 12px 0 0; font-size: 19px; color: var(--ink-2); }
+  .by { margin: 16px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
 
   .film { margin-top: 36px; }
-  .film video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
+  .film video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 3px; border: 1px solid var(--line); }
 
-  .abstract { margin: 40px 0 0; padding: 18px 22px; background: var(--tint); border-radius: 4px; }
-  .abstract b { font-variant: small-caps; letter-spacing: .03em; }
+  .abstract { margin: 40px 0 0; padding: 16px 20px; background: var(--panel); border-radius: 3px; }
+  .abstract b { font-weight: 600; }
 
-  h2 { margin: 48px 0 0; font-size: 26px; line-height: 1.25; font-weight: 600; }
-  h2 .n { color: var(--ink-2); font-weight: 400; margin-right: .35em; }
+  h2 { margin: 52px 0 0; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.01em; }
+  h2 .n { color: var(--ink-2); font-weight: 500; margin-right: .45em; }
   p { margin: 14px 0 0; }
   ol { margin: 14px 0 0; padding-left: 1.4em; }
   li + li { margin-top: 6px; }
-  em.term { font-style: italic; }
+  em.term { font-style: normal; font-weight: 600; }
 
-  figure { margin: 28px 0 0; }
-  figcaption { margin-top: 10px; font: 14px/1.5 var(--sans); color: var(--ink-2); }
-  figcaption b { color: var(--ink); }
+  figure { margin: 30px 0 0; }
+  figcaption { margin: 10px auto 0; max-width: 52rem; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
   .row { display: grid; gap: 8px; }
   .row.four { grid-template-columns: repeat(4, 1fr); }
   .row.three { grid-template-columns: repeat(3, 1fr); }
   .tile { position: relative; margin: 0; }
   .tile img { width: 100%; border-radius: 3px; }
-  .tile .tag { position: absolute; left: 6px; top: 6px; padding: 1px 7px; border-radius: 3px; background: rgba(10, 10, 12, .72); color: #fff;
-    font: 600 12px/1.6 var(--sans); }
-  .tile .tag i { font-family: var(--serif); font-weight: 400; }
-  .open { font-family: var(--sans); font-size: 13px; font-weight: 600; white-space: nowrap; }
-  .shot img { width: 100%; border-radius: 6px; border: 1px solid var(--rule); }
+  .tile .tag { position: absolute; left: 6px; top: 6px; padding: 3px 7px; border-radius: 3px; background: rgba(8, 10, 14, .74); color: var(--ink);
+    font-size: 12px; font-weight: 600; line-height: 1.2; }
+  .tile .tag i { font-weight: 400; }
+  .shot img { width: 100%; border-radius: 3px; border: 1px solid var(--line); }
 
-  .eq { margin: 18px 0 0; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 21px; }
-  .eq .eqn { color: var(--ink-2); font-size: 17px; }
-  var { font-style: italic; }
+  .eq { margin: 18px 0 0; padding: 14px; display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 19px;
+    background: var(--panel); border-radius: 3px; }
+  .eq .eqn { color: var(--ink-2); font-size: 15px; }
+  var { font-style: italic; font-family: Georgia, "Times New Roman", serif; font-size: 1.05em; }
 
   .tbl { margin: 24px 0 0; overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font: 14px/1.45 var(--sans); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.45; }
   caption { caption-side: top; text-align: left; padding-bottom: 8px; color: var(--ink-2); }
-  caption b { color: var(--ink); }
-  th, td { padding: 7px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
-  thead th { border-bottom: 1.5px solid var(--ink); font-weight: 600; white-space: nowrap; }
-  tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+  caption b { color: var(--ink); font-weight: 600; }
+  th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--edge); }
+  thead th { color: var(--ink-2); font-weight: 600; }
   td.c, th.c { text-align: center; }
-  tr.ours td { font-weight: 600; background: var(--tint); }
-  .yes { color: #1f7a3d; } .no { color: #b3261e; } .na { color: var(--ink-2); }
-  code { font: 13px var(--mono); }
+  tr.ours td { font-weight: 600; background: var(--panel); }
+  .yes { color: #6fcf8e; } .no { color: #f2867d; } .na { color: var(--ink-2); }
+  code { font: 12.5px var(--mono); }
 
-  .refs { font-size: 15px; line-height: 1.5; padding-left: 1.8em; }
+  .refs { font-size: 14px; line-height: 1.55; padding-left: 1.8em; color: var(--ink-2); }
   .refs li { padding-left: .2em; }
-  .ack { margin-top: 32px; font-size: 15px; color: var(--ink-2); }
-  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--rule); font: 14px/1.5 var(--sans); color: var(--ink-2); text-align: center; }
+  .ack { margin-top: 32px; font-size: 14px; color: var(--ink-2); }
+  .ack b { color: var(--ink); font-weight: 600; }
+  footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--edge); font-size: 13px; color: var(--ink-2); text-align: center; }
 
   @media (max-width: 640px) {
-    body { font-size: 17px; }
+    body { font-size: 16px; }
     main { padding-top: 36px; }
     h1 { font-size: 36px; }
-    .sub { font-size: 18px; }
+    .sub { font-size: 17px; }
+    .bar a.txt { display: none; }
     .row.four { grid-template-columns: repeat(2, 1fr); }
     .row.three { grid-template-columns: 1fr; }
-    .eq { font-size: 18px; gap: 12px; }
+    .eq { font-size: 17px; gap: 12px; }
+  }
+  /* printed (the PDF for Gradescope): dark text on white, no bar */
+  @media print {
+    :root { --canvas: #fff; --panel: #f2f2f2; --ink: #111; --ink-2: #444; --edge: #ccc; --line: #ccc; --accent: #1f5fbf; color-scheme: light; }
+    .bar { display: none; }
+    main { padding-top: 0; }
+    .yes { color: #1f7a3d; } .no { color: #b3261e; }
+    figure, .tbl, .eq { break-inside: avoid; }
   }
 </style>
 </head>
 <body>
+<nav class="bar" aria-label="Worlds">
+  <a class="mark" href="/writeup/">Worlds</a>
+  <a class="txt" href="https://github.com/garysun1/CS-180-Final-Project">Code</a>
+  <a class="go" href="/">Open the editor</a>
+</nav>
 <main>
 
-<header>
+<header class="top">
   <h1>Worlds</h1>
-  <p class="sub">Restyling the parts of a video you choose, while the people stay real</p>
+  <p class="sub">Restyling the parts of a video you choose, without redrawing the people</p>
   <p class="by">Jonah Cha, Gary Sun, Kevin Chu and Lucas Zheng<br>CS 180 Final Project, UC Berkeley, Fall 2026</p>
-  <div class="actions">
-    <a class="btn primary" href="/">Open the editor</a>
-    <a class="btn" href="https://github.com/garysun1/CS-180-Final-Project">Code on GitHub</a>
-  </div>
 </header>
 
 <div class="film wide">
@@ -123,12 +141,12 @@
 <p>Our goal was an editor where you choose what changes and what stays real, and where trying an idea costs nothing.</p>
 
 <h2 id="related"><span class="n">2</span>Related work</h2>
-<p>Table 1 compares Worlds with four kinds of tools. Video-call backgrounds keep people untouched, but give one background for everything. Masked video models let you choose regions, but redraw the people inside them. Worlds does both; the price is that the camera must not move.</p>
+<p>Table 1 compares Worlds with four kinds of tools. Video-call backgrounds never redraw people, but give one background for everything. Masked video models let you choose regions, but redraw the people inside them. Worlds does both; the price is that the camera must not move.</p>
 
 <div class="tbl">
 <table>
   <caption><b>Table 1.</b> Worlds next to existing tools.</caption>
-  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Customization</th><th class="c">People untouched</th><th class="c">Moving camera</th></tr></thead>
+  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Customization</th><th class="c">People never redrawn</th><th class="c">Moving camera</th></tr></thead>
   <tbody>
     <tr><td>Photo editors</td><td>Photoshop, Krita; MAST <a href="#r1">[1]</a></td><td class="c no">✗</td><td class="c yes">✓</td><td class="c na">–</td><td class="c na">–</td></tr>
     <tr><td>Video-call backgrounds</td><td>Zoom, Google Meet</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
@@ -139,7 +157,7 @@
 </table>
 </div>
 
-<p>We did not find a tool that combines three things. First, several AI styles in one shot, each placed by a mask: a shape, a clicked object, a distance from the camera, or a change over time. Second, people, and everything outside a mask, keep the camera’s own pixels. Third, each style is drawn once, so edits need no new generation, the clip plays in a browser, and the style cannot flicker.</p>
+<p>We did not find a tool that combines three things. First, several AI styles in one shot, each placed by a mask: a shape, a clicked object, a distance from the camera, or a change over time. Second, no image model redraws the people: a person or car that walks into a world takes on only its colours, keeping the camera’s own detail, or can be set to stay exactly as filmed. Everything outside a mask keeps the camera’s pixels. Third, each style is drawn once, so edits need no new generation, the clip plays in a browser, and the style cannot flicker.</p>
 <p>What makes this possible is an old trick. On a tripod, each pixel’s median over the clip is the empty scene <a href="#r6">[6]</a>. An image model redraws that one picture, and the browser lays it under the real people, much like the yellow first-down line on televised football.</p>
 
 <h2 id="method"><span class="n">3</span>Method</h2>
@@ -147,12 +165,12 @@
 <ol>
   <li><em class="term">Empty scene.</em> Each pixel’s median over about 150 frames, so anyone who keeps moving drops out.</li>
   <li><em class="term">World.</em> Stable Diffusion 1.5 <a href="#r7">[7]</a> redraws the empty scene once per style. Two ControlNets <a href="#r8">[8]</a> hold the layout in place, one on the scene’s depth from Depth Anything V2 <a href="#r9">[9]</a> and one on its edges, and LCM-LoRA <a href="#r10">[10]</a> keeps sampling to a few steps.</li>
-  <li><em class="term">Objects.</em> Still parts of the scene (stands, sky, buildings) are found once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so you can click them. Moving people and cars are cut out in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2, and stay as filmed.</li>
+  <li><em class="term">Objects.</em> Still parts of the scene (stands, sky, buildings) are found once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so you can click them. Moving people and cars are cut out in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2, so no image model ever redraws them.</li>
   <li><em class="term">Mask.</em> How much of the world shows at each pixel. You paint it, click an object, pick a distance from the camera, or change it over time.</li>
 </ol>
 <p>A WebGL shader in the browser blends the layers at every pixel:</p>
-<div class="eq"><span><var>out</var> = <var>F</var> + <var>w</var>&thinsp;(1 − <var>a</var>)&thinsp;(<var>R</var> − <var>B</var>)</span><span class="eqn">(1)</span></div>
-<p>Here <var>F</var> is the filmed frame, <var>B</var> the empty scene, <var>R</var> the world, <var>a</var> the cut-out and <var>w</var> the mask. Where <var>w</var> = 0, or on a person (<var>a</var> = 1), the output is exactly the filmed pixel.</p>
+<div class="eq"><span><var>out</var> = (1 − <var>w</var>)&thinsp;<var>F</var> + <var>w</var>&thinsp;[<var>P</var> + (1 − <var>a</var>)&thinsp;(<var>R</var> − <var>B</var>)]</span><span class="eqn">(1)</span></div>
+<p>Here <var>F</var> is the filmed frame, <var>B</var> the empty scene, <var>R</var> the world, <var>a</var> the cut-out, <var>w</var> the mask and <var>P</var> the person. Where <var>w</var> = 0 the output is exactly the filmed pixel. A person or car is weighed by the mask at its feet, so it changes as a whole when it steps in. By default it takes on the world’s colours: <var>P</var> is <var>F</var> passed through a smooth grid of colour transforms fitted from <var>B</var> to <var>R</var>, so its shape and detail still come from the camera. Set to stay as filmed, <var>P</var> = <var>F</var>, and on it the output is exactly the filmed pixel too. (We leave out a shadow term and the soft edges.)</p>
 
 <figure class="wide">
   <div class="row four">
@@ -161,7 +179,7 @@
     <div class="tile"><img src="/writeup/media/fig1-world.jpg" width="1200" height="900" alt="The empty plaza redrawn as a chalkboard drawing" loading="lazy"><span class="tag">(c) <i>R</i></span></div>
     <div class="tile"><img src="/writeup/media/fig1-out.jpg" width="1200" height="900" alt="The filmed plaza with only the road in the chalkboard style, people unchanged" loading="lazy"><span class="tag">(d) <i>out</i></span></div>
   </div>
-  <figcaption><b>Figure 1.</b> One frame of the Plaza clip. (a) The filmed frame. (b) The empty scene, each pixel’s median over the clip. (c) One world: the empty scene redrawn in the Chalkboard style. (d) The output with the road as the mask. The road takes the world, and the people walking on it keep the camera’s pixels. <a class="open" href="/#scene=plaza&amp;w=o2:chalkboard">Open in editor</a></figcaption>
+  <figcaption><b>Figure 1.</b> One frame of the Plaza clip. (a) The filmed frame. (b) The empty scene, each pixel’s median over the clip. (c) One world: the empty scene redrawn in the Chalkboard style. (d) The output with the road as the mask and the people set to stay as filmed. The road takes the world, and the people walking on it keep the camera’s pixels.</figcaption>
 </figure>
 
 <h2 id="data"><span class="n">4</span>Data</h2>
@@ -184,7 +202,7 @@
 
 <figure class="wide shot">
   <img src="/writeup/media/editor.jpg" width="2000" height="1250" alt="The Worlds editor: tools along the top, the Plaza clip in the middle with the road in the Chalkboard style, the list of masks on the right and the timeline below" loading="lazy">
-  <figcaption><b>Figure 2.</b> The editor, with the Plaza edit from Figure 1. Tools sit along the top, the masks and objects on the right, and the timeline below. <a class="open" href="/#scene=plaza&amp;w=o2:chalkboard">Open in editor</a></figcaption>
+  <figcaption><b>Figure 2.</b> The editor, with the Plaza edit from Figure 1. Tools sit along the top, the masks and objects on the right, and the timeline below.</figcaption>
 </figure>
 
 <p>Drawing one style takes 78–158 s (median 95 s) with Stable Diffusion 1.5 on four processor cores, measured over 18 styles. Because a style is drawn only once, changing a mask needs no new generation. A browser test confirms that pixels outside every mask are identical to the camera frame.</p>
@@ -195,13 +213,13 @@
     <div class="tile"><img src="/writeup/media/fig2-street.jpg" width="1200" height="674" alt="Street scene with the road in Cyberpunk and the grass in Ukiyo-e" loading="lazy"><span class="tag">Street</span></div>
     <div class="tile"><img src="/writeup/media/fig2-tennis.jpg" width="1200" height="674" alt="Tennis scene with the floor around the court and the back wall in Van Gogh" loading="lazy"><span class="tag">Tennis</span></div>
   </div>
-  <figcaption><b>Figure 3.</b> Edits on the other scenes, with people and cars as filmed. Left, Crowd: the pavement in Toy bricks and the sky in Ukiyo-e (<a class="open" href="/#scene=crowd&amp;w=o1:toy-bricks,o4:ukiyo-e">open in editor</a>). Middle, Street: the road in Cyberpunk and the grass in Ukiyo-e (<a class="open" href="/#scene=street&amp;w=o1:cyberpunk,o3:ukiyo-e">open in editor</a>). Right, Tennis: the floor around the court and the back wall in Van Gogh (<a class="open" href="/#scene=tennis&amp;w=o1:van-gogh,o13:van-gogh">open in editor</a>).</figcaption>
+  <figcaption><b>Figure 3.</b> Edits on the other scenes, with people and cars set to stay as filmed. Left, Crowd: the pavement in Toy bricks and the sky in Ukiyo-e. Middle, Street: the road in Cyberpunk and the grass in Ukiyo-e. Right, Tennis: the floor around the court and the back wall in Van Gogh.</figcaption>
 </figure>
 
 <h2 id="evolution"><span class="n">6</span>How the idea evolved</h2>
 <p>We started with a line people walk across and ended with an editor for choosing what stays real. Our proposal on 13 November, “Cross the Line,” was to film the campus so that anyone who crosses a line steps into a painting, made with large AI video editors.</p>
-<p>On 19 November we noticed that on a tripod the background never changes, so one picture per world is enough. A small image model on an ordinary computer replaced the video editors. On 25 November our survey found AI backgrounds behind real people, and per-region styles, but not people crossing between regions; the line became one brush among many. On 5 December we stopped restyling the people. Doing so had exposed our rough cut-outs, the weakest part of every picture. With clean cut-outs, everything that moves stays as filmed, and masks can change over time.</p>
-<p>Three lessons came out of this. A tripod turns a video problem into an image problem, because the median gives one picture to restyle. A style has to change the texture of every surface, or a restyled object just looks tinted. And if we paint under people rather than on them, no image model ever redraws them, so they always look real.</p>
+<p>On 19 November we noticed that on a tripod the background never changes, so one picture per world is enough. A small image model on an ordinary computer replaced the video editors. On 25 November our survey found AI backgrounds behind real people, and per-region styles, but not people crossing between regions; the line became one brush among many. On 5 December we stopped redrawing the people. Doing so had exposed our rough cut-outs, the weakest part of every picture. Now a person or car that walks into a world takes on only its colours, keeping the camera’s detail, or stays exactly as filmed, and with clean cut-outs masks can change over time.</p>
+<p>Three lessons came out of this. A tripod turns a video problem into an image problem, because the median gives one picture to restyle. A style has to change the texture of every surface, or a restyled object just looks tinted. And if we paint under people rather than on them, no image model ever redraws them, so their shape and detail always come from the camera.</p>
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
 <p>The camera must stay still: a moving camera breaks the empty scene. A next step is to stitch a turning camera’s frames into one panorama, restyle it once and warp it back. A world is one picture, so it has no waves or swaying trees. A video you bring yourself gets depth and simple filter styles in the browser, but not yet AI styles. We have not yet measured the frame rate on an ordinary laptop, or flicker next to a frame-by-frame AI filter.</p>
