@@ -6,6 +6,7 @@
 #                         set, opened with ?styles=43)
 #   vendor/               the video encoder Export loads (Mediabunny, fetched from npm), and the object
 #                         detector that names objects (MediaPipe Tasks Vision, fetched from npm)
+#   writeup/              the project write-up (writeup/index.html, its figures and the demo film), at /writeup/
 #   models/               the detector's model (EfficientDet-Lite0, fetched from Google's model storage)
 #   vendor/ort, models/depth  depth for your own videos (ONNX Runtime Web, Depth Anything V2 Small;
 #                         scripts/fetch_depth_web.sh)
@@ -46,6 +47,9 @@ mkdir -p "$OUT/vendor"
 for f in "$ROOT"/portal/*.js; do cp "$f" "$OUT/"; done
 cp "$HOSTED/scenes.json" "$HOSTED/scenes_k.json" "$OUT/"
 cp -r "$HOSTED/media" "$OUT/media"
+
+# The write-up (the course's final deliverable), at /writeup/: plain HTML with its figures and the demo film
+cp -r "$ROOT/writeup" "$OUT/writeup"
 
 if [ -s "$ROOT/portal/vendor/mediabunny.min.mjs" ]; then
   cp "$ROOT/portal/vendor/mediabunny.min.mjs" "$OUT/vendor/"

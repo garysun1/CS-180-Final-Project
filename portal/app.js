@@ -1783,6 +1783,8 @@ function placeOverlays() {
       if (tagB.textContent !== name) tagB.textContent = name;
     }
   }
+  const toWriteup = $('layers-writeup');
+  if (toWriteup && toWriteup.hidden === !!S.layers) toWriteup.hidden = !S.layers;   // (How it works: a way to the write-up)
   if (labels) {
     const key = `${S.layers}|${S.layer}|${Math.round(r.width)}x${Math.round(r.height)}|${narrowStage()}|${st.height > st.width}`;
     if (key !== lastOverlayKey) {

@@ -84,6 +84,13 @@
   #landing .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
   #landing .or::before, #landing .or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
+  #landing-writeup { align-self: center; color: var(--ink-2); font-size: 13px; text-decoration: none; }
+  #landing-writeup:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  /* How it works (the layers): a way to the write-up, in the picture's corner */
+  #layers-writeup { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; border-radius: 3px; background: rgba(8, 10, 14, .74);
+    font: 500 12px/1.2 var(--ui); color: var(--ink); text-decoration: none; }
+  #layers-writeup:hover { background: rgba(8, 10, 14, .9); text-decoration: underline; text-underline-offset: 3px; }
+  #layers-writeup[hidden] { display: none; }
   #wordmark { display: none; padding: 0 10px; font-weight: 600; font-size: 14px; letter-spacing: .01em; }
   body.empty #wordmark { display: block; }
   .menu.pick button.recent { gap: 12px; padding: 6px; max-width: none; }
@@ -303,6 +310,7 @@
   <main id="stage">
     <canvas id="view" width="768" height="576" aria-label="The scene, with things crossing into your painted worlds"></canvas>
     <div id="layer-labels" class="overlay" hidden></div>
+    <a id="layers-writeup" href="/writeup/" hidden>See the write-up</a>
     <div id="split" hidden><span class="l">Filmed</span><span class="r">Painted</span><i aria-label="Drag to compare" role="slider"></i></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="count" hidden></div>
@@ -311,6 +319,7 @@
       <button type="button" id="landing-pick" aria-haspopup="menu">Select a video<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <span class="or" aria-hidden="true">or</span>
       <button type="button" id="landing-up"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Upload your own</button>
+      <a id="landing-writeup" href="/writeup/">See the write-up</a>
     </div>
   </main>
 
