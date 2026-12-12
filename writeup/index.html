@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Worlds · CS 180 Final Project</title>
-<meta name="description" content="Worlds is a video editor that lets you choose which parts of a scene are restyled by AI and which parts stay real. A UC Berkeley CS 180 final project, Fall 2026.">
+<meta name="description" content="Worlds is a browser-based editor for selectively restyling static-camera video, without redrawing the people. A UC Berkeley CS 180 final project, Fall 2026.">
 <meta property="og:title" content="Worlds">
 <meta property="og:description" content="Restyling the parts of a video you choose, without redrawing the people.">
 <meta property="og:type" content="article">
@@ -134,19 +134,19 @@
   </video>
 </div>
 
-<p class="abstract"><b>Abstract.</b> Worlds is a video editor that lets you choose which parts of a scene are restyled by AI and which parts stay real. The AI paints each style once, onto a picture of the empty scene. After that, every edit is a mask, and the video plays back in the browser. The editor runs at <a href="/">cs-180-worlds.vercel.app</a> with no install.</p>
+<p class="abstract"><b>Abstract.</b> Worlds is a browser-based editor for selectively restyling static-camera video. Rather than regenerating every frame, it recovers the empty background with a per-pixel temporal median, restyles that single image once per style with a depth- and edge-conditioned diffusion model, and composites the result beneath the moving subjects with a WebGL shader. Each edit is then a mask (a painted region, a segmented object, a depth range or a keyframed change) and needs no further generation. Subjects are never passed through the image model. The editor runs at <a href="/">cs-180-worlds.vercel.app</a>.</p>
 
 <h2 id="problem"><span class="n">1</span>Problem</h2>
-<p>AI tools that restyle video generate every frame again. The people are redrawn along with the background, and every change means generating the clip again on a large graphics card. There is no simple way to say “restyle the stands, but keep the court and the players as filmed.”</p>
-<p>Our goal was an editor where you choose what changes and what stays real, and where trying an idea costs nothing.</p>
+<p>Current AI video restyling tools regenerate every frame of a clip. Subjects are redrawn along with the background, which changes their appearance, and every edit requires another generation pass on a GPU. Spatial control is also limited: there is no direct way to restyle the stands of a tennis broadcast while keeping the court and the players as filmed.</p>
+<p>We target the opposite trade-off: per-region control over what is restyled, subjects that keep their filmed appearance, and edits that are free to iterate on.</p>
 
 <h2 id="related"><span class="n">2</span>Related work</h2>
-<p>Table 1 compares Worlds with four kinds of tools. Video-call backgrounds never redraw people, but give one background for everything. Masked video models let you choose regions, but redraw the people inside them. Worlds does both; the price is that the camera must not move.</p>
+<p>Table 1 compares Worlds with four classes of existing tools. Virtual backgrounds in video-call software leave the subject untouched but replace the whole background with a single image. Masked video diffusion models support region-level edits, but regenerate any subject inside the edited region. Worlds offers both region-level control and subjects that are never redrawn, at the cost of requiring a static camera.</p>
 
 <div class="tbl">
 <table>
   <caption><b>Table 1.</b> Worlds next to existing tools.</caption>
-  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Customization</th><th class="c">People never redrawn</th><th class="c">Moving camera</th></tr></thead>
+  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Region control</th><th class="c">People never redrawn</th><th class="c">Moving camera</th></tr></thead>
   <tbody>
     <tr><td>Photo editors</td><td>Photoshop, Krita; MAST <a href="#r1">[1]</a></td><td class="c no">✗</td><td class="c yes">✓</td><td class="c na">–</td><td class="c na">–</td></tr>
     <tr><td>Video-call backgrounds</td><td>Zoom, Google Meet</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
@@ -157,20 +157,25 @@
 </table>
 </div>
 
-<p>We did not find a tool that combines three things. First, several AI styles in one shot, each placed by a mask: a shape, a clicked object, a distance from the camera, or a change over time. Second, no image model redraws the people: a person or car that walks into a world takes on only its colours, keeping the camera’s own detail, or can be set to stay exactly as filmed. Everything outside a mask keeps the camera’s pixels. Third, each style is drawn once, so edits need no new generation, the clip plays in a browser, and the style cannot flicker.</p>
-<p>What makes this possible is an old trick. On a tripod, each pixel’s median over the clip is the empty scene <a href="#r6">[6]</a>. An image model redraws that one picture, and the browser lays it under the real people, much like the yellow first-down line on televised football.</p>
+<p>Worlds combines three properties:</p>
+<ol>
+  <li><em class="term">Several styles per shot.</em> Multiple AI styles are composited in one shot, each placed by a mask: a painted shape, a segmented object, a depth range or a keyframed change over time.</li>
+  <li><em class="term">Subjects are not redrawn.</em> No image model ever processes the moving subjects. By default, a person or vehicle that enters a styled region adopts only that style’s colours; it can instead be kept exactly as filmed. Pixels outside every mask are the camera’s own.</li>
+  <li><em class="term">One generation per style.</em> Each style is generated once per clip, so edits need no further inference, playback runs in the browser, and the styled background is temporally stable by construction.</li>
+</ol>
+<p>The approach rests on a classical observation: for a static camera, the per-pixel temporal median of a clip recovers the empty background <a href="#r6">[6]</a>. Restyling that one image and compositing it beneath the foreground is analogous to the virtual first-down line in televised American football, which is drawn on the field but hidden behind the players.</p>
 
 <h2 id="method"><span class="n">3</span>Method</h2>
-<p>Every frame is built from four layers (Figure 1). Three are made once per clip; the fourth, the mask, is what you edit.</p>
+<p>Each output frame is composited from four layers (Figure 1). The first three are computed once per clip; the fourth, the mask, is the user’s edit.</p>
 <ol>
-  <li><em class="term">Empty scene.</em> Each pixel’s median over about 150 frames, so anyone who keeps moving drops out.</li>
-  <li><em class="term">World.</em> Stable Diffusion 1.5 <a href="#r7">[7]</a> redraws the empty scene once per style. Two ControlNets <a href="#r8">[8]</a> hold the layout in place, one on the scene’s depth from Depth Anything V2 <a href="#r9">[9]</a> and one on its edges, and LCM-LoRA <a href="#r10">[10]</a> keeps sampling to a few steps.</li>
-  <li><em class="term">Objects.</em> Still parts of the scene (stands, sky, buildings) are found once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so you can click them. Moving people and cars are cut out in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2, so no image model ever redraws them.</li>
-  <li><em class="term">Mask.</em> How much of the world shows at each pixel. You paint it, click an object, pick a distance from the camera, or change it over time.</li>
+  <li><em class="term">Background B.</em> The per-pixel temporal median over about 150 frames, which removes any subject that does not stay in place.</li>
+  <li><em class="term">World R.</em> Stable Diffusion 1.5 <a href="#r7">[7]</a> restyles the background once per style. Two ControlNets <a href="#r8">[8]</a>, conditioned on a Depth Anything V2 <a href="#r9">[9]</a> depth map and on an edge map of the background, preserve the scene’s geometry, and LCM-LoRA <a href="#r10">[10]</a> reduces sampling to a few steps.</li>
+  <li><em class="term">Segmentation.</em> Static regions (stands, sky, buildings) are segmented once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so they can be selected with a click. Moving people and vehicles are matted in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2, giving the foreground matte <var>a</var>.</li>
+  <li><em class="term">Mask w.</em> The per-pixel weight of the world, set by painting, selecting an object, thresholding depth or keyframing over time.</li>
 </ol>
-<p>A WebGL shader in the browser blends the layers at every pixel:</p>
+<p>A WebGL fragment shader evaluates the composite at every pixel:</p>
 <div class="eq"><span><var>out</var> = (1 − <var>w</var>)&thinsp;<var>F</var> + <var>w</var>&thinsp;[<var>P</var> + (1 − <var>a</var>)&thinsp;(<var>R</var> − <var>B</var>)]</span><span class="eqn">(1)</span></div>
-<p>Here <var>F</var> is the filmed frame, <var>B</var> the empty scene, <var>R</var> the world, <var>a</var> the cut-out, <var>w</var> the mask and <var>P</var> the person. Where <var>w</var> = 0 the output is exactly the filmed pixel. A person or car is weighed by the mask at its feet, so it changes as a whole when it steps in. By default it takes on the world’s colours: <var>P</var> is <var>F</var> passed through a smooth grid of colour transforms fitted from <var>B</var> to <var>R</var>, so its shape and detail still come from the camera. Set to stay as filmed, <var>P</var> = <var>F</var>, and on it the output is exactly the filmed pixel too. (We leave out a shadow term and the soft edges.)</p>
+<p>where <var>F</var> is the camera frame and <var>P</var> the appearance of the foreground. Wherever <var>w</var> = 0, the output is exactly the camera frame. A subject’s weight is sampled at its ground contact point, so it changes state as a whole when it steps into a mask. By default, <var>P</var> is <var>F</var> passed through a spatially smooth grid of colour transforms fitted from <var>B</var> to <var>R</var>, so the subject takes on the world’s palette while its shape and texture still come from the camera. A subject kept as filmed uses <var>P</var> = <var>F</var>. Shadow and soft-edge terms are omitted for clarity.</p>
 
 <figure class="wide">
   <div class="row four">
@@ -179,11 +184,11 @@
     <div class="tile"><img src="/writeup/media/fig1-world.jpg" width="1200" height="900" alt="The empty plaza redrawn as a chalkboard drawing" loading="lazy"><span class="tag">(c) <i>R</i></span></div>
     <div class="tile"><img src="/writeup/media/fig1-out.jpg" width="1200" height="900" alt="The filmed plaza with only the road in the chalkboard style, people unchanged" loading="lazy"><span class="tag">(d) <i>out</i></span></div>
   </div>
-  <figcaption><b>Figure 1.</b> One frame of the Plaza clip. (a) The filmed frame. (b) The empty scene, each pixel’s median over the clip. (c) One world: the empty scene redrawn in the Chalkboard style. (d) The output with the road as the mask and the people set to stay as filmed. The road takes the world, and the people walking on it keep the camera’s pixels.</figcaption>
+  <figcaption><b>Figure 1.</b> One frame of the Plaza clip. (a) The filmed frame. (b) The background, the per-pixel temporal median of the clip. (c) The world: the background restyled as Chalkboard. (d) The composite, with the road as the mask and the people kept as filmed: the road takes the world, and the people on it keep the camera’s pixels.</figcaption>
 </figure>
 
 <h2 id="data"><span class="n">4</span>Data</h2>
-<p>We used four public tripod clips instead of filming our own, to spend the time on the editor (Table 2).</p>
+<p>We used four public static-camera clips rather than filming our own, to concentrate our effort on the editor (Table 2).</p>
 <div class="tbl">
 <table>
   <caption><b>Table 2.</b> The four scenes.</caption>
@@ -198,14 +203,14 @@
 </div>
 
 <h2 id="results"><span class="n">5</span>Results</h2>
-<p>The editor opens on these four scenes. Each has five or six AI styles and eight shader filters, and a larger set of 43 AI styles per scene is also available. It runs in the browser with no install and exports an MP4. Figure 2 shows the editor, and Figure 3 shows edits on the other three scenes.</p>
+<p>The editor ships with these four scenes, each with five or six diffusion-generated styles and eight procedural shader styles; an extended set of 43 generated styles per scene is also available. It runs entirely in the browser and exports MP4. Figure 2 shows the interface, and Figure 3 shows compositions on the other three scenes.</p>
 
 <figure class="wide shot">
   <img src="/writeup/media/editor.jpg" width="2000" height="1250" alt="The Worlds editor: tools along the top, the Plaza clip in the middle with the road in the Chalkboard style, the list of masks on the right and the timeline below" loading="lazy">
-  <figcaption><b>Figure 2.</b> The editor, with the Plaza edit from Figure 1. Tools sit along the top, the masks and objects on the right, and the timeline below.</figcaption>
+  <figcaption><b>Figure 2.</b> The editor with the composition from Figure 1: tools along the top, the scene’s regions and moving objects on the right, and the timeline below.</figcaption>
 </figure>
 
-<p>Drawing one style takes 78–158 s (median 95 s) with Stable Diffusion 1.5 on four processor cores, measured over 18 styles. Because a style is drawn only once, changing a mask needs no new generation. A browser test confirms that pixels outside every mask are identical to the camera frame.</p>
+<p>Generating one style takes 78–158 s (median 95 s) with Stable Diffusion 1.5 on a 4-core CPU, measured over 18 styles. Since this happens once per style, mask edits require no further inference. An automated browser test verifies that pixels outside every mask are identical to the camera frame.</p>
 
 <figure class="wide">
   <div class="row three">
@@ -213,18 +218,17 @@
     <div class="tile"><img src="/writeup/media/fig2-street.jpg" width="1200" height="674" alt="Street scene with the road in Cyberpunk and the grass in Ukiyo-e" loading="lazy"><span class="tag">Street</span></div>
     <div class="tile"><img src="/writeup/media/fig2-tennis.jpg" width="1200" height="674" alt="Tennis scene with the floor around the court and the back wall in Van Gogh" loading="lazy"><span class="tag">Tennis</span></div>
   </div>
-  <figcaption><b>Figure 3.</b> Edits on the other scenes, with people and cars set to stay as filmed. Left, Crowd: the pavement in Toy bricks and the sky in Ukiyo-e. Middle, Street: the road in Cyberpunk and the grass in Ukiyo-e. Right, Tennis: the floor around the court and the back wall in Van Gogh.</figcaption>
+  <figcaption><b>Figure 3.</b> Compositions on the other scenes, with people and vehicles kept as filmed. Left, Crowd: pavement in Toy bricks, sky in Ukiyo-e. Middle, Street: road in Cyberpunk, grass in Ukiyo-e. Right, Tennis: the floor around the court and the back wall in Van Gogh.</figcaption>
 </figure>
 
 <h2 id="evolution"><span class="n">6</span>How the idea evolved</h2>
-<p>We started with a line people walk across and ended with an editor for choosing what stays real. Our proposal on 13 November, “Cross the Line,” was to film the campus so that anyone who crosses a line steps into a painting, made with large AI video editors.</p>
-<p>On 19 November we noticed that on a tripod the background never changes, so one picture per world is enough. A small image model on an ordinary computer replaced the video editors. On 25 November our survey found AI backgrounds behind real people, and per-region styles, but not people crossing between regions; the line became one brush among many. On 5 December we stopped redrawing the people. Doing so had exposed our rough cut-outs, the weakest part of every picture. Now a person or car that walks into a world takes on only its colours, keeping the camera’s detail, or stays exactly as filmed, and with clean cut-outs masks can change over time.</p>
-<p>Three lessons came out of this. A tripod turns a video problem into an image problem, because the median gives one picture to restyle. A style has to change the texture of every surface, or a restyled object just looks tinted. And if we paint under people rather than on them, no image model ever redraws them, so their shape and detail always come from the camera.</p>
+<p>The project began as “Cross the Line,” our proposal for a campus installation in which anyone who crossed a line on the ground would step into a painting, generated with large AI video models. Three observations turned it into an editor.</p>
+<p>First, with a static camera the background never changes, so one restyled image per style is enough. This replaced video generation with a single image-diffusion pass on ordinary hardware. Second, a survey of related work found AI backgrounds behind real people and per-region styles, but nothing that let subjects move between differently styled regions; the line became one mask shape among many. Third, redrawing the subjects exposed the flaws in our mattes, which were the weakest part of every frame. We stopped passing subjects through the image model and kept only a colour transfer, and added masks that change over time.</p>
+<p>Three lessons carry beyond this project. A static camera reduces video restyling to image restyling, because the temporal median gives a single image to edit. A style has to change surface texture, not only colour, or a restyled region reads as a tint. And compositing styles beneath subjects rather than over them guarantees that the subjects’ shape and detail come from the camera.</p>
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
-<p>The camera must stay still: a moving camera breaks the empty scene. A next step is to stitch a turning camera’s frames into one panorama, restyle it once and warp it back. A world is one picture, so it has no waves or swaying trees. A video you bring yourself gets depth and simple filter styles in the browser, but not yet AI styles. We have not yet measured the frame rate on an ordinary laptop, or flicker next to a frame-by-frame AI filter.</p>
+<p>The method requires a static camera; camera motion invalidates the background estimate. A natural extension is to stitch a panning camera’s frames into a panorama, restyle it once and reproject it into each frame. Because each world is a single still image, styled regions cannot contain motion such as water or foliage. Uploaded videos currently receive depth estimation and the procedural styles in the browser, but not diffusion-generated styles. We have not yet measured frame rates on typical laptops, or quantified temporal stability against a per-frame AI filter.</p>
 
-<p class="ack"><b>Acknowledgements.</b> As the course encourages, AI coding agents wrote much of the code, directed and reviewed by the team.</p>
 
 <h2 id="refs">References</h2>
 <ol class="refs">
