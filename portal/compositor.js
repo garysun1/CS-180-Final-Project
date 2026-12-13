@@ -753,7 +753,8 @@ export class Compositor {
 
   // a paint mask (paint.js): its canvas's red channel, one byte per frame pixel
   // box: [x0, y0, x1, y1] px, the part that changed (a brush dab); the rest of the texture is as it was
-  uploadPaint(t, canvas, box = null) {
+  // bytes: the mask's own copy of that channel (PaintMask.bytes), so the canvas is not read back again
+  uploadPaint(t, canvas, box = null, bytes = null) {
     const gl = this.gl, W = canvas.width, H = canvas.height;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -763,15 +764,19 @@ export class Compositor {
       const w = x1 - x0, h = y1 - y0;
       if (w <= 0 || h <= 0) return;
       if (w * h < W * H / 2) {
-        const d = canvas.getContext('2d').getImageData(x0, y0, w, h).data;
         if (!this._pu8 || this._pu8.length < w * h) this._pu8 = new Uint8Array(W * H);
         const u = this._pu8;
-        for (let i = 0; i < w * h; i++) u[i] = d[4 * i];
+        if (bytes) for (let y = 0; y < h; y++) u.set(bytes.subarray((y0 + y) * W + x0, (y0 + y) * W + x1), y * w);
+        else {
+          const d = canvas.getContext('2d').getImageData(x0, y0, w, h).data;
+          for (let i = 0; i < w * h; i++) u[i] = d[4 * i];
+        }
         gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, w, h, gl.RED, gl.UNSIGNED_BYTE, u);
         return;
       }
     }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
+    if (bytes) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, bytes);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, canvas);
     t._w = W; t._h = H;
   }
 

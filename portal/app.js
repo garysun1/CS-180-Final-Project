@@ -1650,7 +1650,7 @@ function render(now, over = {}) {
       } else if (F.shown !== F.base) { comp.uploadR8(texOf(k), F.base, F.w, F.h); F.shown = F.base; }
       continue;
     }
-    if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas, m.box); m.dirty = false; m.box = null; }
+    if (m.dirty) { comp.uploadPaint(texOf(k), m.canvas, m.box, m.bytes()); m.dirty = false; m.box = null; }
   }
   if (S.pwStale) { S.pwStale = false; refreshPW(); }
   const p = {

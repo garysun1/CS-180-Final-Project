@@ -14,12 +14,17 @@ export class PaintMask {
     this.box = null;                   // ... in this rectangle [x0, y0, x1, y1] px (null, while dirty: everywhere)
     this.ext = null;                   // where anything was painted since the last clear (a rectangle; may be generous)
     this.empty = true;                 // nothing painted since the last clear
+    // the red channel as bytes (one per pixel), so reading the mask never goes back to the canvas: a canvas
+    // read can wait on the graphics card, and the crossings look up thousands of points after each edit.
+    // stale: what changed since it was read ('all', a rectangle [x0, y0, x1, y1] px, or null: up to date)
+    this.px = null; this.stale = 'all';
   }
 
   // Match the frame size; a new size starts empty. Returns true when it changed.
   resize(w, h) {
     if (w === this.w && h === this.h) return false;
     this.canvas.width = this.w = w; this.canvas.height = this.h = h;
+    this.px = null; this.stale = 'all';
     this.clear();
     return true;
   }
@@ -28,11 +33,28 @@ export class PaintMask {
     this.ctx.fillStyle = '#000';
     this.ctx.fillRect(0, 0, this.w, this.h);
     this.dirty = true; this.box = null; this.ext = null; this.empty = true;
+    if (this.px) { this.px.fill(0); this.stale = null; }   // (black: no need to read it)
   }
   _changed(b) {                        // (b: the rectangle that changed; null: all of it)
     this.box = !b || (this.dirty && !this.box) ? null : this.dirty ? [Math.min(this.box[0], b[0]), Math.min(this.box[1], b[1]),
       Math.max(this.box[2], b[2]), Math.max(this.box[3], b[3])] : b;
     this.dirty = true;
+    const s = this.stale;
+    this.stale = !b || s === 'all' ? 'all' : s ? [Math.min(s[0], b[0]), Math.min(s[1], b[1]), Math.max(s[2], b[2]), Math.max(s[3], b[3])] : b.slice();
+  }
+  // The mask's bytes, one per frame pixel (0 .. 255), read back from the canvas only where it changed.
+  bytes() {
+    const W = this.w, H = this.h;
+    if (!this.px || this.px.length !== W * H) { this.px = new Uint8Array(W * H); this.stale = 'all'; }
+    const s = this.stale;
+    if (!s || !W || !H) return this.px;
+    const x0 = s === 'all' ? 0 : Math.max(0, s[0]), y0 = s === 'all' ? 0 : Math.max(0, s[1]);
+    const x1 = s === 'all' ? W : Math.min(W, s[2]), y1 = s === 'all' ? H : Math.min(H, s[3]);
+    this.stale = null;
+    if (x1 <= x0 || y1 <= y0) return this.px;
+    const w = x1 - x0, d = this.ctx.getImageData(x0, y0, w, y1 - y0).data, px = this.px;
+    for (let y = y0, j = 0; y < y1; y++) for (let i = y * W + x0, e = i + w; i < e; i++, j += 4) px[i] = d[j];
+    return px;
   }
 
   // One dab at (x, y) in frame fractions, radius r in px.
@@ -75,7 +97,7 @@ export class PaintMask {
     if (!this.w) return 0;
     const px = Math.min(this.w - 1, Math.max(0, Math.floor(x * this.w)));
     const py = Math.min(this.h - 1, Math.max(0, Math.floor(y * this.h)));
-    return this.ctx.getImageData(px, py, 1, 1).data[0] / 255;
+    return this.bytes()[py * this.w + px] / 255;
   }
 
   // A shape (see Painting.shape) filled in, or erased; feather: the width of its soft edge in px.
@@ -95,8 +117,8 @@ export class PaintMask {
 
   // Nothing painted (after an eraser stroke, say).
   isEmpty() {
-    const d = this.ctx.getImageData(0, 0, this.w, this.h).data;
-    for (let i = 0; i < d.length; i += 4) if (d[i]) return false;
+    const d = this.bytes();
+    for (let i = 0; i < d.length; i++) if (d[i]) return false;
     return true;
   }
 }

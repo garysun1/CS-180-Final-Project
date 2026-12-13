@@ -74,10 +74,10 @@ export class Infection {
   fields(k, m, changed) {
     let F = this.byKey.get(k);
     if (F && !changed && F.w === m.w && F.h === m.h) return F;
-    const W = m.w, H = m.h, d = m.ctx.getImageData(0, 0, W, H).data, a = new Uint8Array(W * H);
+    const W = m.w, H = m.h, d = m.bytes(), a = new Uint8Array(W * H);
     let x0 = W, y0 = H, x1 = -1, y1 = -1, sx = 0, sy = 0, n = 0;
     for (let i = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-      const v = d[4 * i]; a[i] = v;
+      const v = d[i]; a[i] = v;
       if (v > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }   // (its soft edge too)
       if (v > 127) { sx += x; sy += y; n++; }
     }

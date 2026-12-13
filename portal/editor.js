@@ -603,7 +603,7 @@ export function createEditor(app) {
     if (key !== edgeFor) {
       edgeFor = key;
       let W, H, inside;
-      if (m) { W = m.w; H = m.h; const d = m.ctx.getImageData(0, 0, W, H).data; inside = (x, y) => d[4 * (y * W + x)] > 96; }
+      if (m) { W = m.w; H = m.h; const d = m.bytes(); inside = (x, y) => d[y * W + x] > 96; }
       else { W = o.w; H = o.h; inside = (x, y) => o.ids[y * W + x] === id; }
       edge.width = W; edge.height = H;
       const g = edge.getContext('2d'), img = g.createImageData(W, H);
@@ -881,15 +881,25 @@ export function createEditor(app) {
       t.drawImage(m.canvas, 0, 0, 40, 30);
       t.globalCompositeOperation = 'multiply'; t.fillStyle = colourOf(r.world); t.fillRect(0, 0, 40, 30);
       x.globalCompositeOperation = 'lighter'; x.drawImage(tc, 0, 0);
-    } else if (id != null && S.objects) {
-      const o = S.objects, img = x.getImageData(0, 0, 40, 30);
+    } else if (id != null && S.objects) x.drawImage(objectThumb(S.objects, id), 0, 0);
+    return c;
+  }
+  // an object of the still scene in white on nothing, 40 x 30, for its row's picture: made once per object
+  // (the list is redrawn after every edit, and reading a canvas back can wait on the graphics card)
+  const objThumbs = new WeakMap();
+  function objectThumb(o, id) {
+    let byId = objThumbs.get(o);
+    if (!byId) objThumbs.set(o, (byId = new Map()));
+    if (!byId.has(id)) {
+      const c = el('canvas', { width: 40, height: 30 }), x = c.getContext('2d'), img = x.createImageData(40, 30);
       for (let j = 0; j < 30; j++) for (let i = 0; i < 40; i++) {
         if (o.ids[Math.floor((j + 0.5) * o.h / 30) * o.w + Math.floor((i + 0.5) * o.w / 40)] !== id) continue;
         const q = 4 * (j * 40 + i); img.data[q] = img.data[q + 1] = img.data[q + 2] = 235; img.data[q + 3] = 255;
       }
       x.putImageData(img, 0, 0);
+      byId.set(id, c);
     }
-    return c;
+    return byId.get(id);
   }
   // The one list: every object of the still scene (the scene's parts), each Real until given a world, then
   // the masks painted by hand. What moves is not listed: it always stays as filmed.
@@ -1384,6 +1394,16 @@ export function createEditor(app) {
   // another: worked out from the tracks over the whole clip (the feet, as the picture decides it), so every
   // crossing is there from the start. A click jumps just before it.
   let crossings = null, crossingsFor = '', crossFor = '', crossTimer = 0;
+  // where each tracked object's feet are in every frame: fixed by the tracks, so worked out once, not per edit
+  const feetOf = new WeakMap();
+  function feet(P) {
+    let F = feetOf.get(P);
+    if (!F || F.length !== P.times.length) {
+      F = Array.from(P.times, (_, i) => P.blobs(i).filter((b) => b.obj).map((b) => ({ obj: b.obj, fx: b.fx, fy: Math.min(b.fy, 0.999) })));
+      feetOf.set(P, F);
+    }
+    return F;
+  }
   const crossingsKey = (P) => (P ? `${rev}:${P.times.length}:${S.objDefault && S.objDefault.mode}:${[...S.objSet].map(([id, o]) => id + o.mode).join()}` : '');
   function allCrossings() {
     const P = shownObjs(), key = crossingsKey(P);
@@ -1393,10 +1413,11 @@ export function createEditor(app) {
     const HOLD = Math.max(3, Math.round(0.4 * P.times.length / Math.max(1, P.times[P.times.length - 1])));   // ~0.4 s: an edge's flicker is no crossing
     const state = new Map();                          // object id -> {key, cand, n, t}
     const crosses = (o) => { const m = (S.objSet.get(o.id) || S.objDefault || {}).mode; return !m || m === 'cross'; };
+    const F = feet(P);
     for (let i = 0; i < P.times.length; i++) {
-      for (const b of P.blobs(i)) {
-        const o = b.obj; if (!o || !crosses(o)) continue;
-        const top = painting.top(b.fx, Math.min(b.fy, 0.999)), r = top.v > 0.5 && app.regionOf(top.world);
+      for (const b of F[i]) {
+        const o = b.obj; if (!crosses(o)) continue;
+        const top = painting.top(b.fx, b.fy), r = top.v > 0.5 && app.regionOf(top.world);
         const k = r && !r.hidden ? r.id : null;
         let st = state.get(o.id);
         if (!st) { state.set(o.id, { key: k, cand: k, n: HOLD, t: P.times[i] }); continue; }
