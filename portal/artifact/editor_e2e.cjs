@@ -27,7 +27,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
   }, i, { timeout: 180000 * SLOW });
   await page.goto(url + '#scene=plaza'); await P(() => { try { localStorage.clear(); } catch { /* none */ } }); await page.reload();
   await ready(); await sleep(1500);
-  await P(() => window.__portal.state.video.pause());
+  // a fixed moment (whatever the clip reached while loading): nobody moving on the road where the pointer goes
+  await P(() => new Promise((r) => { const v = window.__portal.state.video; v.pause(); v.addEventListener('seeked', r, { once: true }); v.currentTime = 20; }));
+  await sleep(600);
   const box = await P(() => { const b = document.getElementById('view').getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, h: b.height }; });
   const at = (u, v) => [box.x + box.w * u, box.y + box.h * v];
   const ROAD = at(0.85, 0.45), BUILDING = at(0.55, 0.12), LAWN = at(0.3, 0.72);
