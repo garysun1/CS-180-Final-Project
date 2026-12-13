@@ -254,14 +254,12 @@
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
 <p>Worlds rests on one assumption: the background is a single still image. That is what makes it cheap and temporally stable, and it is also its main limit. A moving camera breaks the background estimate, and styled regions cannot themselves move, so water, foliage and screens freeze. Both fit the same design: a panning shot can be stitched into a panorama, restyled once and reprojected into each frame, and a still world can be replaced by a short seamless loop. Uploaded videos do not yet receive diffusion styles, because that step runs offline.</p>
-<p>The editor is also a framework for tools. Each tool only writes a greyscale mask for a world, and the compositor never needs to know which tool made it, so a new tool is a new way of writing a mask. Candidates:</p>
+<p>The editor is also a framework for tools: each tool writes a greyscale mask for a world, and the compositor does not need to know which tool made it. Familiar tools from image and video editors fit this structure:</p>
 <ul class="tools">
-  <li><em class="term">Select by name.</em> Type “the stands”; an open-vocabulary detector and SAM 2 return the mask.</li>
-  <li><em class="term">Colour range.</em> One click selects every pixel of similar colour, such as sky or grass.</li>
-  <li><em class="term">Gradient.</em> A linear or radial falloff that fades a world across the frame.</li>
-  <li><em class="term">Light and shadow.</em> A mask from the background’s brightness, so shade and sunlight take different worlds.</li>
-  <li><em class="term">Edge snap.</em> A rough brush stroke that snaps to the nearest edges in the background.</li>
-  <li><em class="term">Trails.</em> A mask accumulated wherever subjects have walked, so movement paints the scene.</li>
+  <li><em class="term">Lasso.</em> A freehand outline that gives a region a world for the whole clip.</li>
+  <li><em class="term">Gradient.</em> A linear or radial falloff that fades one world into another across the frame.</li>
+  <li><em class="term">Opacity and blend modes.</em> A world laid over the footage at partial strength or with a mode such as multiply, as with an image layer.</li>
+  <li><em class="term">Freeze frame.</em> A moving object held in place as a still while the rest of the clip plays.</li>
 </ul>
 
 <h2 id="refs">References</h2>
