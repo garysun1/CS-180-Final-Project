@@ -40,6 +40,7 @@
   .bar .mark:hover { text-decoration: none; }
   .bar a.txt { height: 30px; display: flex; align-items: center; padding: 0 10px; border-radius: 3px; font-weight: 500; }
   .bar a.txt:hover { background: #4a4a4a; text-decoration: none; }
+  .bar a.gh { width: 30px; padding: 0; justify-content: center; }
   .bar a.go { height: 30px; display: flex; align-items: center; padding: 0 14px; border-radius: 3px; background: #4a9eff; color: #06121f; font-weight: 600; white-space: nowrap; }
   .bar a.go:hover { filter: brightness(1.08); text-decoration: none; }
 
@@ -112,7 +113,6 @@
     h1 { font-size: 28px; }
     .sub { font-size: 18px; }
     .abstract { padding: 14px 16px; }
-    .bar a.txt { display: none; }
     .row.four { grid-template-columns: repeat(2, 1fr); }
     .row.three { grid-template-columns: 1fr; }
     .eq { font-size: 17px; }
@@ -129,14 +129,13 @@
 <body>
 <nav class="bar" aria-label="Worlds">
   <a class="mark" href="/writeup/">Worlds</a>
-  <a class="txt" href="https://github.com/garysun1/CS-180-Final-Project">Code</a>
+  <a class="txt gh" href="https://github.com/garysun1/CS-180-Final-Project" aria-label="Code on GitHub" title="Code on GitHub"><svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
   <a class="go" href="/">Open the editor</a>
 </nav>
 <main>
 
 <header class="top">
   <h1>Worlds</h1>
-  <p class="sub"><i>Restyling the parts of a video you choose, without redrawing the people</i></p>
   <p class="by">Jonah Cha, Gary Sun, Kevin Chu and Lucas Zheng<span>CS 180 Final Project, UC Berkeley, Fall 2026</span></p>
 </header>
 
@@ -158,13 +157,13 @@
 <div class="tbl">
 <table>
   <caption><b>Table 1:</b> Worlds next to existing tools.</caption>
-  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Region control</th><th class="c">People never redrawn</th><th class="c">Moving camera</th></tr></thead>
+  <thead><tr><th>Kind of tool</th><th>Examples</th><th class="c">Video</th><th class="c">Region control</th><th class="c">People never redrawn</th></tr></thead>
   <tbody>
-    <tr><td>Photo editors</td><td>Photoshop, Krita; MAST <a href="#r1">[1]</a></td><td class="c no">✗</td><td class="c yes">✓</td><td class="c na">–</td><td class="c na">–</td></tr>
-    <tr><td>Video-call backgrounds</td><td>Zoom, Google Meet</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
-    <tr><td>AI video editors</td><td>Runway <a href="#r2">[2]</a>, Luma <a href="#r3">[3]</a>, Meta AI</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c no">✗</td><td class="c yes">✓</td></tr>
-    <tr><td>Masked video models</td><td>Wan VACE <a href="#r4">[4]</a>; LociArt <a href="#r5">[5]</a></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c yes">✓</td></tr>
-    <tr class="ours"><td>Worlds</td><td>this project</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">✗</td></tr>
+    <tr><td>Photo editors</td><td>Photoshop, Krita; MAST <a href="#r1">[1]</a></td><td class="c no">✗</td><td class="c yes">✓</td><td class="c na">–</td></tr>
+    <tr><td>Video-call backgrounds</td><td>Zoom, Google Meet</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c yes">✓</td></tr>
+    <tr><td>AI video editors</td><td>Runway <a href="#r2">[2]</a>, Luma <a href="#r3">[3]</a>, Meta AI</td><td class="c yes">✓</td><td class="c no">✗</td><td class="c no">✗</td></tr>
+    <tr><td>Masked video models</td><td>Wan VACE <a href="#r4">[4]</a>; LociArt <a href="#r5">[5]</a></td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c no">✗</td></tr>
+    <tr class="ours"><td>Worlds</td><td>this project</td><td class="c yes">✓</td><td class="c yes">✓</td><td class="c yes">✓</td></tr>
   </tbody>
 </table>
 </div>
@@ -200,7 +199,7 @@
 </figure>
 
 <h2 id="data"><span class="n">4</span>Data</h2>
-<p>We used four public static-camera clips rather than filming our own, to concentrate our effort on the editor (Table 2).</p>
+<p>We use four public static-camera clips (Table 2).</p>
 <div class="tbl">
 <table>
   <caption><b>Table 2:</b> The four scenes.</caption>
@@ -240,6 +239,7 @@
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
 <p>The method requires a static camera; camera motion invalidates the background estimate. A natural extension is to stitch a panning camera’s frames into a panorama, restyle it once and reproject it into each frame. Because each world is a single still image, styled regions cannot contain motion such as water or foliage. Uploaded videos currently receive depth estimation and the procedural styles in the browser, but not diffusion-generated styles. We have not yet measured frame rates on typical laptops, or quantified temporal stability against a per-frame AI filter.</p>
+<p>Beyond the method, the editor is a framework for editing tools. Tools and mask shapes are declared in a table, and each one only writes a greyscale mask for one world (brush strokes, a clicked object, a line, a ring, a circle, a depth threshold or the whole frame); the compositor reads the masks without knowing which tool made them. A new tool is therefore a new way of writing a mask. Candidates include selecting a region by name with an open-vocabulary detector (“the stands”) and masks that follow a tracked object. On the world side, short loops in place of still images would bring motion to styled regions, and running the diffusion step for uploaded videos would give them generated styles too.</p>
 
 
 <h2 id="refs">References</h2>
