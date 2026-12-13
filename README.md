@@ -118,7 +118,7 @@ The background is a single still image. That makes Worlds cheap and temporally s
 | Plaza | `vtest.avi`, [OpenCV samples](https://github.com/opencv/opencv/tree/4.x/samples/data) (Apache-2.0) |
 | Crowd | `crowd04`, [Small Crowd and Traffic Video Footages](https://huggingface.co/datasets/parsafaramarzi/Small-Crowd-and-Traffic-Video-Footages) (MIT) |
 | Street | `cartraffic01`, same dataset (MIT) |
-| Tennis | a broadcast rally; source and licence not yet confirmed |
+| Tennis | 30 s of [Zverev vs Medvedev, Australian Open 2024](https://www.youtube.com/watch?v=80_yDGIz_Rk), Australian Open on YouTube (standard YouTube licence; a short excerpt used for non-commercial coursework) |
 
 ## Acknowledgements
 
