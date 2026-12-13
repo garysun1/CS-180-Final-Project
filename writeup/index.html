@@ -254,7 +254,7 @@
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
 <p>Worlds rests on one assumption: the background is a single still image. That is what makes it cheap and temporally stable, and it is also its main limit. A moving camera breaks the background estimate, and styled regions cannot themselves move, so water, foliage and screens freeze. Each has a fix that keeps the restyle-once design: a panning shot can be stitched into a panorama, restyled once and reprojected into each frame, and a still world can be replaced by a short seamless loop.</p>
-<p>The editor provides a modular framework for tools. Some candidates:</p>
+<p>The editor provides a modular framework for tools, so a natural next step is to add more. Some candidates:</p>
 <ul class="tools">
   <li><em class="term">Lasso.</em> A freehand outline that gives a region a world for the whole clip.</li>
   <li><em class="term">Gradient.</em> A linear or radial falloff that fades one world into another across the frame.</li>
