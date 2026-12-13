@@ -81,7 +81,7 @@ python -m crossover.generate --clean out/clips/crowd01/clean_bg.png \
 python -m crossover.portal_server                                     # the kiosk, at localhost:8000
 ```
 
-The Grounding DINO + SAM 2 segmentations were made offline with scripts that are not in this repository. The header of `scripts/build_site.sh` explains how to replace the committed scenes.
+The Grounding DINO + SAM 2 segmentations were made offline with scripts that are not in this repository. The header of `scripts/build_site.sh` explains how to replace the committed scenes. Each scene's moving objects ship with it (`media/<scene>_tracks.json`), so a first visit does not track the whole clip in the browser: Tennis has SAM 2 tracks, and the others the editor's own pass, saved by `portal/artifact/export_tracks.cjs`.
 
 ### Tests
 

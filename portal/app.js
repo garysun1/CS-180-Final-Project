@@ -911,11 +911,18 @@ function objectRegion(id) {
   if (!S.objects) return null;
   if (objectCanvases.has(id)) return objectCanvases.get(id);
   const o = S.objects, W = o.w, H = o.h, n = W * H;
-  let a = new Float32Array(n);
-  for (let i = 0; i < n; i++) a[i] = o.ids[i] === id ? 1 : 0;
+  let a = new Float32Array(n), x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let i = 0; i < n; i++) {
+    if (o.ids[i] !== id) continue;
+    a[i] = 1;
+    const x = i % W, y = (i / W) | 0;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  // (nothing reaches past 2 px from the object: the work stays in its box, 3 px wider; all else stays 0)
+  x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3); x1 = Math.min(W - 1, x1 + 3); y1 = Math.min(H - 1, y1 + 3);
   const blur = (src) => {                     // a 3x3 box blur
     const out = new Float32Array(n);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       let t = 0, c = 0;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const xx = x + dx, yy = y + dy;
@@ -929,7 +936,9 @@ function objectRegion(id) {
   const make = (v, alpha) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), img = x.createImageData(W, H);
-    for (let i = 0; i < n; i++) { img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = v; img.data[4 * i + 3] = alpha(i); }
+    for (let y = y0; y <= y1; y++) for (let i = y * W + x0; i <= y * W + x1; i++) {
+      img.data[4 * i] = img.data[4 * i + 1] = img.data[4 * i + 2] = v; img.data[4 * i + 3] = alpha(i);
+    }
     x.putImageData(img, 0, 0);
     return c;
   };

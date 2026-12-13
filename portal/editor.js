@@ -455,6 +455,26 @@ export function createEditor(app) {
     else app.toast('', 0);                          // clears the loading toast
     buildRuler();
     changed(false);
+    warmThumbs();
+  }
+  // The filters' tiles are drawn by the shader and read back from the GPU (app.filterThumb), which is slow.
+  // They are drawn one at a time while the page is idle after a scene opens, so the first click on something
+  // does not wait for all of them. (Each draws on the picture between frames; the next frame draws over it.)
+  let warmGen = 0;
+  function warmThumbs() {
+    const g = ++warmGen, idle = window.requestIdleCallback || ((f) => setTimeout(f, 100));
+    let waits = 0;
+    const next = () => idle(() => {
+      if (g !== warmGen) return;
+      const v = S.video;
+      if (!S.plateData || !v || v.readyState < 2 || S.exporting) { if (++waits < 120) setTimeout(next, 500); return; }
+      const done = thumbs.get(S.plateData);
+      const i = app.visualOrder().find((k) => S.worlds[k] && !S.worlds[k].img && !(done && done.has(S.worlds[k].name)));
+      if (i == null) return;
+      if (!styleThumb(i)) { if (++waits < 120) setTimeout(next, 500); return; }
+      next();
+    }, { timeout: 2000 });
+    next();
   }
   // a stroke is about to start: the mask it paints into. In Paint, the mask it last painted while that is still
   // in the style picked, else a new one in that style; elsewhere (a phone's drag) the selected one, else a new one
@@ -1363,9 +1383,10 @@ export function createEditor(app) {
   // time the selected moving object, or anyone crossing into the selected mask, steps from one mask into
   // another: worked out from the tracks over the whole clip (the feet, as the picture decides it), so every
   // crossing is there from the start. A click jumps just before it.
-  let crossings = null, crossingsFor = '', crossFor = '';
+  let crossings = null, crossingsFor = '', crossFor = '', crossTimer = 0;
+  const crossingsKey = (P) => (P ? `${rev}:${P.times.length}:${S.objDefault && S.objDefault.mode}:${[...S.objSet].map(([id, o]) => id + o.mode).join()}` : '');
   function allCrossings() {
-    const P = shownObjs(), key = P ? `${rev}:${P.times.length}:${S.objDefault && S.objDefault.mode}:${[...S.objSet].map(([id, o]) => id + o.mode).join()}` : '';
+    const P = shownObjs(), key = crossingsKey(P);
     if (key === crossingsFor) return crossings || [];
     crossingsFor = key; crossings = [];
     if (!P) return crossings;
@@ -1389,9 +1410,13 @@ export function createEditor(app) {
     }
     return crossings;
   }
-  function renderCrossings() {
+  // (going through the whole clip takes a while: after an edit it waits a moment, so the edit shows at once and
+  // a run of edits, a Surprise's masks or a stroke's, goes through the clip once)
+  function renderCrossings(now = false) {
     const lane = $('playhead-box'), v = S.video; if (!lane || !v || !isFinite(v.duration)) return;
     const sel = S.object != null ? `o${S.object}` : S.region || '';
+    clearTimeout(crossTimer);
+    if (sel && !now && crossingsKey(shownObjs()) !== crossingsFor) { crossTimer = setTimeout(() => renderCrossings(true), 150); return; }
     const shown = !sel ? [] : allCrossings().filter((c) => (S.object != null ? c.obj === S.object : c.key === S.region));
     const key = `${sel}:${crossingsFor}:${v.duration}`;
     if (key === crossFor) return;
