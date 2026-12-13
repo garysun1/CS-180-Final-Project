@@ -70,9 +70,10 @@
   li + li { margin-top: 4px; }
   em.term { font-style: normal; font-weight: 700; }
   var { font-style: italic; }
-  p.where { margin-bottom: 4px; }
-  ul.vars { margin: 0 0 14px; padding-left: 1.4em; list-style: none; }
-  ul.vars li + li { margin-top: 2px; }
+  table.sym, table.sym tbody, table.sym tr, table.sym td { border: 0 !important; background: none; }
+  table.sym { width: auto !important; border-collapse: collapse; margin: 4px 0 18px 1.2em; font-size: 17px; line-height: 1.45; }
+  table.sym td { padding: 3px 0; vertical-align: baseline; }
+  table.sym td:first-child { width: 2.2em; font-size: 18.5px; }
 
   figure { margin: 26px 0 22px; }
   figcaption { margin: 10px 0 0; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
@@ -190,15 +191,14 @@
 </ol>
 <p>A WebGL fragment shader evaluates the composite at every pixel:</p>
 <div class="eq"><span><var>out</var> = (1 − <var>w</var>)&thinsp;<var>F</var> + <var>w</var>&thinsp;[<var>a</var>&thinsp;<var>P</var> + (1 − <var>a</var>)&thinsp;<var>R</var>]</span><span class="eqn">(1)</span></div>
-<p class="where">where</p>
-<ul class="vars">
-  <li><var>F</var> is the camera frame;</li>
-  <li><var>B</var> is the background;</li>
-  <li><var>w</var> is the mask: 0 keeps the frame, 1 shows the world;</li>
-  <li><var>a</var> is the foreground matte: 1 on a moving subject, 0 on the background;</li>
-  <li><var>R</var> is the world;</li>
-  <li><var>P</var> is the subject’s appearance: <var>F</var> for a subject kept as filmed or, by default, <var>F</var> under a smooth grid of colour transforms fitted from <var>B</var> to <var>R</var>, which gives it the world’s palette.</li>
-</ul>
+<table class="sym"><tbody>
+  <tr><td><var>F</var></td><td>camera frame</td></tr>
+  <tr><td><var>B</var></td><td>background</td></tr>
+  <tr><td><var>R</var></td><td>world</td></tr>
+  <tr><td><var>a</var></td><td>foreground matte: 1 on a moving subject, 0 elsewhere</td></tr>
+  <tr><td><var>w</var></td><td>mask: 0 keeps the frame, 1 shows the world</td></tr>
+  <tr><td><var>P</var></td><td>subject’s appearance: <var>F</var> if kept as filmed; by default <var>F</var> under a smooth grid of colour transforms fitted from <var>B</var> to <var>R</var></td></tr>
+</tbody></table>
 <p>A subject’s <var>w</var> is sampled at its ground contact point, so it changes state as a whole when it steps into a mask. At soft edges the foreground colour is not known separately, so the shader forms <var>a</var><var>P</var> by removing the background’s share, (1 − <var>a</var>)&thinsp;<var>B</var>, from the frame (both under the same colour transform). Shadow terms are omitted for clarity.</p>
 
 <figure class="wide">
