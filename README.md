@@ -2,7 +2,7 @@
 
 A browser-based editor for selectively restyling static-camera video. Paint, click or keyframe where an AI style goes; everything else stays as filmed.
 
-**[Open the editor](https://cs-180-worlds.vercel.app)** · **[Read the write-up](https://cs-180-worlds.vercel.app/writeup/)** (with the demo film)
+<a href="https://cs-180-worlds.vercel.app"><img src="docs/media/icons/square-arrow-out-up-right.svg" height="14" alt=""> <b>Open the editor</b></a>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://cs-180-worlds.vercel.app/writeup/"><img src="docs/media/icons/file-text.svg" height="14" alt=""> <b>Read the write-up</b></a> (with the demo film)
 
 ![The editor on the Plaza clip: tools along the top, the scene's regions and moving objects on the right, and the timeline below.](docs/media/editor.jpg)
 
