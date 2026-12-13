@@ -175,7 +175,7 @@
   <li><em class="term">Subjects are not redrawn.</em> No image model ever processes the moving subjects. By default, a person or vehicle that enters a styled region adopts only that style’s colours; it can instead be kept exactly as filmed. Pixels outside every mask are the camera’s own.</li>
   <li><em class="term">One generation per style.</em> Each style is generated once per clip, so edits need no further inference, playback runs in the browser, and the styled background is temporally stable by construction.</li>
 </ol>
-<p>The approach rests on a classical observation: for a static camera, the per-pixel temporal median of a clip recovers the empty background <a href="#r6">[6]</a>. Restyling that one image and compositing it beneath the foreground is analogous to the virtual first-down line in televised American football, which is drawn on the field but hidden behind the players.</p>
+<p>The approach rests on a classical observation: for a static camera, the per-pixel temporal median of a clip recovers the empty background <a href="#r6">[6]</a>. We restyle that one image and composite the moving foreground over it.</p>
 
 <h2 id="method"><span class="n">3</span>Method</h2>
 <p>Each output frame is composited from four layers (Figure 1). The first three are computed once per clip; the fourth, the mask, is the user’s edit.</p>
