@@ -84,6 +84,7 @@
   .row { display: grid; gap: 10px; }
   .row.four { grid-template-columns: repeat(2, 1fr); }
   .row.three { grid-template-columns: repeat(3, 1fr); }
+  .row + .row { margin-top: 10px; }
   .tile { margin: 0; }
   .tile img { width: 100%; border-radius: 2px; }
   .tile .tag { display: block; margin-top: 5px; text-align: center; font-size: 16px; color: var(--ink-2); }
@@ -154,6 +155,7 @@
 <p class="abstract"><b>Abstract</b>Worlds is a browser-based editor for selectively restyling static-camera video. Rather than regenerating every frame, it recovers the empty background with a per-pixel temporal median, restyles that single image once per style with a depth- and edge-conditioned diffusion model, and composites the result beneath the moving subjects with a WebGL shader. Each edit is then a mask (a painted region, a segmented object, a depth range or a keyframed change) and needs no further generation. Moving people and objects can take on the colours of the world they walk into, stay as filmed, or carry a world of their own. The editor runs at <a href="/">cs-180-worlds.vercel.app</a>.</p>
 
 <h2 id="problem"><span class="n">1</span>Problem</h2>
+<p>Our goal is to let anyone change the look of a video as easily as editing a photo. The user controls where a new look appears, by painting a region, selecting an object or setting a distance from the camera, and when it appears, so that it can change or move over time. Several looks can be combined in a single shot.</p>
 <p>Current AI video restyling tools regenerate every frame of a clip. Subjects are redrawn along with the background, which changes their appearance, and every edit requires another generation pass on a GPU. Spatial control is also limited: there is no direct way to restyle the stands of a tennis broadcast while keeping the court and the players as filmed.</p>
 <p>We target the opposite trade-off: per-region control over what is restyled, subjects that keep their filmed appearance, and edits that are free to iterate on.</p>
 
@@ -213,7 +215,7 @@
 </figure>
 
 <h2 id="data"><span class="n">4</span>Data</h2>
-<p>We use four public static-camera clips (Table 2).</p>
+<p>We use four public clips (Table 2). All four are fixed-camera shots, which the method requires. They test different cases: Plaza is low-resolution at 10 fps, Crowd has dense, overlapping people, Street mixes cars and pedestrians at different scales, and Tennis is broadcast footage with fast-moving players.</p>
 <div class="tbl">
 <table>
   <caption><b>Table 2:</b> The four scenes.</caption>
@@ -235,8 +237,6 @@
   <figcaption><b>Figure 2:</b> The editor with the composition from Figure 1: tools along the top, the scene’s regions and moving objects on the right, and the timeline below.</figcaption>
 </figure>
 
-<p>Generating one style takes 78–158 s (median 95 s) with Stable Diffusion 1.5 on a 4-core CPU, measured over 18 styles. Since this happens once per style, mask edits require no further inference. An automated browser test verifies that pixels outside every mask are identical to the camera frame.</p>
-
 <figure class="wide">
   <div class="row three">
     <div class="tile"><img src="/writeup/media/fig2-crowd.jpg" width="1200" height="674" alt="Crowd scene with the pavement in toy bricks and the sky in Ukiyo-e" loading="lazy"><span class="tag">(a) Crowd</span></div>
@@ -244,6 +244,25 @@
     <div class="tile"><img src="/writeup/media/fig2-tennis.jpg" width="1200" height="674" alt="Tennis scene with the floor around the court and the back wall in Van Gogh" loading="lazy"><span class="tag">(c) Tennis</span></div>
   </div>
   <figcaption><b>Figure 3:</b> Compositions on the other scenes, with people and vehicles kept as filmed. (a) Crowd: pavement in Toy bricks, sky in Ukiyo-e. (b) Street: road in Cyberpunk, grass in Ukiyo-e. (c) Tennis: the floor around the court and the back wall in Van Gogh.</figcaption>
+</figure>
+
+<p>We judge the results on three criteria: pixels outside every mask match the camera frame, the styled background does not flicker, and edits need no new generation.</p>
+<p>To test the first, we rendered all 399 frames of Plaza in the editor with the composition of Figure 1 and compared each with the camera frame. With people kept as filmed, every pixel outside the mask was identical to the camera’s, across about 120 million pixel samples. With the default behaviour (people take on the colours of the world they walk into), 99.7% were. The rest belong to people standing in the mask: they change as a whole, so a head or shoulder can extend past the mask’s edge.</p>
+<p>To test the second, we restyled 20 consecutive Plaza frames one at a time with the same model and settings, the direct way to restyle video with an image model. We then measured how much the road changes between frames where no one passes (Figure 4). The per-frame restyle changes by 7.0 levels (of 255) per frame on average, against 0.4 for the camera’s own noise and 0.01 for Worlds. It also redraws the people, whose clothing and outlines change from frame to frame.</p>
+<p>For the third, generating one style takes 78–158 s (median 95 s) with Stable Diffusion 1.5 on a 4-core CPU, measured over 18 styles; since this happens once per style, mask edits require no further inference.</p>
+
+<figure class="wide">
+  <div class="row three">
+    <div class="tile"><img src="/writeup/media/fig4-perframe-0.jpg" width="768" height="576" alt="Plaza frame 1 of 3, every frame restyled separately as a chalk drawing" loading="lazy"><span class="tag">(a) Per-frame restyle, 0 s</span></div>
+    <div class="tile"><img src="/writeup/media/fig4-perframe-1.jpg" width="768" height="576" alt="Plaza frame 2 of 3, every frame restyled separately as a chalk drawing" loading="lazy"><span class="tag">0.1 s</span></div>
+    <div class="tile"><img src="/writeup/media/fig4-perframe-2.jpg" width="768" height="576" alt="Plaza frame 3 of 3, every frame restyled separately as a chalk drawing" loading="lazy"><span class="tag">0.2 s</span></div>
+  </div>
+  <div class="row three">
+    <div class="tile"><img src="/writeup/media/fig4-worlds-0.jpg" width="768" height="576" alt="Plaza frame 1 of 3 in Worlds, only the road as a chalk drawing, people as filmed" loading="lazy"><span class="tag">(b) Worlds, 0 s</span></div>
+    <div class="tile"><img src="/writeup/media/fig4-worlds-1.jpg" width="768" height="576" alt="Plaza frame 2 of 3 in Worlds, only the road as a chalk drawing, people as filmed" loading="lazy"><span class="tag">0.1 s</span></div>
+    <div class="tile"><img src="/writeup/media/fig4-worlds-2.jpg" width="768" height="576" alt="Plaza frame 3 of 3 in Worlds, only the road as a chalk drawing, people as filmed" loading="lazy"><span class="tag">0.2 s</span></div>
+  </div>
+  <figcaption><b>Figure 4:</b> Three consecutive Plaza frames, 0.1 s apart. (a) Each frame restyled separately with the same model and settings; the road markings and the people change from frame to frame. (b) Worlds, with the road as the mask and people kept as filmed.</figcaption>
 </figure>
 
 <h2 id="evolution"><span class="n">6</span>How the idea evolved</h2>
