@@ -84,9 +84,8 @@
   #landing .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
   #landing .or::before, #landing .or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
-  #landing-writeup { display: flex; align-items: center; justify-content: center; height: 38px; border: 1px solid var(--edge); border-radius: 4px;
-    color: var(--ink); font-weight: 500; text-decoration: none; }
-  #landing-writeup:hover { background: var(--sel); }
+  #landing-writeup { align-self: center; display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; text-decoration: none; }
+  #landing-writeup:hover { color: var(--ink); }
   /* the write-up, always one click away (also on the landing) */
   #b-writeup { color: var(--ink); text-decoration: none; line-height: 30px; }
   /* How it works (the layers): a way to the write-up, in the picture's corner */
@@ -323,7 +322,7 @@
       <button type="button" id="landing-pick" aria-haspopup="menu">Select a video<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <span class="or" aria-hidden="true">or</span>
       <button type="button" id="landing-up"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Upload your own</button>
-      <a id="landing-writeup" href="/writeup/">Read the write-up</a>
+      <a id="landing-writeup" href="/writeup/"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></svg>Read the write-up</a>
     </div>
   </main>
 
