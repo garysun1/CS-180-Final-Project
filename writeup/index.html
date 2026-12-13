@@ -73,6 +73,8 @@
   table.sym, table.sym tbody, table.sym tr, table.sym td { border: 0 !important; background: none; }
   table.sym { width: auto !important; border-collapse: collapse; margin: 4px 0 18px 1.2em; font-size: 17px; line-height: 1.45; }
   table.sym td { padding: 3px 0; vertical-align: baseline; }
+  ul.tools { margin: 6px 0 14px; padding-left: 1.4em; }
+  ul.tools li + li { margin-top: 4px; }
   table.sym td:first-child { width: 2.2em; font-size: 18.5px; }
 
   figure { margin: 26px 0 22px; }
@@ -251,9 +253,16 @@
 <p>Three lessons carry beyond this project. A static camera reduces video restyling to image restyling, because the temporal median gives a single image to edit. A style has to change surface texture, not only colour, or a restyled region reads as a tint. And compositing styles beneath subjects rather than over them guarantees that the subjects’ shape and detail come from the camera.</p>
 
 <h2 id="limits"><span class="n">7</span>Limitations and next steps</h2>
-<p>The method requires a static camera; camera motion invalidates the background estimate. A natural extension is to stitch a panning camera’s frames into a panorama, restyle it once and reproject it into each frame. Because each world is a single still image, styled regions cannot contain motion such as water or foliage. Uploaded videos currently receive depth estimation and the procedural styles in the browser, but not diffusion-generated styles. We have not yet measured frame rates on typical laptops, or quantified temporal stability against a per-frame AI filter.</p>
-<p>Beyond the method, the editor is a framework for editing tools. Tools and mask shapes are declared in a table, and each one only writes a greyscale mask for one world (brush strokes, a clicked object, a line, a ring, a circle, a depth threshold or the whole frame); the compositor reads the masks without knowing which tool made them. A new tool is therefore a new way of writing a mask. Candidates include selecting a region by name with an open-vocabulary detector (“the stands”) and masks that follow a tracked object. On the world side, short loops in place of still images would bring motion to styled regions, and running the diffusion step for uploaded videos would give them generated styles too.</p>
-
+<p>Worlds rests on one assumption: the background is a single still image. That is what makes it cheap and temporally stable, and it is also its main limit. A moving camera breaks the background estimate, and styled regions cannot themselves move, so water, foliage and screens freeze. Both fit the same design: a panning shot can be stitched into a panorama, restyled once and reprojected into each frame, and a still world can be replaced by a short seamless loop. Uploaded videos do not yet receive diffusion styles, because that step runs offline.</p>
+<p>The editor is also a framework for tools. Each tool only writes a greyscale mask for a world, and the compositor never needs to know which tool made it, so a new tool is a new way of writing a mask. Candidates:</p>
+<ul class="tools">
+  <li><em class="term">Select by name.</em> Type “the stands”; an open-vocabulary detector and SAM 2 return the mask.</li>
+  <li><em class="term">Colour range.</em> One click selects every pixel of similar colour, such as sky or grass.</li>
+  <li><em class="term">Gradient.</em> A linear or radial falloff that fades a world across the frame.</li>
+  <li><em class="term">Light and shadow.</em> A mask from the background’s brightness, so shade and sunlight take different worlds.</li>
+  <li><em class="term">Edge snap.</em> A rough brush stroke that snaps to the nearest edges in the background.</li>
+  <li><em class="term">Trails.</em> A mask accumulated wherever subjects have walked, so movement paints the scene.</li>
+</ul>
 
 <h2 id="refs">References</h2>
 <ol class="refs">
