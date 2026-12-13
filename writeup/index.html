@@ -183,16 +183,17 @@
 <h2 id="method"><span class="n">3</span>Method</h2>
 <p>Each output frame is composited from four layers (Figure 1). The first three are computed once per clip; the fourth, the mask, is the user’s edit.</p>
 <ol>
-  <li><em class="term">Background B.</em> The per-pixel temporal median over about 150 frames, which removes any subject that does not stay in place.</li>
-  <li><em class="term">World R.</em> Stable Diffusion 1.5 <a href="#r7">[7]</a> restyles the background once per style. Two ControlNets <a href="#r8">[8]</a>, conditioned on a Depth Anything V2 <a href="#r9">[9]</a> depth map and on an edge map of the background, preserve the scene’s geometry, and LCM-LoRA <a href="#r10">[10]</a> reduces sampling to a few steps.</li>
-  <li><em class="term">Segmentation.</em> Static regions (stands, sky, buildings) are segmented once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so they can be selected with a click. Moving people and vehicles are matted in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2, giving the foreground matte <var>a</var>.</li>
-  <li><em class="term">Mask w.</em> The per-pixel weight of the world, set by painting, selecting an object, thresholding depth or keyframing over time.</li>
+  <li><em class="term">Background.</em> The per-pixel temporal median over about 150 frames, which removes any subject that does not stay in place.</li>
+  <li><em class="term">World.</em> Stable Diffusion 1.5 <a href="#r7">[7]</a> restyles the background once per style. Two ControlNets <a href="#r8">[8]</a>, conditioned on a Depth Anything V2 <a href="#r9">[9]</a> depth map and on an edge map of the background, preserve the scene’s geometry, and LCM-LoRA <a href="#r10">[10]</a> reduces sampling to a few steps.</li>
+  <li><em class="term">Segmentation.</em> Static regions (stands, sky, buildings) are segmented once with Grounding DINO <a href="#r11">[11]</a> and SAM 2 <a href="#r12">[12]</a>, so they can be selected with a click. Moving people and vehicles are matted in every frame with YOLO11 <a href="#r13">[13]</a> and SAM 2.</li>
+  <li><em class="term">Mask.</em> The per-pixel weight of the world, set by painting, selecting an object, thresholding depth or keyframing over time.</li>
 </ol>
 <p>A WebGL fragment shader evaluates the composite at every pixel:</p>
 <div class="eq"><span><var>out</var> = (1 − <var>w</var>)&thinsp;<var>F</var> + <var>w</var>&thinsp;[<var>a</var>&thinsp;<var>P</var> + (1 − <var>a</var>)&thinsp;<var>R</var>]</span><span class="eqn">(1)</span></div>
 <p class="where">where</p>
 <ul class="vars">
   <li><var>F</var> is the camera frame;</li>
+  <li><var>B</var> is the background;</li>
   <li><var>w</var> is the mask: 0 keeps the frame, 1 shows the world;</li>
   <li><var>a</var> is the foreground matte: 1 on a moving subject, 0 on the background;</li>
   <li><var>R</var> is the world;</li>
