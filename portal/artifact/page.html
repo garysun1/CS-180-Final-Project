@@ -84,8 +84,11 @@
   #landing .or { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 12px; }
   #landing .or::before, #landing .or::after { content: ''; flex: 1; height: 1px; background: var(--edge); }
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
-  #landing-writeup { align-self: center; color: var(--ink-2); font-size: 13px; text-decoration: none; }
-  #landing-writeup:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  #landing-writeup { display: flex; align-items: center; justify-content: center; height: 38px; border: 1px solid var(--edge); border-radius: 4px;
+    color: var(--ink); font-weight: 500; text-decoration: none; }
+  #landing-writeup:hover { background: var(--sel); }
+  /* the write-up, always one click away (also on the landing) */
+  #b-writeup { color: var(--ink); text-decoration: none; line-height: 30px; }
   /* How it works (the layers): a way to the write-up, in the picture's corner */
   #layers-writeup { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; border-radius: 3px; background: rgba(8, 10, 14, .74);
     font: 500 12px/1.2 var(--ui); color: var(--ink); text-decoration: none; }
@@ -96,7 +99,7 @@
   .menu.pick button.recent { gap: 12px; padding: 6px; max-width: none; }
   .menu.pick button.recent img { width: 96px; height: 54px; }
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  body.empty #stage > :not(#landing):not(#toast), body.empty #tools, body.empty header > :not(#wordmark),
+  body.empty #stage > :not(#landing):not(#toast), body.empty #tools, body.empty header > :not(#wordmark):not(.spacer):not(#b-writeup),
   body.empty aside > *, body.empty #timeline > * { display: none !important; }
   #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100% - 32px);
     padding: 6px 12px; background: rgba(20, 20, 20, .9); border: 1px solid var(--edge); border-radius: 3px;
@@ -303,6 +306,7 @@
     <button type="button" class="ib" id="b-compare" aria-pressed="false" aria-label="Compare (C)" data-tip="Compare (C)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
     <button type="button" class="ib" id="b-surprise" aria-label="Surprise me (S)" data-tip="Surprise me (S)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="lbl">Surprise me</span></button>
     <span class="vsep" aria-hidden="true"></span>
+    <a class="ib txt" id="b-writeup" href="/writeup/">Write-up</a>
     <button type="button" class="ib end" id="b-how" aria-pressed="false" aria-label="How it works (H)" data-tip="How it works (H)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></svg></button>
     <button type="button" id="b-share" aria-haspopup="menu" aria-pressed="false"><span id="share-label">Share</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
@@ -319,7 +323,7 @@
       <button type="button" id="landing-pick" aria-haspopup="menu">Select a video<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
       <span class="or" aria-hidden="true">or</span>
       <button type="button" id="landing-up"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Upload your own</button>
-      <a id="landing-writeup" href="/writeup/">See the write-up</a>
+      <a id="landing-writeup" href="/writeup/">Read the write-up</a>
     </div>
   </main>
 
