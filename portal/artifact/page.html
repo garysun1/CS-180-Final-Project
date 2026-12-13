@@ -86,8 +86,6 @@
   #landing-up { border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600 !important; }
   #landing-writeup { align-self: center; display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; text-decoration: none; }
   #landing-writeup:hover { color: var(--ink); }
-  /* the write-up, always one click away (also on the landing) */
-  #b-writeup { color: var(--ink); text-decoration: none; line-height: 30px; }
   /* How it works (the layers): a way to the write-up, in the picture's corner */
   #layers-writeup { position: absolute; right: 12px; bottom: 12px; padding: 5px 10px; border-radius: 3px; background: rgba(8, 10, 14, .74);
     font: 500 12px/1.2 var(--ui); color: var(--ink); text-decoration: none; }
@@ -305,7 +303,6 @@
     <button type="button" class="ib" id="b-compare" aria-pressed="false" aria-label="Compare (C)" data-tip="Compare (C)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg></button>
     <button type="button" class="ib" id="b-surprise" aria-label="Surprise me (S)" data-tip="Surprise me (S)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="lbl">Surprise me</span></button>
     <span class="vsep" aria-hidden="true"></span>
-    <a class="ib txt" id="b-writeup" href="/writeup/">Write-up</a>
     <button type="button" class="ib end" id="b-how" aria-pressed="false" aria-label="How it works (H)" data-tip="How it works (H)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 2.6M12 17h.01"/></svg></button>
     <button type="button" id="b-share" aria-haspopup="menu" aria-pressed="false"><span id="share-label">Share</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </header>
